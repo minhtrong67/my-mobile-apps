@@ -1,0 +1,255 @@
+package com.minhtrong67.wallie
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.delay
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+@Composable fun statusTopInset(): Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+@Composable fun navBottomInset(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+/** Khoảng trống cuối danh sách để không bị thanh điều hướng nổi che. */
+@Composable fun listBottomPadding(): Dp = navBottomInset() + 112.dp
+
+/** Tiêu đề trang gọn: ngay dưới status bar, không còn khoảng trống thừa như LargeTopAppBar. */
+@Composable
+fun PageHeader(title: String, subtitle: String? = null, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(modifier.fillMaxWidth().padding(start = 4.dp, end = 0.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        actions()
+    }
+}
+
+/** Phần tử xuất hiện lần lượt (lò xo expressive): mờ → rõ, nhỏ → lớn, trượt lên nhẹ. */
+@Composable
+fun Modifier.enterAnim(index: Int): Modifier {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay((index % 8) * 35L); shown = true }
+    val p by animateFloatAsState(if (shown) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "enter")
+    return this.graphicsLayer {
+        alpha = p.coerceIn(0f, 1f); scaleX = 0.9f + 0.1f * p; scaleY = scaleX; translationY = (1f - p) * 48f
+    }
+}
+
+@Composable
+fun rememberPressScale(src: MutableInteractionSource, pressed: Float = 0.96f): State<Float> {
+    val isPressed by src.collectIsPressedAsState()
+    return animateFloatAsState(if (isPressed) pressed else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "press")
+}
+
+@Composable
+fun Empty(icon: ImageVector, title: String, body: String? = null, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        Box(Modifier.size(96.dp).clip(MaterialShapes.Cookie6Sided.toShape()).background(MaterialTheme.colorScheme.secondaryContainer), Alignment.Center) {
+            Icon(icon, null, Modifier.size(44.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        if (body != null) Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+@Composable
+fun Loading(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(320.dp), Alignment.Center) { LoadingIndicator(Modifier.size(64.dp)) }
+
+/** Nhãn trạng thái: có chữ + màu (không chỉ dùng màu để truyền đạt). */
+@Composable
+fun StatusPill(status: String) {
+    val s = LocalS.current
+    val cs = MaterialTheme.colorScheme
+    val (bg, fg) = when (status) {
+        Status.PENDING -> cs.tertiaryContainer to cs.onTertiaryContainer
+        Status.REJECTED -> cs.errorContainer to cs.onErrorContainer
+        else -> cs.primaryContainer to cs.onPrimaryContainer
+    }
+    Surface(color = bg, contentColor = fg, shape = CircleShape) {
+        Text(s.statusName(status), Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+fun ConfirmDialog(title: String, text: String, confirmLabel: String, onConfirm: () -> Unit, onDismiss: () -> Unit, destructive: Boolean = false, icon: ImageVector? = null) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = icon?.let { { Icon(it, null) } },
+        title = { Text(title) }, text = { Text(text) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel, color = if (destructive) MaterialTheme.colorScheme.error else Color.Unspecified) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(LocalS.current.cancel) } },
+    )
+}
+
+data class NavItem(val icon: ImageVector, val label: String, val badge: Int = 0)
+
+/**
+ * Thanh điều hướng nổi kiểu M3 Expressive (custom): viên thuốc nổi, mục đang chọn mở rộng ra nhãn bằng lò xo.
+ * Dùng token: surfaceContainerHigh / secondaryContainer / onSecondaryContainer; vùng chạm 48dp; role = Tab.
+ */
+@Composable
+fun FloatingNavBar(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    val fx = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+    val spatialInt = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>()
+    val fxFloat = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    Surface(modifier, shape = CircleShape, color = cs.surfaceContainerHigh, tonalElevation = 3.dp, shadowElevation = 8.dp, border = glassBorder()) {
+        Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            items.forEachIndexed { i, it ->
+                val sel = i == selected
+                val bg by animateColorAsState(if (sel) cs.secondaryContainer else Color.Transparent, fx, label = "bg")
+                val fg by animateColorAsState(if (sel) cs.onSecondaryContainer else cs.onSurfaceVariant, fx, label = "fg")
+                val src = remember { MutableInteractionSource() }
+                val sc by rememberPressScale(src, 0.92f)
+                Row(
+                    Modifier.graphicsLayer { scaleX = sc; scaleY = sc }.height(48.dp).clip(CircleShape).background(bg)
+                        .selectable(selected = sel, interactionSource = src, indication = LocalIndication.current, role = Role.Tab) { onSelect(i) }
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (it.badge > 0) BadgedBox(badge = { Badge { Text("${it.badge}") } }) { Icon(it.icon, if (sel) null else it.label, tint = fg) }
+                    else Icon(it.icon, if (sel) null else it.label, tint = fg)
+                    AnimatedVisibility(sel, enter = fadeIn(fxFloat) + expandHorizontally(spatialInt), exit = fadeOut(fxFloat) + shrinkHorizontally(spatialInt)) {
+                        Text(it.label, Modifier.padding(start = 8.dp), color = fg, maxLines = 1, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** True khi thanh điều hướng đang hiện (dùng để FAB tự nhích xuống khi dock ẩn). */
+val LocalNavVisible = compositionLocalOf { true }
+/** Trang này có đang là trang hiện tại của pager không. */
+val LocalPageActive = compositionLocalOf { true }
+
+@Composable
+fun fabBottom(): Dp {
+    val vis = LocalNavVisible.current
+    val inset = navBottomInset()
+    val v by animateDpAsState(if (vis) 88.dp else 20.dp, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "fabBottom")
+    return inset + v
+}
+
+/** Cột nút nổi góc phải dưới (đẩy lên khi dock hiện, nhích xuống khi dock ẩn). */
+@Composable
+fun BoxScope.FabStack(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = fabBottom()), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+}
+
+/** Nút "lên đầu trang" nhỏ, xuất hiện bằng lò xo khi đã cuộn xuống. */
+@Composable
+fun ScrollTopButton(visible: Boolean, onClick: () -> Unit) {
+    val s = LocalS.current
+    AnimatedVisibility(visible, enter = scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), 0.4f) + fadeIn(), exit = scaleOut(targetScale = 0.4f) + fadeOut()) {
+        SmallFloatingActionButton(onClick, containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
+            Icon(Icons.Rounded.KeyboardArrowUp, s.scrollTop)
+        }
+    }
+}
+
+/**
+ * Hàng vuốt ngang: vuốt phải = hành động 1 (sửa/duyệt), vuốt trái = hành động 2 (xóa/từ chối).
+ * Hành động chạy rồi hàng tự trượt về chỗ cũ (xóa vẫn có hộp thoại xác nhận ở nơi gọi).
+ */
+@Composable
+fun SwipeRow(
+    onRight: (() -> Unit)?, onLeft: (() -> Unit)?, rightIcon: ImageVector, leftIcon: ImageVector,
+    modifier: Modifier = Modifier, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(20.dp),
+    content: @Composable () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    val state = rememberSwipeToDismissBoxState(confirmValueChange = { v ->
+        when (v) {
+            SwipeToDismissBoxValue.StartToEnd -> { onRight?.invoke(); false }
+            SwipeToDismissBoxValue.EndToStart -> { onLeft?.invoke(); false }
+            else -> false
+        }
+    })
+    SwipeToDismissBox(
+        state = state, modifier = modifier,
+        enableDismissFromStartToEnd = onRight != null, enableDismissFromEndToStart = onLeft != null,
+        backgroundContent = {
+            val dir = state.dismissDirection
+            val right = dir == SwipeToDismissBoxValue.StartToEnd
+            val active = dir != SwipeToDismissBoxValue.Settled
+            val bg by animateColorAsState(
+                when { !active -> Color.Transparent; right -> cs.primaryContainer; else -> cs.errorContainer }, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "swipeBg")
+            val sc by animateFloatAsState(if (state.targetValue != SwipeToDismissBoxValue.Settled) 1.25f else 0.9f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "swipeIcon")
+            Box(Modifier.fillMaxSize().clip(shape).background(bg).padding(horizontal = 24.dp), if (right) Alignment.CenterStart else Alignment.CenterEnd) {
+                if (active) Icon(if (right) rightIcon else leftIcon, null, Modifier.graphicsLayer { scaleX = sc; scaleY = sc }, tint = if (right) cs.onPrimaryContainer else cs.onErrorContainer)
+            }
+        },
+    ) { content() }
+}
+
+/** Ảnh nền hai lớp: thumbnail hiện ngay, ảnh đầy đủ mờ dần chồng lên → cảm giác tải tức thì. */
+@Composable
+fun ProgressivePic(url: String, thumb: String, title: String?, modifier: Modifier = Modifier, scale: androidx.compose.ui.layout.ContentScale = androidx.compose.ui.layout.ContentScale.Crop) {
+    Box(modifier) {
+        if (thumb.isNotEmpty() && thumb != url) AsyncImage(thumb, null, Modifier.fillMaxSize(), contentScale = scale)
+        AsyncImage(url, title, Modifier.fillMaxSize(), contentScale = scale)
+    }
+}
+
+/** Xem ảnh phóng to: chụm để zoom, kéo để di chuyển, chạm đúp để phóng/thu. */
+@Composable
+fun ZoomDialog(model: Any?, onDismiss: () -> Unit) {
+    val s = LocalS.current
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        var scale by remember { mutableFloatStateOf(1f) }
+        var off by remember { mutableStateOf(Offset.Zero) }
+        Box(
+            Modifier.fillMaxSize().background(Color.Black)
+                .pointerInput(Unit) { detectTransformGestures { _, pan, zoom, _ -> scale = (scale * zoom).coerceIn(1f, 5f); off = if (scale <= 1f) Offset.Zero else off + pan } }
+                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { if (scale > 1f) { scale = 1f; off = Offset.Zero } else scale = 2.5f }) },
+        ) {
+            AsyncImage(model, null, Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale; translationX = off.x; translationY = off.y }, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+            FilledTonalIconButton(onDismiss, Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(12.dp)) { Icon(Icons.Rounded.Close, s.close) }
+        }
+    }
+}
+
+/** Tim "nổ" nhỏ khi bấm yêu thích. */
+@Composable
+fun HeartBurst(trigger: Int, color: Color, modifier: Modifier = Modifier) {
+    val p = remember { Animatable(1f) }
+    LaunchedEffect(trigger) { if (trigger > 0) { p.snapTo(0f); p.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) } }
+    Canvas(modifier) {
+        if (p.value < 1f) repeat(8) { i ->
+            val ang = i * 2f * PI.toFloat() / 8f
+            val d = size.minDimension * (.30f + .75f * p.value)
+            drawCircle(color.copy(alpha = 1f - p.value), 4.dp.toPx() * (1f - .6f * p.value), center + Offset(cos(ang) * d, sin(ang) * d))
+        }
+    }
+}

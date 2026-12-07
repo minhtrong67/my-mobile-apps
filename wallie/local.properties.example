@@ -1,0 +1,3 @@
+# Copy thành local.properties (file này không bị commit)
+IMGBB_API_KEY=dien_api_key_imgbb_vao_day
+ADMIN_EMAIL=email_admin@gmail.com

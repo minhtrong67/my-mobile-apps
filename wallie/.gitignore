@@ -1,0 +1,39 @@
+# Bí mật / cấu hình cá nhân – KHÔNG commit
+local.properties
+google-services.json
+**/google-services.json
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+keystore.properties
+secrets.properties
+
+# Gradle / build
+.gradle/
+build/
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.log
+hs_err_pid*
+
+# IDE
+*.iml
+.idea/
+.vscode/
+*.hprof
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Firebase local
+.firebase/
+firebase-debug.log

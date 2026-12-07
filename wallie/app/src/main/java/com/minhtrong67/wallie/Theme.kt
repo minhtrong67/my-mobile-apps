@@ -1,0 +1,201 @@
+package com.minhtrong67.wallie
+
+import android.os.Build
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.ColorUtils
+import java.util.Calendar
+import kotlin.math.PI
+import kotlin.math.sin
+
+/** Kiểu kính (Liquid / Frosted). null = giao diện Material thường. */
+data class Glass(val kind: Int, val dark: Boolean)
+val LocalGlass = staticCompositionLocalOf<Glass?> { null }
+
+// ───────── màu: sinh ColorScheme M3 từ 3 màu hạt giống ─────────
+private fun Color.hsl(): FloatArray { val o = FloatArray(3); ColorUtils.colorToHSL(toArgb(), o); return o }
+private fun tone(h: FloatArray, l: Float, sat: Float = h[1]) = Color(ColorUtils.HSLToColor(floatArrayOf(h[0], sat.coerceIn(0f, 1f), l.coerceIn(0f, 1f))))
+
+fun schemeFrom(p: Color, s: Color, t: Color, dark: Boolean): ColorScheme {
+    val ph = p.hsl(); val sh = s.hsl(); val th = t.hsl()
+    val ns = 0.28f
+    return if (!dark) lightColorScheme(
+        primary = tone(ph, .40f), onPrimary = Color.White, primaryContainer = tone(ph, .90f), onPrimaryContainer = tone(ph, .12f),
+        secondary = tone(sh, .42f, sh[1] * .7f), onSecondary = Color.White, secondaryContainer = tone(sh, .90f, sh[1] * .8f), onSecondaryContainer = tone(sh, .12f),
+        tertiary = tone(th, .42f), onTertiary = Color.White, tertiaryContainer = tone(th, .90f), onTertiaryContainer = tone(th, .12f),
+        background = tone(ph, .98f, ns), onBackground = tone(ph, .10f, .2f), surface = tone(ph, .98f, ns), onSurface = tone(ph, .10f, .2f),
+        surfaceVariant = tone(ph, .90f, .25f), onSurfaceVariant = tone(ph, .30f, .15f), surfaceTint = tone(ph, .40f),
+        surfaceContainerLowest = Color.White, surfaceContainerLow = tone(ph, .96f, ns), surfaceContainer = tone(ph, .94f, ns),
+        surfaceContainerHigh = tone(ph, .92f, ns), surfaceContainerHighest = tone(ph, .90f, ns),
+        outline = tone(ph, .50f, .10f), outlineVariant = tone(ph, .80f, .20f), inversePrimary = tone(ph, .80f),
+        inverseSurface = tone(ph, .20f, .15f), inverseOnSurface = tone(ph, .95f, .2f),
+    ) else darkColorScheme(
+        primary = tone(ph, .80f), onPrimary = tone(ph, .20f), primaryContainer = tone(ph, .30f), onPrimaryContainer = tone(ph, .90f),
+        secondary = tone(sh, .80f, sh[1] * .7f), onSecondary = tone(sh, .20f), secondaryContainer = tone(sh, .30f, sh[1] * .7f), onSecondaryContainer = tone(sh, .90f),
+        tertiary = tone(th, .80f), onTertiary = tone(th, .20f), tertiaryContainer = tone(th, .30f), onTertiaryContainer = tone(th, .90f),
+        background = tone(ph, .07f, .20f), onBackground = tone(ph, .90f, .15f), surface = tone(ph, .07f, .20f), onSurface = tone(ph, .90f, .15f),
+        surfaceVariant = tone(ph, .26f, .12f), onSurfaceVariant = tone(ph, .80f, .15f), surfaceTint = tone(ph, .80f),
+        surfaceContainerLowest = tone(ph, .05f, .20f), surfaceContainerLow = tone(ph, .10f, .20f), surfaceContainer = tone(ph, .12f, .20f),
+        surfaceContainerHigh = tone(ph, .16f, .20f), surfaceContainerHighest = tone(ph, .20f, .20f),
+        outline = tone(ph, .60f, .10f), outlineVariant = tone(ph, .30f, .12f), inversePrimary = tone(ph, .40f),
+        inverseSurface = tone(ph, .90f, .15f), inverseOnSurface = tone(ph, .20f, .15f),
+    )
+}
+
+private fun c(hex: Long) = Color(0xFF000000 or hex)
+/** 6 màu nhấn (primary, secondary, tertiary). */
+val ACCENTS = listOf(
+    Triple(c(0x6750A4), c(0x7D6A9A), c(0xB5527A)),   // Tím
+    Triple(c(0x1565C0), c(0x4F6D8C), c(0x00897B)),   // Xanh dương
+    Triple(c(0x00796B), c(0x4A6572), c(0xF9A825)),   // Xanh ngọc
+    Triple(c(0x2E7D32), c(0x689F38), c(0x00ACC1)),   // Xanh lá
+    Triple(c(0xE65100), c(0x8D6E63), c(0xFBC02D)),   // Cam
+    Triple(c(0xC2185B), c(0xAD6A8A), c(0x7E57C2)),   // Hồng
+)
+/** Theo mùa: 2 Xuân · 3 Hạ · 4 Thu · 5 Đông. */
+val SEASONS = mapOf(
+    2 to Triple(c(0xD81B60), c(0x558B2F), c(0xF9A825)),
+    3 to Triple(c(0xFB8C00), c(0x00ACC1), c(0xFF5252)),
+    4 to Triple(c(0xBF360C), c(0x8D6E63), c(0xF9A825)),
+    5 to Triple(c(0x0288D1), c(0x546E7A), c(0x5C6BC0)),
+)
+fun accentScheme(i: Int, dark: Boolean) = ACCENTS[i.coerceIn(0, ACCENTS.lastIndex)].let { schemeFrom(it.first, it.second, it.third, dark) }
+fun seasonScheme(season: Int, dark: Boolean) = SEASONS.getValue(season).let { schemeFrom(it.first, it.second, it.third, dark) }
+fun accentPreview(i: Int, dark: Boolean) = accentScheme(i, dark).primary
+
+fun resolveSeason(pref: Int): Int = when (pref) {
+    0 -> 0
+    1 -> when (Calendar.getInstance().get(Calendar.MONTH) + 1) { 3, 4, 5 -> 2; 6, 7, 8 -> 3; 9, 10, 11 -> 4; else -> 5 }
+    else -> pref
+}
+
+/** Bề mặt trong suốt cho kiểu kính. surfaceContainer/High giữ gần đặc để menu & hộp thoại vẫn dễ đọc. */
+private fun ColorScheme.glass(kind: Int): ColorScheme {
+    val liquid = kind == 2
+    fun a(c: Color, v: Float) = c.copy(alpha = v)
+    return copy(
+        background = Color.Transparent, surface = a(surface, if (liquid) .45f else .70f),
+        surfaceContainerLowest = a(surfaceContainerLowest, if (liquid) .30f else .55f),
+        surfaceContainerLow = a(surfaceContainerLow, if (liquid) .42f else .66f),
+        surfaceContainer = a(surfaceContainer, .94f), surfaceContainerHigh = a(surfaceContainerHigh, .94f),
+        surfaceContainerHighest = a(surfaceContainerHighest, if (liquid) .55f else .75f),
+    )
+}
+
+/** Màu nền của "tấm kính" (thẻ, nhóm cài đặt…). */
+@Composable fun panelColor(): Color = if (LocalGlass.current != null) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainer
+
+@Composable
+fun glassBorder(): BorderStroke? {
+    val g = LocalGlass.current ?: return null
+    return if (g.kind == 2) BorderStroke(1.2.dp, Brush.linearGradient(listOf(Color.White.copy(.65f), Color.White.copy(.06f), Color.White.copy(.30f))))
+    else BorderStroke(1.dp, Color.White.copy(if (g.dark) .18f else .55f))
+}
+
+// ───────── chữ: Roboto Flex (font M3E, đã rút gọn ~100KB) hoặc font hệ thống ─────────
+private val robotoFlex = FontFamily(listOf(300, 400, 500, 600, 700).map { w ->
+    Font(R.font.roboto_flex, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+})
+
+private fun Typography.withFamily(f: FontFamily) = copy(
+    displayLarge = displayLarge.copy(fontFamily = f), displayMedium = displayMedium.copy(fontFamily = f), displaySmall = displaySmall.copy(fontFamily = f),
+    headlineLarge = headlineLarge.copy(fontFamily = f), headlineMedium = headlineMedium.copy(fontFamily = f), headlineSmall = headlineSmall.copy(fontFamily = f),
+    titleLarge = titleLarge.copy(fontFamily = f), titleMedium = titleMedium.copy(fontFamily = f), titleSmall = titleSmall.copy(fontFamily = f),
+    bodyLarge = bodyLarge.copy(fontFamily = f), bodyMedium = bodyMedium.copy(fontFamily = f), bodySmall = bodySmall.copy(fontFamily = f),
+    labelLarge = labelLarge.copy(fontFamily = f), labelMedium = labelMedium.copy(fontFamily = f), labelSmall = labelSmall.copy(fontFamily = f),
+)
+
+@Composable
+fun isDark(p: Prefs) = when (p.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
+
+@Composable
+fun WallTheme(p: Prefs, content: @Composable () -> Unit) {
+    val dark = isDark(p)
+    val ctx = LocalContext.current
+    val season = resolveSeason(p.season)
+    var scheme = remember(p.style, p.accent, season, dark) {
+        when {
+            season != 0 -> seasonScheme(season, dark)
+            p.style == 0 && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+            else -> accentScheme(p.accent, dark)
+        }
+    }
+    if (p.style >= 2) scheme = remember(scheme, p.style) { scheme.glass(p.style) }
+    else if (dark && p.amoled) scheme = scheme.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = Color(0xFF0B0B0B), surfaceContainer = Color(0xFF121212), surfaceContainerHigh = Color(0xFF1A1A1A), surfaceContainerHighest = Color(0xFF222222))
+    val typo = remember(p.systemFont) { if (p.systemFont) Typography() else Typography().withFamily(robotoFlex) }
+    CompositionLocalProvider(LocalGlass provides if (p.style >= 2) Glass(p.style, dark) else null) {
+        MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), typography = typo, content = content)
+    }
+}
+
+// ───────── nền động cho kiểu kính ─────────
+@Composable
+fun AppBackground(modifier: Modifier = Modifier) {
+    val g = LocalGlass.current ?: return
+    val cs = MaterialTheme.colorScheme
+    val liquid = g.kind == 2
+    val t by rememberInfiniteTransition(label = "bg").animateFloat(0f, 1f, infiniteRepeatable(tween(if (liquid) 18000 else 42000, easing = LinearEasing)), label = "t")
+    val base = if (g.dark) Color(0xFF0A0A12) else Color(0xFFF3F0FA)
+    val k = if (liquid) 1f else .55f
+    Canvas(modifier.fillMaxSize()) {
+        drawRect(base)
+        fun blob(color: Color, cx: Float, cy: Float, r: Float, phase: Float, alpha: Float) {
+            val ang = (t + phase) * 2f * PI.toFloat()
+            val c = Offset(size.width * (cx + .12f * sin(ang)), size.height * (cy + .08f * sin(ang * 2f + phase)))
+            drawCircle(Brush.radialGradient(listOf(color.copy(alpha = alpha * k), Color.Transparent), c, r), r, c)
+        }
+        val big = size.maxDimension
+        blob(cs.primary, .15f, .18f, big * .55f, 0f, if (g.dark) .55f else .50f)
+        blob(cs.tertiary, .90f, .42f, big * .50f, .33f, if (g.dark) .45f else .45f)
+        blob(cs.secondary, .30f, .85f, big * .55f, .66f, if (g.dark) .45f else .42f)
+        if (liquid) blob(cs.primaryContainer, .75f, .08f, big * .30f, .5f, .55f)
+    }
+}
+
+// ───────── hiệu ứng hạt theo mùa ─────────
+private data class P(val x: Float, val speed: Int, val size: Float, val phase: Float, val sway: Int, val hue: Int)
+
+@Composable
+fun SeasonFx(season: Int, dark: Boolean, modifier: Modifier = Modifier) {
+    if (season == 0) return
+    val t by rememberInfiniteTransition(label = "fx").animateFloat(0f, 1f, infiniteRepeatable(tween(24000, easing = LinearEasing)), label = "t")
+    val parts = remember(season) { List(24) { i -> P(((i * 37) % 100) / 100f, 1 + i % 3, 3f + (i * 7) % 6, ((i * 53) % 100) / 100f, 1 + i % 2, i % 3) } }
+    Canvas(modifier.fillMaxSize()) {
+        for (p in parts) {
+            val prog = (t * p.speed + p.phase) % 1f
+            val up = season == 3
+            val y = (if (up) 1f - prog else prog) * (size.height + 40f) - 20f
+            val x = p.x * size.width + sin((t * p.sway + p.phase) * 2f * PI.toFloat()) * 36f
+            val r = p.size * density
+            val fade = (1f - kotlin.math.abs(prog - .5f) * 1.2f).coerceIn(.25f, 1f)
+            when (season) {
+                5 -> drawCircle((if (dark) Color.White else Color(0xFF7FB8E6)).copy(alpha = .85f * fade), r * .7f, Offset(x, y))
+                2 -> rotate(prog * 360f * p.sway, Offset(x, y)) { drawOval(Color(0xFFFF8FB8).copy(alpha = .75f * fade), Offset(x - r, y - r * .6f), Size(r * 2f, r * 1.2f)) }
+                4 -> rotate(prog * 540f * p.sway, Offset(x, y)) {
+                    val col = listOf(Color(0xFFE65100), Color(0xFFBF360C), Color(0xFFF9A825))[p.hue]
+                    drawOval(col.copy(alpha = .8f * fade), Offset(x - r, y - r * .55f), Size(r * 2.2f, r * 1.1f))
+                }
+                else -> drawCircle(Color(0xFFFFD54F).copy(alpha = .55f * fade), r * .8f, Offset(x, y), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f * density))
+            }
+        }
+    }
+}

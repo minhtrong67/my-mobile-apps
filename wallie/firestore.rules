@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+
+    // ADMIN DUY NHẤT: email Google đã xác minh, khớp tuyệt đối. Không có cách nào khác để trở thành admin
+    // (không có trường "role" để tự sửa, không có người dùng nào có thể ghi isAdmin = true).
+    function isAdminEmail() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'nmtrong90@gmail.com';
+    }
+
+    // Hồ sơ: chỉ chủ hồ sơ (hoặc admin) đọc; chủ sửa được tên/ảnh nhưng isAdmin luôn bị ép đúng theo email.
+    match /users/{uid} {
+      allow read: if request.auth.uid == uid || isAdminEmail();
+      allow create, update: if request.auth.uid == uid && request.resource.data.isAdmin == isAdminEmail();
+      allow delete: if false;
+      match /favorites/{id} { allow read, write: if request.auth.uid == uid; }
+    }
+
+    // Danh mục (cha/con): ai đăng nhập cũng đọc, chỉ admin ghi
+    match /categories/{id} {
+      allow read: if signedIn();
+      allow write: if isAdminEmail();
+    }
+
+    match /wallpapers/{id} {
+      allow read: if signedIn() && (resource.data.status == 'approved' || resource.data.uploaderId == request.auth.uid || isAdminEmail());
+      // Người thường chỉ được tạo ảnh ở trạng thái chờ duyệt; admin đăng là duyệt luôn
+      allow create: if signedIn() && request.resource.data.uploaderId == request.auth.uid
+        && (request.resource.data.status == 'pending' || isAdminEmail());
+      // Admin sửa tất cả. Chủ ảnh chỉ sửa tiêu đề / danh mục / danh mục con, hoặc gửi duyệt lại (status → pending)
+      allow update: if isAdminEmail() || (
+        resource.data.uploaderId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'category', 'subCategory', 'status'])
+        && request.resource.data.status in [resource.data.status, 'pending']
+      );
+      allow delete: if isAdminEmail() || resource.data.uploaderId == request.auth.uid;
+    }
+  }
+}
