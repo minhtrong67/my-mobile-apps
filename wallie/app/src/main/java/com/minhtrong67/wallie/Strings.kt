@@ -197,4 +197,17 @@ class S(val vi: Boolean) {
     val signingIn = t("Đang đăng nhập…", "Signing in…")
     val guestDemo = t("Xem thử với tài khoản demo", "Look around with a demo account")
     val loginFooter = t("Nhóm nhỏ, ảnh chất lượng.", "Small group, great pictures.")
+
+    // v4
+    val seeded = t("Đã nạp danh mục & ảnh mẫu từ Unsplash", "Sample categories & Unsplash photos loaded")
+    val seedTitle = t("Nạp dữ liệu mẫu", "Load sample data")
+    val seedSub = t("Danh mục, danh mục con và ảnh mẫu từ Unsplash", "Categories, subcategories and sample Unsplash photos")
+    val seedBody = t("Ghi đè tên các danh mục mặc định và thêm lại ảnh mẫu (ảnh bạn tự đăng không bị ảnh hưởng).", "Overwrites default category names and re-adds sample photos (your own uploads are untouched).")
+    val infoSection = t("Thông tin", "Details")
+    val ratioRule = t("Ảnh dọc, tỉ lệ khoảng 9:16 – 9:20, rộng tối thiểu 720px", "Portrait, about 9:16 – 9:20, at least 720px wide")
+    val noSubAvailable = t("Danh mục này không có danh mục con", "This category has no subcategories")
+    val accentName = t("Màu chủ đề", "Theme color")
+    val photosBy = t("Ảnh mẫu", "Sample photos")
+    val previewOff = t("Không dùng", "None")
+    val previewAuto = t("Theo tháng", "By month")
 }

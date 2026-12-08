@@ -38,7 +38,7 @@ Firebase handles identity and data, ImgBB stores the images.
 
 **Look & feel**
 - Material 3 Expressive: springy motion scheme, cookie shapes, `LoadingIndicator`, floating pill dock
-- Theme styles: **Material You**, **Expressive** (6 accents), **Liquid Glass**, **Frosted Glass**
+- Theme styles: **Material You**, **Expressive** (12 M3 theme colors), **Liquid Glass**, **Frosted Glass**
 - **Seasonal themes** (Auto / Spring / Summer / Autumn / Winter) with optional falling petals, leaves, snow
 - Light / dark / system, AMOLED black, Roboto Flex (M3E font) or the **system font** (toggle)
 - Optional **hide dock on scroll**, scroll-to-top button, Vietnamese & English, notifications for review results
@@ -52,6 +52,11 @@ Firebase handles identity and data, ImgBB stores the images.
 | Images | ImgBB API (upload), Coil 3 (OkHttp, 256 MB disk cache, 25 % memory cache) |
 | State | `AndroidViewModel` + `StateFlow`, DataStore (preferences) |
 | Build | AGP 8.13, Gradle 8.13, R8 + resource shrinking, JDK 17+ (tested with JBR 21) |
+
+## Sample data
+On the first sign-in of the administrator account the app seeds Firestore with 12 categories, ~25 subcategories and ~50 portrait
+wallpapers hosted on Unsplash (cropped to 1080×2160 through image-CDN parameters). Seeding is idempotent (fixed document ids) and tracked by
+`seedVersion` on the admin's profile; run it again from *Settings → Manage → Load sample data*. Photos are © their Unsplash authors, used under the Unsplash License.
 
 ## Project structure
 

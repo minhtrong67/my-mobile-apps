@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -31,6 +32,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
@@ -250,6 +259,129 @@ fun HeartBurst(trigger: Int, color: Color, modifier: Modifier = Modifier) {
             val ang = i * 2f * PI.toFloat() / 8f
             val d = size.minDimension * (.30f + .75f * p.value)
             drawCircle(color.copy(alpha = 1f - p.value), 4.dp.toPx() * (1f - .6f * p.value), center + Offset(cos(ang) * d, sin(ang) * d))
+        }
+    }
+}
+
+// ───────── hình khối M3E tự vẽ (không phụ thuộc phiên bản MaterialShapes) ─────────
+/** Bánh quy / hoa nhiều cánh: r = R·(1 + amp·cos(n·θ)). amp lớn → dạng sao tròn (burst). */
+class ScallopShape(private val n: Int, private val amp: Float, private val rotationDeg: Float = 0f) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val cx = size.width / 2f; val cy = size.height / 2f
+        val r0 = minOf(cx, cy) / (1f + amp)
+        val path = Path()
+        val steps = 160
+        for (i in 0..steps) {
+            val th = i * 2f * PI.toFloat() / steps
+            val r = r0 * (1f + amp * cos(n * th))
+            val a = th + rotationDeg * PI.toFloat() / 180f
+            val x = cx + r * sin(a); val y = cy - r * cos(a)
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+        return Outline.Generic(path)
+    }
+}
+
+/** Đa giác bo tròn (n cạnh). round 0 = góc nhọn, 1 = hình tròn. */
+class PolyShape(private val n: Int, private val round: Float = .6f, private val rotationDeg: Float = 0f) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val cx = size.width / 2f; val cy = size.height / 2f
+        val r0 = minOf(cx, cy)
+        val path = Path()
+        val steps = 180
+        val sector = 2f * PI.toFloat() / n
+        for (i in 0..steps) {
+            val th = i * 2f * PI.toFloat() / steps
+            val local = (th % sector) - sector / 2f
+            val poly = r0 * cos(sector / 2f) / cos(local)
+            val r = r0 * round + poly * (1f - round)
+            val a = th + rotationDeg * PI.toFloat() / 180f
+            val x = cx + r * sin(a); val y = cy - r * cos(a)
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+        return Outline.Generic(path)
+    }
+}
+
+// ───────── danh mục: biểu tượng & màu riêng ─────────
+fun catIcon(id: String): ImageVector = when {
+    id.startsWith("nature") -> Icons.Rounded.Park
+    id.startsWith("space") -> Icons.Rounded.Stars
+    id.startsWith("city") -> Icons.Rounded.LocationCity
+    id.startsWith("animals") -> Icons.Rounded.Pets
+    id.startsWith("abs") || id == "abstract" -> Icons.Rounded.Palette
+    id.startsWith("min") -> Icons.Rounded.Circle
+    id.startsWith("anime") -> Icons.Rounded.Face
+    id.startsWith("art") -> Icons.Rounded.Brush
+    id.startsWith("travel") -> Icons.Rounded.Flight
+    id.startsWith("food") -> Icons.Rounded.Restaurant
+    id.startsWith("cars") -> Icons.Rounded.DirectionsCar
+    else -> Icons.Rounded.Label
+}
+
+private val CAT_COLORS = listOf(0xFF2E7D32, 0xFF283593, 0xFF00695C, 0xFFC2185B, 0xFFEF6C00, 0xFF6A1B9A, 0xFF0277BD, 0xFFD84315, 0xFF4E342E, 0xFF558B2F, 0xFF00838F, 0xFFAD1457)
+private val CAT_COLOR_BY_ID = mapOf("nature" to 0, "space" to 1, "city" to 6, "animals" to 4, "abstract" to 5, "minimal" to 2, "anime" to 3, "art" to 11, "travel" to 10, "food" to 7, "cars" to 8)
+/** Mỗi danh mục một màu nhận diện riêng (danh mục tự tạo lấy theo mã băm). */
+fun catColor(id: String): Color = Color(CAT_COLORS[CAT_COLOR_BY_ID[id] ?: (kotlin.math.abs(id.hashCode()) % CAT_COLORS.size)])
+
+// ───────── tải ảnh có khung chờ + tự quay về ảnh gốc khi thumbnail lỗi ─────────
+@Composable
+fun Shimmer(modifier: Modifier = Modifier) {
+    val t = rememberInfiniteTransition(label = "shimmer")
+    val x by t.animateFloat(-400f, 1200f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "x")
+    val base = MaterialTheme.colorScheme.surfaceContainerHigh
+    val hi = MaterialTheme.colorScheme.surfaceContainerHighest
+    Box(modifier.background(Brush.linearGradient(listOf(base, hi, base), start = Offset(x, 0f), end = Offset(x + 400f, 400f))))
+}
+
+@Composable
+fun WallImage(thumb: String, full: String, title: String?, modifier: Modifier = Modifier, scale: androidx.compose.ui.layout.ContentScale = androidx.compose.ui.layout.ContentScale.Crop) {
+    var src by remember(thumb, full) { mutableStateOf(thumb.ifEmpty { full }) }
+    var loading by remember(src) { mutableStateOf(true) }
+    var failed by remember(src) { mutableStateOf(false) }
+    Box(modifier) {
+        if (loading) Shimmer(Modifier.fillMaxSize())
+        AsyncImage(
+            src, title, Modifier.fillMaxSize(), contentScale = scale,
+            onSuccess = { loading = false },
+            onError = { if (full.isNotEmpty() && src != full) src = full else { loading = false; failed = true } },
+        )
+        if (failed) Icon(Icons.Rounded.BrokenImage, null, Modifier.align(Alignment.Center).size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+// ───────── combobox (ô chọn dạng danh sách thả xuống) ─────────
+class ComboOption(val key: String, val text: String, val icon: ImageVector? = null)
+
+@Composable
+fun ComboBox(
+    label: String, options: List<ComboOption>, selectedKey: String?, onSelect: (String) -> Unit, modifier: Modifier = Modifier,
+    enabled: Boolean = true, placeholder: String = "", supporting: String? = null, leadingIcon: ImageVector? = null,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var width by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    val rot by animateFloatAsState(if (expanded) 180f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "comboArrow")
+    val cur = options.firstOrNull { it.key == selectedKey }
+    Box(modifier.onSizeChanged { width = with(density) { it.width.toDp() } }) {
+        OutlinedTextField(
+            value = cur?.text ?: placeholder, onValueChange = {}, readOnly = true, enabled = enabled, singleLine = true,
+            modifier = Modifier.fillMaxWidth(), label = { Text(label) }, shape = RoundedCornerShape(16.dp),
+            leadingIcon = (cur?.icon ?: leadingIcon)?.let { ic -> { Icon(ic, null) } },
+            trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null, Modifier.graphicsLayer { rotationZ = rot }) },
+            supportingText = supporting?.let { sp -> { Text(sp) } },
+        )
+        if (enabled) Box(Modifier.matchParentSize().padding(bottom = if (supporting != null) 22.dp else 0.dp).clip(RoundedCornerShape(16.dp)).clickable { expanded = true })
+        DropdownMenu(expanded, { expanded = false }, Modifier.width(width).heightIn(max = 340.dp), shape = RoundedCornerShape(20.dp)) {
+            options.forEach { o ->
+                DropdownMenuItem(
+                    text = { Text(o.text) }, onClick = { onSelect(o.key); expanded = false },
+                    leadingIcon = o.icon?.let { ic -> { Icon(ic, null) } },
+                    trailingIcon = if (o.key == selectedKey) ({ Icon(Icons.Rounded.Check, null) }) else null,
+                )
+            }
         }
     }
 }

@@ -23,6 +23,7 @@ data class UserProfile(
     val photo: String? = null,
     val isAdmin: Boolean = false,
     val demo: Boolean = false,
+    val seedVersion: Int = 0,
 )
 
 /** Danh mục do admin quản lý (lưu ở Firestore: categories/{id}). */
@@ -38,12 +39,7 @@ object Status {
 
 const val OTHER_ID = "other"
 
-val DEFAULT_CATS = listOf(
-    Cat("nature", "Thiên nhiên", "Nature", 1), Cat("abstract", "Trừu tượng", "Abstract", 2),
-    Cat("minimal", "Tối giản", "Minimal", 3), Cat("anime", "Anime", "Anime", 4),
-    Cat("city", "Thành phố", "City", 5), Cat("space", "Không gian", "Space", 6),
-    Cat("animals", "Động vật", "Animals", 7), Cat(OTHER_ID, "Khác", "Other", 99),
-)
+val DEFAULT_CATS: List<Cat> get() = SEED_CATS
 
 /** Hình nền điện thoại: dọc, tỉ lệ cao/rộng trong khoảng này (9:16 = 1.78, 9:20 = 2.22). */
 const val MIN_RATIO = 1.6f

@@ -32,6 +32,8 @@ interface Repo {
     suspend fun saveCategory(c: Cat)
     suspend fun deleteCategory(id: String, childIds: List<String>)
     suspend fun updateProfile(uid: String, name: String, photo: String?)
+    suspend fun seed(cats: List<Cat>, walls: List<Wallpaper>)
+    suspend fun markSeeded(uid: String, version: Int)
     fun signOut()
 }
 
@@ -68,7 +70,7 @@ class FirebaseRepo : Repo {
         val doc = runCatching { ref.get().await() }.getOrNull()
         if (doc != null && doc.exists()) {
             runCatching { ref.update(mapOf("isAdmin" to admin, "lastLogin" to System.currentTimeMillis())).await() }
-            return UserProfile(u.uid, doc.getString("name") ?: gName, email, doc.getString("photo") ?: gPhoto, admin)
+            return UserProfile(u.uid, doc.getString("name") ?: gName, email, doc.getString("photo") ?: gPhoto, admin, seedVersion = doc.getLong("seedVersion")?.toInt() ?: 0)
         }
         runCatching { ref.set(mapOf("name" to gName, "email" to email, "photo" to gPhoto, "isAdmin" to admin, "createdAt" to System.currentTimeMillis(), "lastLogin" to System.currentTimeMillis())).await() }
         return UserProfile(u.uid, gName, email, gPhoto, admin)
@@ -134,6 +136,22 @@ class FirebaseRepo : Repo {
         _user.value = _user.value?.copy(name = name, photo = photo ?: _user.value?.photo)
     }
 
+    /** Nạp dữ liệu mẫu (admin): danh mục + ảnh, ghi theo id cố định nên chạy lại không bị trùng. */
+    override suspend fun seed(cats: List<Cat>, walls: List<Wallpaper>) {
+        val ops = cats.map { c -> db.collection("categories").document(c.id) to (mapOf("vi" to c.vi, "en" to c.en, "order" to c.order, "parent" to c.parent) as Any) } +
+            walls.map { w -> this.walls.document(w.id) to (w.copy(id = "") as Any) }
+        ops.chunked(400).forEach { chunk ->
+            val b = db.batch()
+            chunk.forEach { (ref, data) -> b.set(ref, data) }
+            b.commit().await()
+        }
+    }
+
+    override suspend fun markSeeded(uid: String, version: Int) {
+        db.collection("users").document(uid).update("seedVersion", version).await()
+        _user.value = _user.value?.copy(seedVersion = version)
+    }
+
     /**
      * Xóa danh mục (và các danh mục con của nó): ảnh thuộc danh mục chuyển sang "other",
      * ảnh dùng danh mục con bị xóa thì bỏ danh mục con.
@@ -160,16 +178,10 @@ class DemoRepo : Repo {
     private val _user = MutableStateFlow<UserProfile?>(null)
     override val user = _user.asStateFlow()
 
-    private val titles = listOf("Aurora", "Misty Forest", "Neon Drive", "Calm Dunes", "Deep Space", "Soft Gradient", "Sakura Night", "Mountain Peak",
-        "Ocean Blue", "City Lights", "Minimal Lines", "Golden Hour", "Wild Fox", "Cosmic Dust")
-    private val seed = titles.mapIndexed { i, t ->
-        Wallpaper("d$i", "https://picsum.photos/seed/wallie$i/1080/2160", "https://picsum.photos/seed/wallie$i/360/720", t,
-            DEFAULT_CATS[i % (DEFAULT_CATS.size - 1)].id, "", "demo_admin", "minhtrong67", Status.APPROVED, 1_700_000_000_000 + i * 1000L, 1080, 2160)
-    } + listOf(
-        Wallpaper("p1", "https://picsum.photos/seed/pend1/1080/2160", "https://picsum.photos/seed/pend1/360/720", "Rainy Window", "city", "", "demo_user", "Demo User", Status.PENDING, 1_700_000_100_000, 1080, 2160),
-        Wallpaper("p2", "https://picsum.photos/seed/pend2/1080/2160", "https://picsum.photos/seed/pend2/360/720", "Pastel Waves", "abstract", "", "demo_user", "Demo User", Status.PENDING, 1_700_000_200_000, 1080, 2160),
-        Wallpaper("r1", "https://picsum.photos/seed/rej1/1080/2160", "https://picsum.photos/seed/rej1/360/720", "Blurry Shot", "other", "", "demo_user", "Demo User", Status.REJECTED, 1_700_000_300_000, 1080, 2160),
-    )
+    private val seed: List<Wallpaper> = SEED_WALLS.mapIndexed { i, sd -> sd.toWallpaper("demo_admin", 1_700_000_000_000 + i * 1000L) } +
+        SEED_WALLS.take(2).mapIndexed { i, sd ->
+            sd.toWallpaper("demo_user", 1_700_000_100_000 + i * 1000L).copy(id = "p$i", title = "${sd.title} (draft)", status = Status.PENDING, uploaderName = "Demo User")
+        }
     private val cats = MutableStateFlow(DEFAULT_CATS)
     private val allFlow = MutableStateFlow(seed)
     private val favs = MutableStateFlow(setOf("d0", "d4"))
@@ -205,5 +217,7 @@ class DemoRepo : Repo {
         cats.update { l -> l.filter { it.id !in ids } }
     }
     override suspend fun updateProfile(uid: String, name: String, photo: String?) {}
+    override suspend fun seed(cats: List<Cat>, walls: List<Wallpaper>) {}
+    override suspend fun markSeeded(uid: String, version: Int) {}
     override fun signOut() { _user.value = null }
 }

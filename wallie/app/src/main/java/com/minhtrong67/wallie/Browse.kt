@@ -29,6 +29,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.foundation.lazy.staggeredgrid.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,12 +48,13 @@ fun WallCard(w: Wallpaper, fav: Boolean?, showStatus: Boolean, index: Int, onCli
     val src = remember { MutableInteractionSource() }
     val press by rememberPressScale(src)
     var burst by remember { mutableIntStateOf(0) }
+    val haptic = LocalHapticFeedback.current
     Box(
         modifier.fillMaxWidth().enterAnim(index).graphicsLayer { scaleX = press; scaleY = press }
             .aspectRatio(9f / 18f).clip(RoundedCornerShape(28.dp)).background(cs.surfaceContainerHigh)
             .clickable(interactionSource = src, indication = LocalIndication.current, onClick = onClick)
     ) {
-        AsyncImage(w.thumbUrl.ifEmpty { w.url }, w.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        WallImage(w.thumbUrl, w.url, w.title, Modifier.fillMaxSize())
         Box(
             Modifier.align(Alignment.BottomStart).fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xAA000000))))
@@ -62,7 +66,7 @@ fun WallCard(w: Wallpaper, fav: Boolean?, showStatus: Boolean, index: Int, onCli
             Box(Modifier.align(Alignment.BottomEnd).padding(6.dp).size(44.dp)) {
                 HeartBurst(burst, cs.primary, Modifier.fillMaxSize())
                 FilledIconToggleButton(
-                    checked = fav, onCheckedChange = { if (!fav) burst++; onFav() },
+                    checked = fav, onCheckedChange = { if (!fav) burst++; haptic.performHapticFeedback(HapticFeedbackType.LongPress); onFav() },
                     modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = sc; scaleY = sc },
                     colors = IconButtonDefaults.filledIconToggleButtonColors(containerColor = Color(0x66000000), contentColor = Color.White, checkedContainerColor = cs.primary, checkedContentColor = cs.onPrimary),
                 ) { Icon(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) s.unfavorite else s.favorite, Modifier.size(22.dp)) }
@@ -187,12 +191,7 @@ fun FavoritesScreen(vm: AppViewModel) {
     }
 }
 
-private fun catIcon(id: String): ImageVector = when (id) {
-    "nature" -> Icons.Rounded.Park; "abstract" -> Icons.Rounded.Palette; "minimal" -> Icons.Rounded.Circle; "anime" -> Icons.Rounded.Face
-    "city" -> Icons.Rounded.LocationCity; "space" -> Icons.Rounded.Stars; "animals" -> Icons.Rounded.Pets; else -> Icons.Rounded.Label
-}
-
-/** Danh mục là một mục trong dock: lưới ô lớn → mở danh mục để lọc theo danh mục con. */
+/** Danh mục là một mục trong dock: ô ảnh bìa so le, mỗi danh mục một màu riêng → mở ra để lọc theo danh mục con. */
 @Composable
 fun CategoriesScreen(vm: AppViewModel) {
     val s = LocalS.current
@@ -210,34 +209,36 @@ fun CategoriesScreen(vm: AppViewModel) {
     AnimatedContent(root?.id, transitionSpec = { (fadeIn(fx) + scaleIn(spatial, 0.94f)) togetherWith fadeOut(fx) }, label = "cats") { id ->
         val c = id?.let { cats.byId(it) }
         if (c == null) {
-            val roots = cats.roots()
-            LazyVerticalGrid(
-                GridCells.Fixed(2), Modifier.fillMaxSize(),
+            val roots = remember(cats) { cats.roots() }
+            val covers = remember(all, roots) { roots.associate { r -> r.id to all?.firstOrNull { it.category == r.id } } }
+            val state = rememberLazyStaggeredGridState()
+            LazyVerticalStaggeredGrid(
+                StaggeredGridCells.Fixed(2), Modifier.fillMaxSize(), state,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = statusTopInset(), bottom = listBottomPadding()),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalItemSpacing = 12.dp,
             ) {
-                item(span = { GridItemSpan(2) }) { PageHeader(s.categories, s.count(all?.size ?: 0)) }
+                item(span = StaggeredGridItemSpan.FullLine) { PageHeader(s.categories, s.count(all?.size ?: 0)) }
                 itemsIndexed(roots, key = { _, r -> r.id }) { i, r ->
                     val n = all?.count { it.category == r.id } ?: 0
-                    val kids = cats.childrenOf(r.id).size
-                    val (bg, fg) = when (i % 3) {
-                        0 -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-                        1 -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-                        else -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-                    }
-                    val shape = listOf(MaterialShapes.Cookie6Sided, MaterialShapes.Cookie9Sided, MaterialShapes.Cookie12Sided, MaterialShapes.Cookie7Sided)[i % 4]
+                    val kids = cats.childrenOf(r.id)
+                    val color = catColor(r.id)
+                    val cover = covers[r.id]
+                    val ratio = listOf(0.82f, 1.12f, 0.95f)[(i * 2 + i / 3) % 3]
                     val src = remember { MutableInteractionSource() }
                     val press by rememberPressScale(src)
-                    Column(
-                        Modifier.animateItem().enterAnim(i).graphicsLayer { scaleX = press; scaleY = press }.fillMaxWidth().aspectRatio(1f)
-                            .clip(RoundedCornerShape(if (i % 2 == 0) 36.dp else 24.dp)).background(bg)
-                            .clickable(interactionSource = src, indication = LocalIndication.current) { open = r.id; sub = null }.padding(16.dp),
-                        verticalArrangement = Arrangement.SpaceBetween,
+                    Box(
+                        Modifier.animateItem().enterAnim(i).graphicsLayer { scaleX = press; scaleY = press }.fillMaxWidth().aspectRatio(ratio)
+                            .clip(RoundedCornerShape(if (i % 2 == 0) 32.dp else 24.dp)).background(color)
+                            .clickable(interactionSource = src, indication = LocalIndication.current) { open = r.id; sub = null },
                     ) {
-                        Box(Modifier.size(52.dp).clip(shape.toShape()).background(fg.copy(alpha = .14f)), Alignment.Center) { Icon(catIcon(r.id), null, tint = fg) }
-                        Column {
-                            Text(r.name(s.vi), style = MaterialTheme.typography.titleLarge, color = fg, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(if (kids > 0) "${s.count(n)} · ${s.subCount(kids)}" else s.count(n), style = MaterialTheme.typography.bodySmall, color = fg.copy(alpha = .8f))
+                        if (cover != null) WallImage(cover.thumbUrl, cover.url, null, Modifier.fillMaxSize())
+                        else Icon(catIcon(r.id), null, Modifier.align(Alignment.Center).size(88.dp), tint = Color.White.copy(alpha = .22f))
+                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(color.copy(alpha = .10f), color.copy(alpha = .30f), color.copy(alpha = .92f)))))
+                        Box(Modifier.padding(12.dp).size(44.dp).clip(ScallopShape(9, .08f)).background(Color.White.copy(alpha = .92f)), Alignment.Center) { Icon(catIcon(r.id), null, tint = color) }
+                        Column(Modifier.align(Alignment.BottomStart).padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(r.name(s.vi), style = MaterialTheme.typography.titleLarge, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(if (kids.isNotEmpty()) "${s.count(n)} · ${s.subCount(kids.size)}" else s.count(n), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = .88f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (kids.isNotEmpty()) Text(kids.take(3).joinToString(" · ") { it.name(s.vi) } + if (kids.size > 3) " …" else "", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = .72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

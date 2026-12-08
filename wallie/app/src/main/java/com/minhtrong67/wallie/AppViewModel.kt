@@ -5,6 +5,8 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
 import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
@@ -81,12 +83,27 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 prevCount = if (me.value?.isAdmin == true) l.size else null
             }
         }
-        // Admin đăng nhập lần đầu: tạo danh mục mặc định trên Firestore
+        // Admin đăng nhập: nạp dữ liệu mẫu (danh mục, danh mục con, ảnh Unsplash) nếu chưa nạp phiên bản này
+        viewModelScope.launch { me.collect { u -> if (u != null && u.isAdmin && !u.demo && u.seedVersion < SEED_VERSION) seedSample() } }
+        // Nạp trước thumbnail để mở app là có ảnh ngay
         viewModelScope.launch {
-            combine(me, rawCats) { u, c -> u to c }.collect { (u, c) ->
-                if (u?.isAdmin == true && c != null && c.isEmpty()) DEFAULT_CATS.forEach { runCatching { repo.value.saveCategory(it) } }
+            approved.collect { l ->
+                val loader = SingletonImageLoader.get(app)
+                l?.take(36)?.forEach { w -> loader.enqueue(ImageRequest.Builder(app).data(w.thumbUrl.ifEmpty { w.url }).build()) }
             }
         }
+    }
+
+    private var seeding = false
+    fun seedSample() = viewModelScope.launch {
+        val u = me.value ?: return@launch
+        if (!u.isAdmin || u.demo || seeding) return@launch
+        seeding = true
+        val now = System.currentTimeMillis()
+        val walls = SEED_WALLS.mapIndexed { i, sd -> sd.toWallpaper(u.uid, now - i * 1000L) }
+        runCatching { repo.value.seed(SEED_CATS, walls); repo.value.markSeeded(u.uid, SEED_VERSION) }
+            .onSuccess { toast(str().seeded) }.onFailure { toast(str().failed) }
+        seeding = false
     }
 
     // ───── tài khoản ─────

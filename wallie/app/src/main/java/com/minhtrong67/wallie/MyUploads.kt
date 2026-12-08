@@ -57,9 +57,9 @@ fun MyUploadsScreen(vm: AppViewModel) {
                         itemsIndexed(list, key = { _, w -> w.id }) { i, w ->
                             SwipeRow(onRight = { vm.openEditor(w) }, onLeft = { deleteTarget = w }, rightIcon = Icons.Rounded.Edit, leftIcon = Icons.Rounded.Delete,
                                 modifier = Modifier.animateItem().enterAnim(i), shape = RoundedCornerShape(24.dp)) {
-                                Surface(Modifier.fillMaxWidth().clickable { vm.open(list, i) }, shape = RoundedCornerShape(24.dp), color = panelColor(), border = glassBorder()) {
+                                Panel(Modifier.fillMaxWidth().clickable { vm.open(list, i) }, RoundedCornerShape(24.dp)) {
                                     Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        AsyncImage(w.thumbUrl.ifEmpty { w.url }, w.title, Modifier.size(60.dp, 108.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
+                                        WallImage(w.thumbUrl, w.url, w.title, Modifier.size(60.dp, 108.dp).clip(RoundedCornerShape(16.dp)))
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text(w.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             Text(cats.label(w, s.vi), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

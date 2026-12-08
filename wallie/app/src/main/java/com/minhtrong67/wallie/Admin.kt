@@ -96,9 +96,9 @@ private fun PendingList(list: List<Wallpaper>, vm: AppViewModel, onReject: (Wall
             itemsIndexed(list, key = { _, w -> w.id }) { i, w ->
                 SwipeRow(onRight = { vm.approve(w) }, onLeft = { onReject(w) }, rightIcon = Icons.Rounded.Check, leftIcon = Icons.Rounded.Close,
                     modifier = Modifier.animateItem().enterAnim(i), shape = RoundedCornerShape(28.dp)) {
-                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = panelColor()), border = glassBorder()) {
+                    Panel(Modifier.fillMaxWidth(), RoundedCornerShape(28.dp)) {
                         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            AsyncImage(w.thumbUrl.ifEmpty { w.url }, w.title, Modifier.width(96.dp).aspectRatio(9f / 18f).clip(RoundedCornerShape(20.dp)).clickable { vm.open(list, i) }, contentScale = ContentScale.Crop)
+                            WallImage(w.thumbUrl, w.url, w.title, Modifier.width(96.dp).aspectRatio(9f / 18f).clip(RoundedCornerShape(20.dp)).clickable { vm.open(list, i) })
                             Column(Modifier.weight(1f).height(192.dp), verticalArrangement = Arrangement.SpaceBetween) {
                                 Column {
                                     Text(w.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -142,10 +142,10 @@ private fun AllList(all: List<Wallpaper>, cats: List<Cat>, vm: AppViewModel, onR
             itemsIndexed(list, key = { _, w -> w.id }) { i, w ->
                 var menu by remember { mutableStateOf(false) }
                 SwipeRow(onRight = { vm.openEditor(w) }, onLeft = { onDelete(w) }, rightIcon = Icons.Rounded.Edit, leftIcon = Icons.Rounded.Delete, modifier = Modifier.animateItem(), shape = RoundedCornerShape(20.dp)) {
-                    Surface(Modifier.fillMaxWidth().clickable { vm.open(list, i) }, shape = RoundedCornerShape(20.dp), color = panelColor(), border = glassBorder()) {
+                    Panel(Modifier.fillMaxWidth().clickable { vm.open(list, i) }, RoundedCornerShape(20.dp)) {
                         ListItem(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            leadingContent = { AsyncImage(w.thumbUrl.ifEmpty { w.url }, null, Modifier.size(44.dp, 78.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop) },
+                            leadingContent = { WallImage(w.thumbUrl, w.url, null, Modifier.size(44.dp, 78.dp).clip(RoundedCornerShape(12.dp))) },
                             headlineContent = { Text(w.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             supportingContent = { Text("${w.uploaderName} • ${cats.label(w, s.vi)}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             trailingContent = {
@@ -184,7 +184,7 @@ private fun CatList(cats: List<Cat>, all: List<Wallpaper>, onEdit: (Cat) -> Unit
                 val n = all.count { if (isSub) it.subCategory == c.id else it.category == c.id }
                 SwipeRow(onRight = { onEdit(c) }, onLeft = if (c.id == OTHER_ID) null else ({ onDelete(c) }), rightIcon = Icons.Rounded.Edit, leftIcon = Icons.Rounded.Delete,
                     modifier = Modifier.animateItem().padding(start = if (isSub) 28.dp else 0.dp), shape = RoundedCornerShape(20.dp)) {
-                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = panelColor(), border = glassBorder()) {
+                    Panel(Modifier.fillMaxWidth(), RoundedCornerShape(20.dp)) {
                         ListItem(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             leadingContent = {
