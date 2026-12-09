@@ -2,7 +2,13 @@ package com.minhtrong67.wallie
 
 import android.Manifest
 import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
@@ -32,12 +38,25 @@ enum class Dest { Explore, Favorites, Categories, Manage, Settings }
 fun App(vm: AppViewModel) {
     val prefs by vm.prefs.collectAsStateWithLifecycle()
     val s = remember(prefs.lang) { S(prefs.lang == "vi" || (prefs.lang == "system" && Locale.getDefault().language == "vi")) }
-    CompositionLocalProvider(LocalS provides s) {
+    // Cỡ chữ: nhân thêm hệ số vào fontScale của hệ thống (chỉ ảnh hưởng đơn vị sp)
+    val density = LocalDensity.current
+    val k = when (prefs.fontSize) { 0 -> .9f; 2 -> 1.15f; else -> 1f }
+    // Biểu tượng thanh trạng thái / điều hướng luôn tương phản với giao diện đang chọn (kể cả khi khác hệ thống)
+    val activity = LocalContext.current as ComponentActivity
+    val dark = isDark(prefs)
+    DisposableEffect(dark) {
+        val bars = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        activity.enableEdgeToEdge(bars, bars)
+        onDispose { }
+    }
+    CompositionLocalProvider(LocalS provides s, LocalDensity provides Density(density.density, density.fontScale * k)) {
         WallTheme(prefs) {
-            Box(Modifier.fillMaxSize()) {
-                AppBackground()                                  // chỉ vẽ khi dùng kiểu kính
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Root(vm, prefs) }
-                if (prefs.seasonFx) SeasonFx(resolveSeason(prefs.season), isDark(prefs))   // hạt theo mùa, không chặn cảm ứng
+            ProvideShimmer {
+                Box(Modifier.fillMaxSize()) {
+                    AppBackground()                                  // chỉ vẽ khi dùng kính mờ
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Root(vm, prefs) }
+                    if (prefs.seasonFx) SeasonFx(resolveSeason(prefs.season), dark)   // hạt theo mùa, không chặn cảm ứng
+                }
             }
         }
     }
@@ -51,7 +70,8 @@ private fun Root(vm: AppViewModel, prefs: Prefs) {
     val editor by vm.editor.collectAsStateWithLifecycle()
     val myUploads by vm.myUploads.collectAsStateWithLifecycle()
     val snack = remember { SnackbarHostState() }
-    LaunchedEffect(Unit) { vm.messages.collect { snack.showSnackbar(it) } }
+    // Toast mới thay toast cũ ngay (không xếp hàng chờ), tự tắt sau ~4 giây
+    LaunchedEffect(Unit) { vm.messages.collect { msg -> snack.currentSnackbarData?.dismiss(); launch { snack.showSnackbar(msg) } } }
 
     // Xin quyền thông báo (Android 13+) sau khi đăng nhập
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -92,7 +112,7 @@ private fun Root(vm: AppViewModel, prefs: Prefs) {
         }
         BackHandler(enabled = editor != null) { vm.closeEditor() }
 
-        SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (detail == null && editor == null && !myUploads && me != null) 88.dp else 8.dp))
+        AppSnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (detail == null && editor == null && !myUploads && me != null) 88.dp else 8.dp))
     }
 }
 

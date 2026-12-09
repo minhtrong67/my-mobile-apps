@@ -63,10 +63,11 @@ kotlin {
     }
 }
 
-// APK release: app/build/outputs/apk/release/wallie-release.apk (+ bản sao ở thư mục /release)
-base { archivesName.set("wallie") }
+// APK release: app/build/outputs/apk/release/Wallie-release.apk (+ bản sao tên gọn release/Wallie.apk)
+base { archivesName.set("Wallie") }
 tasks.register<Copy>("copyReleaseApk") {
     from(layout.buildDirectory.dir("outputs/apk/release")) { include("*.apk") }
+    rename { "Wallie.apk" }
     into(rootProject.layout.projectDirectory.dir("release"))
 }
 tasks.matching { it.name == "assembleRelease" }.configureEach { finalizedBy("copyReleaseApk") }

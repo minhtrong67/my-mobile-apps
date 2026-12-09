@@ -76,10 +76,15 @@ fun DetailScreen(vm: AppViewModel, d: DetailState) {
             }
         }
         AnimatedVisibility(showUi, Modifier.align(Alignment.BottomCenter), enter = fadeIn(fx) + slideInVertically(spatialInt) { it / 2 }, exit = fadeOut(fx) + slideOutVertically(spatialInt) { it / 2 }) {
-            Surface(Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp), shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f), border = glassBorder()) {
+            val glass = LocalGlass.current != null
+            val panelShape = RoundedCornerShape(32.dp)
+            Surface(
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp).glassPanel(panelShape, MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .62f)),
+                shape = panelShape, color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
+            ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Column {
-                        Text(w.title, style = MaterialTheme.typography.titleLarge)
+                        Text(w.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Text(
                             "${cats.label(w, s.vi)} • ${s.by} ${w.uploaderName}" + if (w.width > 0) " • ${w.width}×${w.height}" else "",
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -114,12 +119,12 @@ fun DetailScreen(vm: AppViewModel, d: DetailState) {
             }
         }
         if (busy) Box(Modifier.fillMaxSize().background(Color(0x66000000)).clickable(enabled = false) {}, Alignment.Center) { ContainedLoadingIndicator(Modifier.size(72.dp)) }
-        SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 220.dp))
+        AppSnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 220.dp))
     }
     if (confirmDelete) ConfirmDialog(s.deleteTitle, "${w.title}\n${s.deleteBody}", s.delete, { confirmDelete = false; vm.delete(w.id) }, { confirmDelete = false }, destructive = true, icon = Icons.Rounded.Delete)
-    if (rejecting) AlertDialog(
+    if (rejecting) AppDialog(
         onDismissRequest = { rejecting = false; rejectNote = "" }, icon = { Icon(Icons.Rounded.Close, null) }, title = { Text(s.rejectTitle) },
-        text = { OutlinedTextField(rejectNote, { rejectNote = it }, label = { Text(s.rejectReasonHint) }, supportingText = { Text(s.rejectReasonSupport) }, minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth()) },
+        text = { GlassTextField(rejectNote, { rejectNote = it }, label = { Text(s.rejectReasonHint) }, supportingText = { Text(s.rejectReasonSupport) }, minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth()) },
         confirmButton = { TextButton({ vm.reject(w, rejectNote); rejecting = false; rejectNote = "" }) { Text(s.reject, color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton({ rejecting = false; rejectNote = "" }) { Text(s.cancel) } },
     )

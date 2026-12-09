@@ -118,6 +118,45 @@ fun CategoryChips(cats: List<Cat>, cat: String?, sub: String?, onCat: (String?) 
 }
 
 @Composable
+private fun FilterSheet(
+    cats: List<Cat>, cat: String?, sub: String?, sort: Int, resultCount: Int,
+    onCat: (String?) -> Unit, onSub: (String?) -> Unit, onSort: (Int) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit,
+) {
+    val s = LocalS.current
+    val roots = remember(cats) { cats.roots() }
+    val kids = remember(cats, cat) { if (cat == null) emptyList() else cats.childrenOf(cat) }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(s.filters, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                TextButton(onReset) { Text(s.reset) }
+            }
+            Text(s.sort, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                listOf(s.sortNewest, s.sortOldest, s.sortAz).forEachIndexed { i, label ->
+                    SegmentedButton(sort == i, { onSort(i) }, SegmentedButtonDefaults.itemShape(i, 3), label = { Text(label, maxLines = 1) })
+                }
+            }
+            Text(s.category, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(cat == null, { onCat(null) }, { Text(s.all) })
+                roots.forEach { c -> FilterChip(cat == c.id, { onCat(if (cat == c.id) null else c.id) }, { Text(c.name(s.vi)) }, leadingIcon = { Icon(catIcon(c.id), null, Modifier.size(18.dp)) }) }
+            }
+            AnimatedVisibility(kids.isNotEmpty(), enter = fadeIn() + scaleIn(initialScale = 0.92f), exit = fadeOut()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(s.subCategory, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(sub == null, { onSub(null) }, { Text(s.all) })
+                        kids.forEach { c -> FilterChip(sub == c.id, { onSub(if (sub == c.id) null else c.id) }, { Text(c.name(s.vi)) }) }
+                    }
+                }
+            }
+            Button(onDismiss, Modifier.fillMaxWidth().height(52.dp)) { Text(s.showResults(resultCount)) }
+        }
+    }
+}
+
+@Composable
 fun ExploreScreen(vm: AppViewModel) {
     val s = LocalS.current
     val all by vm.approved.collectAsStateWithLifecycle()
@@ -127,7 +166,7 @@ fun ExploreScreen(vm: AppViewModel) {
     var cat by rememberSaveable { mutableStateOf<String?>(null) }
     var sub by rememberSaveable { mutableStateOf<String?>(null) }
     var sort by rememberSaveable { mutableIntStateOf(0) }
-    var menu by remember { mutableStateOf(false) }
+    var sheet by remember { mutableStateOf(false) }
     val state = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val expanded by remember { derivedStateOf { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset < 40 } }
@@ -141,18 +180,13 @@ fun ExploreScreen(vm: AppViewModel) {
             when (sort) { 1 -> it.reversed(); 2 -> it.sortedBy { w -> w.title.lowercase() }; else -> it }
         }
     }
+    val activeCount = (if (cat != null) 1 else 0) + (if (sub != null) 1 else 0) + (if (sort != 0) 1 else 0)
     Box(Modifier.fillMaxSize()) {
         WallGrid(list, favs, false, vm, state, header = {
             Column(Modifier.padding(bottom = 12.dp)) {
                 PageHeader(s.explore, list?.size?.let { s.count(it) }) {
-                    Box {
-                        IconButton({ menu = true }) { Icon(Icons.Rounded.FilterList, s.sort) }
-                        DropdownMenu(menu, { menu = false }, shape = RoundedCornerShape(20.dp)) {
-                            listOf(s.sortNewest, s.sortOldest, s.sortAz).forEachIndexed { i, label ->
-                                DropdownMenuItem({ Text(label) }, { sort = i; menu = false },
-                                    leadingIcon = { if (sort == i) Icon(Icons.Rounded.Check, null) else Spacer(Modifier.size(24.dp)) })
-                            }
-                        }
+                    IconButton({ sheet = true }) {
+                        BadgedBox(badge = { if (activeCount > 0) Badge { Text("$activeCount") } }) { Icon(Icons.Rounded.Tune, s.filters) }
                     }
                 }
                 TextField(
@@ -166,12 +200,10 @@ fun ExploreScreen(vm: AppViewModel) {
         }) { Empty(Icons.Rounded.Wallpaper, if (q.isNotBlank() || cat != null) s.emptySearch else s.emptyExplore) }
         FabStack {
             ScrollTopButton(showTop) { scope.launch { state.animateScrollToItem(0) } }
-            ExtendedFloatingActionButton(
-                onClick = { vm.openEditor(null) }, expanded = expanded,
-                icon = { Icon(Icons.Rounded.AddPhotoAlternate, null) }, text = { Text(s.upload) }, shape = RoundedCornerShape(20.dp),
-            )
+            AppExtendedFab({ vm.openEditor(null) }, expanded, Icons.Rounded.AddPhotoAlternate, s.upload)
         }
     }
+    if (sheet) FilterSheet(cats, cat, sub, sort, list?.size ?: 0, { cat = it; sub = null }, { sub = it }, { sort = it }, { cat = null; sub = null; sort = 0 }, { sheet = false })
 }
 
 @Composable
@@ -200,6 +232,7 @@ fun CategoriesScreen(vm: AppViewModel) {
     val favs by vm.favIds.collectAsStateWithLifecycle()
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var sub by rememberSaveable { mutableStateOf<String?>(null) }
+    var cq by rememberSaveable { mutableStateOf("") }
     val active = LocalPageActive.current
     BackHandler(enabled = open != null && active) { open = null; sub = null }
     val fx = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
@@ -209,7 +242,9 @@ fun CategoriesScreen(vm: AppViewModel) {
     AnimatedContent(root?.id, transitionSpec = { (fadeIn(fx) + scaleIn(spatial, 0.94f)) togetherWith fadeOut(fx) }, label = "cats") { id ->
         val c = id?.let { cats.byId(it) }
         if (c == null) {
-            val roots = remember(cats) { cats.roots() }
+            val q = cq.trim()
+            fun Cat.hit() = vi.contains(q, true) || en.contains(q, true)
+            val roots = remember(cats, q) { cats.roots().filter { r -> q.isEmpty() || r.hit() || cats.childrenOf(r.id).any { it.hit() } } }
             val covers = remember(all, roots) { roots.associate { r -> r.id to all?.firstOrNull { it.category == r.id } } }
             val state = rememberLazyStaggeredGridState()
             LazyVerticalStaggeredGrid(
@@ -217,11 +252,23 @@ fun CategoriesScreen(vm: AppViewModel) {
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = statusTopInset(), bottom = listBottomPadding()),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalItemSpacing = 12.dp,
             ) {
-                item(span = StaggeredGridItemSpan.FullLine) { PageHeader(s.categories, s.count(all?.size ?: 0)) }
+                item(span = StaggeredGridItemSpan.FullLine) {
+                    Column(Modifier.padding(bottom = 4.dp)) {
+                        PageHeader(s.categories, s.count(all?.size ?: 0))
+                        TextField(
+                            cq, { cq = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, shape = CircleShape, placeholder = { Text(s.searchCats) },
+                            leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                            trailingIcon = { AnimatedVisibility(cq.isNotEmpty()) { IconButton({ cq = "" }) { Icon(Icons.Rounded.Close, s.clearSearch) } } },
+                            colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent),
+                        )
+                    }
+                }
+                if (roots.isEmpty()) item(span = StaggeredGridItemSpan.FullLine) { Empty(Icons.Rounded.Search, s.emptyCatSearch, modifier = Modifier.padding(top = 24.dp)) }
                 itemsIndexed(roots, key = { _, r -> r.id }) { i, r ->
                     val n = all?.count { it.category == r.id } ?: 0
                     val kids = cats.childrenOf(r.id)
                     val color = catColor(r.id)
+                    val shown = if (q.isEmpty()) kids else kids.filter { it.hit() }.ifEmpty { kids }
                     val cover = covers[r.id]
                     val ratio = listOf(0.82f, 1.12f, 0.95f)[(i * 2 + i / 3) % 3]
                     val src = remember { MutableInteractionSource() }
@@ -237,8 +284,8 @@ fun CategoriesScreen(vm: AppViewModel) {
                         Box(Modifier.padding(12.dp).size(44.dp).clip(ScallopShape(9, .08f)).background(Color.White.copy(alpha = .92f)), Alignment.Center) { Icon(catIcon(r.id), null, tint = color) }
                         Column(Modifier.align(Alignment.BottomStart).padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(r.name(s.vi), style = MaterialTheme.typography.titleLarge, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(if (kids.isNotEmpty()) "${s.count(n)} · ${s.subCount(kids.size)}" else s.count(n), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = .88f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (kids.isNotEmpty()) Text(kids.take(3).joinToString(" · ") { it.name(s.vi) } + if (kids.size > 3) " …" else "", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = .72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(s.tileInfo(n, kids.size), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = .88f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (kids.isNotEmpty()) Text(shown.take(3).joinToString(" · ") { it.name(s.vi) } + if (shown.size > 3) " …" else "", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = .72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

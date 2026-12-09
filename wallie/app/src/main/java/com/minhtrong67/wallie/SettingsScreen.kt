@@ -69,76 +69,6 @@ private fun InfoRow(k: String, v: String) {
         colors = ListItemDefaults.colors(containerColor = Color.Transparent))
 }
 
-/** Bản xem trước thu nhỏ của từng kiểu giao diện, vẽ bằng chính bảng màu của kiểu đó. */
-@Composable
-private fun StylePreview(kind: Int, sc: ColorScheme, dark: Boolean, modifier: Modifier) {
-    val white = Color.White
-    Box(modifier) {
-        when (kind) {
-            0 -> {   // Material You: các khối tonal theo màu hệ thống
-                Box(Modifier.fillMaxSize().background(sc.background))
-                Box(Modifier.align(Alignment.TopStart).padding(8.dp).width(54.dp).height(20.dp).clip(CircleShape).background(sc.primary))
-                Box(Modifier.align(Alignment.CenterStart).padding(start = 8.dp, top = 8.dp).fillMaxWidth(.62f).height(32.dp).clip(RoundedCornerShape(10.dp)).background(sc.primaryContainer))
-                Box(Modifier.align(Alignment.BottomStart).padding(8.dp).fillMaxWidth(.4f).height(14.dp).clip(CircleShape).background(sc.secondaryContainer))
-                Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).size(26.dp).clip(RoundedCornerShape(9.dp)).background(sc.tertiaryContainer))
-            }
-            1 -> {   // Expressive: hình khối cookie / burst đậm màu
-                Box(Modifier.fillMaxSize().background(sc.primaryContainer))
-                Box(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).size(62.dp).clip(ScallopShape(8, .22f)).background(sc.primary))
-                Box(Modifier.align(Alignment.TopStart).padding(8.dp).size(30.dp).clip(ScallopShape(9, .08f)).background(sc.tertiary))
-                Box(Modifier.align(Alignment.BottomStart).padding(8.dp).width(70.dp).height(20.dp).clip(CircleShape).background(sc.secondary))
-            }
-            else -> {   // kính: nền màu trôi + tấm kính trong suốt có viền sáng
-                val liquid = kind == 2
-                Canvas(Modifier.fillMaxSize()) {
-                    drawRect(if (dark) Color(0xFF0B0B14) else Color(0xFFF1EEFA))
-                    val k = if (liquid) 1f else .6f
-                    fun blob(c: Color, x: Float, y: Float, r: Float) = drawCircle(Brush.radialGradient(listOf(c.copy(alpha = .85f * k), Color.Transparent), Offset(size.width * x, size.height * y), r), r, Offset(size.width * x, size.height * y))
-                    blob(sc.primary, .15f, .2f, size.maxDimension * .6f); blob(sc.tertiary, .9f, .8f, size.maxDimension * .55f); blob(sc.secondary, .7f, .1f, size.maxDimension * .4f)
-                }
-                val shape = RoundedCornerShape(14.dp)
-                Box(
-                    Modifier.align(Alignment.Center).fillMaxWidth(.78f).height(46.dp).clip(shape)
-                        .background(Brush.linearGradient(listOf(white.copy(alpha = if (liquid) (if (dark) .26f else .55f) else (if (dark) .16f else .66f)), white.copy(alpha = if (liquid) .08f else (if (dark) .08f else .40f)))))
-                        .border(if (liquid) 1.3.dp else 1.dp, Brush.linearGradient(listOf(white.copy(alpha = if (dark) .6f else .95f), white.copy(alpha = .05f), white.copy(alpha = .4f))), shape)
-                ) {
-                    Box(Modifier.align(Alignment.CenterStart).padding(start = 10.dp).width(44.dp).height(8.dp).clip(CircleShape).background(white.copy(alpha = .75f)))
-                }
-                if (liquid) {
-                    Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(22.dp).clip(CircleShape).background(white.copy(alpha = .22f)).border(1.dp, white.copy(alpha = .7f), CircleShape))
-                    Box(Modifier.align(Alignment.BottomStart).padding(10.dp).size(14.dp).clip(CircleShape).background(white.copy(alpha = .22f)).border(1.dp, white.copy(alpha = .7f), CircleShape))
-                }
-            }
-        }
-    }
-}
-
-/** Ô chọn kiểu giao diện: chiều cao cố định → 4 ô luôn đều nhau; có xem trước. */
-@Composable
-private fun StyleCard(kind: Int, title: String, hint: String, selected: Boolean, dark: Boolean, accent: Int, modifier: Modifier, onClick: () -> Unit) {
-    val ctx = LocalContext.current
-    val cs = MaterialTheme.colorScheme
-    val preview = remember(kind, dark, accent) {
-        if (kind == 0 && Build.VERSION.SDK_INT >= 31) (if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)) else accentScheme(accent, dark)
-    }
-    val bg by animateColorAsState(if (selected) cs.primaryContainer else cs.surfaceContainerHighest, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "styleBg")
-    val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val press by rememberPressScale(src)
-    Surface(
-        onClick = onClick, interactionSource = src, modifier = modifier.height(172.dp).graphicsLayerScale(press), shape = RoundedCornerShape(22.dp), color = bg,
-        border = if (selected) BorderStroke(2.dp, cs.primary) else BorderStroke(1.dp, cs.outlineVariant.copy(alpha = .5f)),
-    ) {
-        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            StylePreview(kind, preview, dark, Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(14.dp)))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                if (selected) Icon(Icons.Rounded.CheckCircle, null, Modifier.size(18.dp), tint = cs.primary)
-            }
-            Text(hint, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, minLines = 2, maxLines = 2)
-        }
-    }
-}
-private fun Modifier.graphicsLayerScale(v: Float) = this.then(Modifier.graphicsLayer { scaleX = v; scaleY = v })
 
 /** Ô chọn mùa: nền chuyển sắc theo màu mùa + hạt rơi tĩnh + biểu tượng → nhìn là biết mùa nào. */
 @Composable
@@ -234,34 +164,32 @@ fun SettingsScreen(vm: AppViewModel) {
                 Section(s.appearance) {
                     Text(s.theme, Modifier.padding(start = 16.dp, top = 8.dp), style = MaterialTheme.typography.labelLarge)
                     Segmented(listOf(0 to s.system, 1 to s.light, 2 to s.dark), p.theme) { vm.setPref(K.THEME, it) }
-                    Text(s.styleTitle, Modifier.padding(start = 16.dp, top = 8.dp), style = MaterialTheme.typography.labelLarge)
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StyleCard(0, s.styleYou, s.styleHintYou, p.style == 0, dark, p.accent, Modifier.weight(1f)) { vm.setPref(K.STYLE, 0) }
-                            StyleCard(1, s.styleExpressive, s.styleHintExpressive, p.style == 1, dark, p.accent, Modifier.weight(1f)) { vm.setPref(K.STYLE, 1) }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StyleCard(2, s.styleLiquid, s.styleHintLiquid, p.style == 2, dark, p.accent, Modifier.weight(1f)) { vm.setPref(K.STYLE, 2) }
-                            StyleCard(3, s.styleFrosted, s.styleHintFrosted, p.style == 3, dark, p.accent, Modifier.weight(1f)) { vm.setPref(K.STYLE, 3) }
+                    Text(s.textSize, Modifier.padding(start = 16.dp, top = 8.dp), style = MaterialTheme.typography.labelLarge)
+                    Segmented(listOf(0 to s.small, 1 to s.medium, 2 to s.large), p.fontSize) { vm.setPref(K.FONT_SIZE, it) }
+                    SwitchRow(s.styleYou, if (Build.VERSION.SDK_INT >= 31) s.styleHintYou else s.youUnsupported, p.materialYou, enabled = Build.VERSION.SDK_INT >= 31) { vm.setPref(K.MATERIAL_YOU, it) }
+                    SwitchRow(s.styleFrosted, s.styleHintFrosted, p.frosted) { vm.setPref(K.FROSTED, it) }
+                    val overridden = seasonOn || (p.materialYou && Build.VERSION.SDK_INT >= 31)
+                    Row(Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(s.accentName, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                        if (!overridden) Text(ACCENT_NAMES[p.accent.coerceIn(0, ACCENT_NAMES.lastIndex)], style = MaterialTheme.typography.labelLarge, color = cs.primary)
+                    }
+                    if (overridden) Text(s.accentOverride, Modifier.padding(horizontal = 16.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    FlowRow(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        repeat(ACCENTS.size) { i ->
+                            val picked = p.accent == i && !overridden
+                            Box(
+                                Modifier.size(42.dp).clip(CircleShape).background(accentPreview(i, dark))
+                                    .then(if (picked) Modifier.border(3.dp, cs.onSurface, CircleShape) else Modifier)
+                                    .clickable {   // chọn màu = dùng màu đó: tắt Material You / màu theo mùa nếu đang bật
+                                        vm.setPref(K.ACCENT, i)
+                                        if (p.materialYou) vm.setPref(K.MATERIAL_YOU, false)
+                                        if (p.season != 0) vm.setPref(K.SEASON, 0)
+                                    },
+                                Alignment.Center,
+                            ) { if (picked) Icon(Icons.Rounded.Check, null, tint = Color.White) }
                         }
                     }
-                    if (!seasonOn && (p.style != 0 || Build.VERSION.SDK_INT < 31)) {
-                        Row(Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(s.accentName, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                            Text(ACCENT_NAMES[p.accent.coerceIn(0, ACCENT_NAMES.lastIndex)], style = MaterialTheme.typography.labelLarge, color = cs.primary)
-                        }
-                        FlowRow(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            repeat(ACCENTS.size) { i ->
-                                Box(
-                                    Modifier.size(42.dp).clip(CircleShape).background(accentPreview(i, dark))
-                                        .then(if (p.accent == i) Modifier.border(3.dp, cs.onSurface, CircleShape) else Modifier)
-                                        .clickable { vm.setPref(K.ACCENT, i) },
-                                    Alignment.Center,
-                                ) { if (p.accent == i) Icon(Icons.Rounded.Check, null, tint = Color.White) }
-                            }
-                        }
-                    }
-                    if (p.style < 2) SwitchRow(s.amoled, null, p.amoled) { vm.setPref(K.AMOLED, it) }
+                    if (!p.frosted) SwitchRow(s.amoled, null, p.amoled) { vm.setPref(K.AMOLED, it) }
                 }
             }
             item {
@@ -299,7 +227,7 @@ fun SettingsScreen(vm: AppViewModel) {
                     )
                 }
             }
-            if (me?.isAdmin == true && me?.demo != true) item {
+            if (me?.isAdmin == true && me?.demo != true && (me?.seedVersion ?: 0) < SEED_VERSION) item {
                 Section(s.manage) {
                     ListItem(
                         headlineContent = { Text(s.seedTitle) }, supportingContent = { Text(s.seedSub) },
@@ -342,7 +270,7 @@ private fun EditProfileDialog(u: UserProfile, vm: AppViewModel, onDismiss: () ->
     var photo by remember { mutableStateOf<Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { if (it != null) photo = it }
-    AlertDialog(
+    AppDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(s.editProfile) },
         text = {
@@ -354,7 +282,7 @@ private fun EditProfileDialog(u: UserProfile, vm: AppViewModel, onDismiss: () ->
                     else Text(name.take(1).uppercase(), style = MaterialTheme.typography.headlineMedium, color = cs.onPrimaryContainer)
                 }
                 TextButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !busy) { Text(s.changePhoto) }
-                OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text(s.displayName) }, singleLine = true, enabled = !busy, isError = name.isBlank(),
+                GlassTextField(name, { if (it.length > 30) { name = it.take(30); vm.toast(s.nameTooLong) } else name = it }, Modifier.fillMaxWidth(), label = { Text(s.displayName) }, singleLine = true, enabled = !busy, isError = name.isBlank(),
                     supportingText = { if (name.isBlank()) Text(s.nameRequired) })
                 if (busy) LoadingIndicator(Modifier.size(40.dp))
             }

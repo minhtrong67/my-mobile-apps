@@ -1,140 +1,147 @@
 <div align="center">
 
+<img src="docs/logo.png" width="128" alt="Wallie logo"/>
+
 # Wallie
 
-**Curated phone wallpapers for a small group of friends — native Android, Material 3 Expressive.**
+**A private, curated phone-wallpaper gallery — native Android, built with Material 3 Expressive.**
 
-Kotlin · Jetpack Compose · Firebase (Auth + Firestore) · ImgBB · Coil 3
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203%20Expressive-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+[![Firebase](https://img.shields.io/badge/Firebase-Auth%20%2B%20Firestore-FFCA28?logo=firebase&logoColor=black)](https://firebase.google.com)
+[![Android](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
+[![Gradle](https://img.shields.io/badge/Gradle-8.13-02303A?logo=gradle&logoColor=white)](https://gradle.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+![Open Source](https://img.shields.io/badge/open%20source-100%25-brightgreen)
+
+<a href="https://skillicons.dev"><img src="https://skillicons.dev/icons?i=kotlin,androidstudio,firebase,gradle,github&perline=5" alt="Tech stack"/></a>
 
 </div>
 
 ---
 
-## Overview
+## ✨ Overview
 
-Wallie is a private wallpaper gallery. Members sign in with Google, browse portrait-only wallpapers, favorite them and set them
-as their home or lock screen in one tap. Anyone can upload; a single administrator reviews submissions before they go live.
-It is designed for small communities (a handful of users), so it stays simple to run: no backend of your own —
-Firebase handles identity and data, ImgBB stores the images.
+Wallie lets a small group of friends share portrait wallpapers. Members sign in with Google, browse by category, favorite
+photos and set them as the **home / lock screen** in one tap. Anyone can upload; one administrator reviews submissions
+before they go live. There is **no custom backend** — Firebase handles identity and data, ImgBB hosts the images.
 
-## Features
+> 100 % open source under the MIT license. Fork it, run your own gallery, and make it yours.
 
-**For everyone**
-- Google sign-in (Credential Manager + Firebase Auth) and a read-only demo mode
-- Explore with search, sorting, category and optional **subcategory** filters
-- **Categories** tab with a tile grid; open a category to drill into its subcategories
-- Favorites, swipe between photos in the viewer, download to gallery, share, set as home / lock / both
-- Upload wallpapers (portrait-ratio validation, EXIF-aware resize + JPEG compression before upload)
-- Edit your own uploads (title, category, subcategory) and re-submit rejected ones
-- Tap the upload preview to open a **pinch-to-zoom** viewer
-- Editable profile (display name, avatar) and a dedicated **My uploads** screen under *Settings → Profile*
-- Swipe list items: **right = edit / approve**, **left = delete / reject**
+## 🧩 Highlights
 
-**For the administrator**
-- Review queue with approve / reject (optional reason shown to the uploader)
-- Manage every photo regardless of status
-- Manage categories and subcategories (add, rename, reorder by creation, delete with safe re-assignment)
-- Admin uploads are published immediately
+| | |
+|---|---|
+| 🎨 **Material 3 Expressive** | Springy motion, cookie / burst shapes, floating pill dock, `LoadingIndicator`, Roboto Flex |
+| 🌗 **Personalization** | Light / dark / system · 12 M3 theme colors · Material You · Frosted Glass · seasonal themes · text size · language (EN / VI) |
+| 🗂️ **Categories** | Two-level categories with a searchable cover-photo grid and sub-category filters |
+| 🖼️ **Wallpapers** | Portrait-ratio validation, pinch-to-zoom preview, set as home / lock / both, download, share |
+| 🛡️ **Moderation** | Review queue with reasons, swipe-to-approve / reject, manage everything from one place |
+| ⚡ **Fast** | Thumbnail-first loading, pre-fetching, 256 MB disk cache, EXIF-aware resize + compression before upload |
 
-**Look & feel**
-- Material 3 Expressive: springy motion scheme, cookie shapes, `LoadingIndicator`, floating pill dock
-- Theme styles: **Material You**, **Expressive** (12 M3 theme colors), **Liquid Glass**, **Frosted Glass**
-- **Seasonal themes** (Auto / Spring / Summer / Autumn / Winter) with optional falling petals, leaves, snow
-- Light / dark / system, AMOLED black, Roboto Flex (M3E font) or the **system font** (toggle)
-- Optional **hide dock on scroll**, scroll-to-top button, Vietnamese & English, notifications for review results
+## 🏗️ Architecture
 
-## Tech stack
+```mermaid
+flowchart LR
+    UI["Jetpack Compose UI<br/>(M3 Expressive)"] --> VM["AppViewModel<br/>StateFlow"]
+    VM --> Repo{{"Repo interface"}}
+    Repo --> FB["FirebaseRepo<br/>Auth · Firestore"]
+    Repo --> Demo["DemoRepo<br/>(offline demo)"]
+    VM --> Img["ImgBB upload<br/>(resize + JPEG)"]
+    UI --> Coil["Coil 3<br/>memory + disk cache"]
+    FB -. security rules .-> Rules[("firestore.rules")]
+```
+
+## 🛠️ Tech stack
+
+<p>
+<img src="https://skillicons.dev/icons?i=kotlin,androidstudio,firebase,gradle" height="44" alt=""/>
+</p>
 
 | Area | Choice |
 | --- | --- |
-| Language / UI | Kotlin 2.2, Jetpack Compose, Material 3 `1.5.0-alpha04` (Expressive APIs) |
-| Auth / data | Firebase Authentication, Cloud Firestore, Credential Manager (Google ID) |
-| Images | ImgBB API (upload), Coil 3 (OkHttp, 256 MB disk cache, 25 % memory cache) |
-| State | `AndroidViewModel` + `StateFlow`, DataStore (preferences) |
-| Build | AGP 8.13, Gradle 8.13, R8 + resource shrinking, JDK 17+ (tested with JBR 21) |
+| Language / UI | Kotlin 2.2 · Jetpack Compose · Material 3 `1.5.0-alpha04` (Expressive APIs) |
+| Auth / data | Firebase Authentication · Cloud Firestore · Credential Manager (Google ID) |
+| Images | ImgBB API (upload) · Coil 3 + OkHttp (loading, caching) |
+| State / storage | `AndroidViewModel` + `StateFlow` · Jetpack DataStore |
+| Build | AGP 8.13 · Gradle 8.13 · R8 + resource shrinking · JDK 17+ (tested with JBR 21) |
 
-## Sample data
-On the first sign-in of the administrator account the app seeds Firestore with 12 categories, ~25 subcategories and ~50 portrait
-wallpapers hosted on Unsplash (cropped to 1080×2160 through image-CDN parameters). Seeding is idempotent (fixed document ids) and tracked by
-`seedVersion` on the admin's profile; run it again from *Settings → Manage → Load sample data*. Photos are © their Unsplash authors, used under the Unsplash License.
+## 🚀 Getting started
 
-## Project structure
+**Prerequisites:** Android Studio (recent), JDK 17+, a device or emulator running Android 10 (API 29) or newer.
+
+1. **Clone** the repository and open it in Android Studio.
+2. **Firebase** — create a project and add an Android app with package `com.minhtrong67.wallie`.
+   - *Authentication → Sign-in method → Google*: enable.
+   - Register the **SHA-1 / SHA-256** of every keystore you build with (`./gradlew signingReport`), then download
+     `google-services.json` into `app/`.
+   - Create a **Firestore** database and publish [`firestore.rules`](firestore.rules).
+3. **ImgBB** — create an API key at <https://api.imgbb.com/>.
+4. **Local config** — create `local.properties` (git-ignored):
+
+   ```properties
+   IMGBB_API_KEY=your_imgbb_key
+   ADMIN_EMAIL=you@gmail.com
+   ```
+
+   Also replace the e-mail in `firestore.rules` (`isAdminEmail()`) — the rules are what actually enforce it.
+5. **Run**
+
+   ```bash
+   ./gradlew installDebug        # debug build on a connected device
+   ./gradlew assembleRelease     # → app/build/outputs/apk/release/Wallie-release.apk  (copy: release/Wallie.apk)
+   ```
+
+Without `google-services.json` the app starts in demo mode. Release builds are signed with the debug keystore unless a
+`keystore.properties` file exists (see `keystore.properties.example`).
+
+## 🔐 Security model
+
+- **Exactly one administrator** — the verified Google e-mail equal to `ADMIN_EMAIL`. Firestore rules compute this from the auth
+  token and force `isAdmin == isAdminEmail()` on every user document, so no other account can become admin.
+- Regular users can only create wallpapers in `pending` state and edit `title`, `category`, `subCategory` (or re-submit) on their own items.
+- Only the admin writes categories, moderates, and edits others' photos. Users can read only their own profile.
+- Field length limits (title ≤ 60, category name ≤ 30) are enforced both in the app and in the rules.
+- Secrets (`local.properties`, `google-services.json`, keystores) are git-ignored. The ImgBB key is compiled into the APK
+  (client-side upload) — fine for a small private group, but don't distribute the APK publicly.
+
+## 🌱 Sample data
+
+On the administrator's first sign-in the app seeds Firestore with 12 categories, ~25 subcategories and ~50 portrait wallpapers
+from Unsplash (cropped to 1080×2160 through image-CDN parameters). Seeding is idempotent and tracked by `seedVersion` on the
+admin profile. Photos belong to their authors and are used under the [Unsplash License](https://unsplash.com/license).
+
+## 📁 Project structure
 
 ```
 app/src/main/java/com/minhtrong67/wallie/
-├── MainActivity.kt / WallieApp.kt   entry point, Coil image loader
-├── AppViewModel.kt                  app state, use-cases, notifications
-├── Repo.kt                          Repo interface · FirebaseRepo · DemoRepo
-├── Net.kt                           ImgBB upload, image compression, wallpaper/gallery helpers
-├── Models.kt / Strings.kt           data classes · VI/EN strings
-├── Theme.kt / Kit.kt                palettes, glass styles, seasons · shared UI (dock, swipe rows, zoom…)
-└── App.kt, Browse.kt, Admin.kt, Editor.kt, DetailScreen.kt, MyUploads.kt, SettingsScreen.kt, LoginScreen.kt
-firestore.rules                      security rules (deploy these!)
+├── MainActivity.kt · WallieApp.kt       entry point, Coil image loader
+├── AppViewModel.kt                      state, use-cases, notifications
+├── Repo.kt                              Repo interface · FirebaseRepo · DemoRepo
+├── Net.kt · SeedData.kt                 ImgBB, image processing · sample content
+├── Models.kt · Strings.kt · Settings.kt data, EN/VI strings, preferences
+├── Theme.kt · Kit.kt                    palettes, frosted glass, seasons · shared UI components
+└── App · Browse · Admin · Editor · DetailScreen · MyUploads · SettingsScreen · LoginScreen
+firestore.rules                          security rules — deploy these
+docs/logo.png                            app logo
 ```
 
-## Getting started
+## 🗺️ Roadmap
 
-### 1. Prerequisites
-Android Studio (recent), JDK 17 or newer, an Android device/emulator with API 29+.
+- [ ] Push notifications through FCM
+- [ ] Report / flag flow
+- [ ] Tablet and landscape layouts
+- [ ] Baseline profile for even faster cold starts
 
-### 2. Firebase
-1. Create a Firebase project and add an Android app with package `com.minhtrong67.wallie`.
-2. **Authentication → Sign-in method → Google**: enable.
-3. Add the **SHA-1 / SHA-256** of every keystore you build with (`gradlew signingReport`), then download
-   `google-services.json` into `app/`.
-4. Create a **Firestore** database and paste `firestore.rules` into *Rules → Publish*.
+## 🤝 Contributing
 
-### 3. ImgBB
-Create an API key at <https://api.imgbb.com/>.
+Issues and pull requests are welcome. Please keep code style consistent (Kotlin official), keep UI strings in `Strings.kt`
+(both languages) and never commit secrets.
 
-### 4. Local configuration
-Create `local.properties` in the project root (it is git-ignored):
+## 👤 Credits
 
-```properties
-IMGBB_API_KEY=your_imgbb_key
-ADMIN_EMAIL=you@gmail.com
-```
+Created by **[minhtrong67](https://github.com/minhtrong67)** with AI support from **Claude Sonnet 5.5**.
 
-> The admin e-mail must also be set in `firestore.rules` (`isAdminEmail()`); the rules are what actually enforce it.
+## 📄 License
 
-### 5. Run / build
-```bash
-./gradlew installDebug          # debug build on a connected device
-./gradlew assembleRelease       # → app/build/outputs/apk/release/wallie-release.apk (copied to /release)
-```
-Without `google-services.json` the app starts in demo mode only. Release builds are signed with the debug keystore unless a
-`keystore.properties` file is present (see `keystore.properties.example`); remember to register that keystore's SHA-1 in Firebase.
-
-## Security model
-
-- **Exactly one administrator.** Admin = the verified Google e-mail equal to `ADMIN_EMAIL`. Firestore rules compute this from the
-  auth token, and every user document must satisfy `isAdmin == isAdminEmail()`, so no other account can ever be (or write itself as) admin.
-- Regular users can only create wallpapers in `pending` state and can only edit `title`, `category`, `subCategory` or re-submit (`status → pending`) on their own items.
-- Only the admin can write categories, approve/reject and edit others' photos. Users can read only their own profile document.
-- Secrets (`local.properties`, `google-services.json`, keystores) are git-ignored. Note that the ImgBB key is compiled into the APK
-  (client-side upload) — acceptable for a small private group, but do not distribute the APK publicly.
-
-## Performance & size
-
-- Grid cards load ImgBB *medium* thumbnails; the viewer stacks the thumbnail under the full image and pre-fetches neighbours.
-- Uploads are resized to ≤ 2560 px and recompressed (JPEG 90) after applying EXIF orientation.
-- Release builds enable R8 minification + resource shrinking, keep only `vi`/`en` locales and bundle a ~100 KB subset of Roboto Flex.
-
-## Configuration reference
-
-| Key | Where | Purpose |
-| --- | --- | --- |
-| `IMGBB_API_KEY` | `local.properties` | image hosting key |
-| `ADMIN_EMAIL` | `local.properties` + `firestore.rules` | the only administrator |
-| `MIN_RATIO`, `MAX_RATIO`, `MIN_WIDTH` | `Models.kt` | accepted wallpaper geometry (portrait 1.6–2.4, ≥ 720 px wide) |
-
-## Roadmap ideas
-Push notifications through FCM · per-user collections · report/flag flow · tablet layouts.
-
-## Credits
-
-Designed and built by **minhtrong67** with **Claude Sonnet 5.5** (AI pair-programming).
-
-## License
-
-No license has been chosen yet. Add a `LICENSE` file before publishing the source.
+Released under the [MIT License](LICENSE).

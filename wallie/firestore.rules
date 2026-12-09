@@ -11,10 +11,19 @@ service cloud.firestore {
         && request.auth.token.email == 'nmtrong90@gmail.com';
     }
 
+    function validTitle() {
+      return request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 60;
+    }
+    function validCat() {
+      return request.resource.data.vi is string && request.resource.data.vi.size() <= 30
+          && request.resource.data.en is string && request.resource.data.en.size() <= 30;
+    }
+
     // Hồ sơ: chỉ chủ hồ sơ (hoặc admin) đọc; chủ sửa được tên/ảnh nhưng isAdmin luôn bị ép đúng theo email.
     match /users/{uid} {
       allow read: if request.auth.uid == uid || isAdminEmail();
-      allow create, update: if request.auth.uid == uid && request.resource.data.isAdmin == isAdminEmail();
+      allow create, update: if request.auth.uid == uid && request.resource.data.isAdmin == isAdminEmail()
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100;
       allow delete: if false;
       match /favorites/{id} { allow read, write: if request.auth.uid == uid; }
     }
@@ -22,20 +31,21 @@ service cloud.firestore {
     // Danh mục (cha/con): ai đăng nhập cũng đọc, chỉ admin ghi
     match /categories/{id} {
       allow read: if signedIn();
-      allow write: if isAdminEmail();
+      allow create, update: if isAdminEmail() && validCat();
+      allow delete: if isAdminEmail();
     }
 
     match /wallpapers/{id} {
       allow read: if signedIn() && (resource.data.status == 'approved' || resource.data.uploaderId == request.auth.uid || isAdminEmail());
       // Người thường chỉ được tạo ảnh ở trạng thái chờ duyệt; admin đăng là duyệt luôn
-      allow create: if signedIn() && request.resource.data.uploaderId == request.auth.uid
+      allow create: if signedIn() && request.resource.data.uploaderId == request.auth.uid && validTitle()
         && (request.resource.data.status == 'pending' || isAdminEmail());
       // Admin sửa tất cả. Chủ ảnh chỉ sửa tiêu đề / danh mục / danh mục con, hoặc gửi duyệt lại (status → pending)
-      allow update: if isAdminEmail() || (
+      allow update: if validTitle() && (isAdminEmail() || (
         resource.data.uploaderId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'category', 'subCategory', 'status'])
         && request.resource.data.status in [resource.data.status, 'pending']
-      );
+      ));
       allow delete: if isAdminEmail() || resource.data.uploaderId == request.auth.uid;
     }
   }

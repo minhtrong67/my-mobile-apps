@@ -38,7 +38,7 @@ fun MyUploadsScreen(vm: AppViewModel) {
     val expanded by remember { derivedStateOf { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset < 40 } }
     val list = remember(mine, status) { mine?.filter { status == null || it.status == status } }
 
-    CompositionLocalProvider(LocalNavVisible provides false) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    CompositionLocalProvider(LocalNavVisible provides false) { OverlaySurface {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -76,7 +76,7 @@ fun MyUploadsScreen(vm: AppViewModel) {
             }
             FabStack {
                 ScrollTopButton(showTop) { scope.launch { state.animateScrollToItem(0) } }
-                ExtendedFloatingActionButton(onClick = { vm.openEditor(null) }, expanded = expanded, icon = { Icon(Icons.Rounded.AddPhotoAlternate, null) }, text = { Text(s.upload) }, shape = RoundedCornerShape(20.dp))
+                AppExtendedFab({ vm.openEditor(null) }, expanded, Icons.Rounded.AddPhotoAlternate, s.upload)
             }
         }
     } }

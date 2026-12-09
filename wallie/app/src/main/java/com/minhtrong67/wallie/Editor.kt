@@ -46,6 +46,7 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
     var cat by remember(target) { mutableStateOf(edit?.category ?: OTHER_ID) }
     var sub by remember(target) { mutableStateOf(edit?.subCategory.orEmpty()) }
     var zoom by remember { mutableStateOf(false) }
+    var titleError by remember(target) { mutableStateOf(false) }
     val roots = remember(cats) { cats.roots() }
     val kids = remember(cats, cat) { cats.childrenOf(cat) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { if (it != null) { uri = it; vm.resetUpload() } }
@@ -58,7 +59,7 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
         if (st is UploadState.Done) { vm.toast((st as UploadState.Done).msg); delay(600); vm.closeEditor() }
     }
 
-    Surface(Modifier.fillMaxSize(), color = cs.background) {
+    OverlaySurface {
         Column(Modifier.fillMaxSize().imePadding()) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ vm.closeEditor() }, enabled = !busy) { Icon(Icons.Rounded.Close, s.close) }
@@ -96,8 +97,8 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
                 Panel(Modifier.fillMaxWidth(), RoundedCornerShape(28.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text(s.infoSection, style = MaterialTheme.typography.titleSmall, color = cs.primary)
-                        OutlinedTextField(
-                            title, { if (it.length <= MAX_TITLE) title = it }, Modifier.fillMaxWidth(), label = { Text(s.titleHint) },
+                        GlassTextField(
+                            title, { v -> titleError = false; val clean = v.replace('\n', ' '); if (clean.length > MAX_TITLE) { title = clean.take(MAX_TITLE); vm.toast(s.titleTooLong) } else title = clean }, Modifier.fillMaxWidth(), isError = titleError, label = { Text(s.titleHint) },
                             leadingIcon = { Icon(Icons.Rounded.Title, null) }, singleLine = true, enabled = !busy, shape = RoundedCornerShape(16.dp),
                             supportingText = { Row(Modifier.fillMaxWidth()) { Text(s.titleSupport, Modifier.weight(1f)); Text("${title.length}/$MAX_TITLE") } },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
@@ -133,13 +134,26 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
                 Spacer(Modifier.height(8.dp))
             }
             // Thanh hành động cố định – luôn nằm trên bàn phím
-            Surface(tonalElevation = 2.dp, color = cs.surfaceContainer) {
+            val glass = LocalGlass.current != null
+            Surface(
+                Modifier.glassPanel(RoundedCornerShape(0.dp), cs.surfaceContainerHigh.copy(alpha = .55f)),
+                tonalElevation = if (glass) 0.dp else 2.dp, color = if (glass) androidx.compose.ui.graphics.Color.Transparent else cs.surfaceContainer,
+            ) {
                 Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), Alignment.Center) {
                     if (busy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         LoadingIndicator(Modifier.size(40.dp)); Text(s.uploading)
                     } else Button(
-                        onClick = { focus.clearFocus(); if (edit == null) uri?.let { vm.submit(it, title, cat, sub) } else vm.saveEdit(edit, title, cat, sub) },
-                        enabled = !done && (edit != null || uri != null), modifier = Modifier.fillMaxWidth().height(56.dp),
+                        onClick = {
+                            focus.clearFocus()
+                            val err = validateTitle(s, title)
+                            when {
+                                edit == null && uri == null -> vm.toast(s.noImageSelected)
+                                err != null -> { titleError = true; vm.toast(err) }
+                                edit == null -> vm.submit(uri!!, title, cat, sub)
+                                else -> vm.saveEdit(edit, title, cat, sub)
+                            }
+                        },
+                        enabled = !done, modifier = Modifier.fillMaxWidth().height(56.dp),
                     ) {
                         Text(when {
                             edit == null -> if (isAdmin) s.submit else s.sendForReview

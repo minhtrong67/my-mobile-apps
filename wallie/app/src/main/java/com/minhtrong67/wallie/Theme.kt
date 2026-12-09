@@ -11,7 +11,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.background
@@ -90,16 +89,13 @@ fun resolveSeason(pref: Int): Int = when (pref) {
     else -> pref
 }
 
-/** Bề mặt trong suốt cho kiểu kính. surfaceContainer/High giữ gần đặc để menu & hộp thoại vẫn dễ đọc. */
-private fun ColorScheme.glass(kind: Int): ColorScheme {
-    val liquid = kind == 2
+/** Bề mặt trong suốt cho kính mờ. surfaceContainer/High giữ gần đặc để menu & hộp thoại vẫn dễ đọc. */
+private fun ColorScheme.glass(): ColorScheme {
     fun a(c: Color, v: Float) = c.copy(alpha = v)
     return copy(
-        background = Color.Transparent, surface = a(surface, if (liquid) .45f else .70f),
-        surfaceContainerLowest = a(surfaceContainerLowest, if (liquid) .30f else .55f),
-        surfaceContainerLow = a(surfaceContainerLow, if (liquid) .42f else .66f),
-        surfaceContainer = a(surfaceContainer, .94f), surfaceContainerHigh = a(surfaceContainerHigh, .94f),
-        surfaceContainerHighest = a(surfaceContainerHighest, if (liquid) .55f else .75f),
+        background = Color.Transparent, surface = a(surface, .70f),
+        surfaceContainerLowest = a(surfaceContainerLowest, .55f), surfaceContainerLow = a(surfaceContainerLow, .66f),
+        surfaceContainer = a(surfaceContainer, .94f), surfaceContainerHigh = a(surfaceContainerHigh, .94f), surfaceContainerHighest = a(surfaceContainerHighest, .75f),
     )
 }
 
@@ -109,19 +105,17 @@ private fun ColorScheme.glass(kind: Int): ColorScheme {
 @Composable
 fun glassBorder(): BorderStroke? {
     val g = LocalGlass.current ?: return null
-    return if (g.kind == 2) BorderStroke(1.3.dp, Brush.linearGradient(listOf(Color.White.copy(if (g.dark) .55f else .95f), Color.White.copy(.04f), Color.White.copy(if (g.dark) .30f else .65f))))
-    else BorderStroke(1.dp, Color.White.copy(if (g.dark) .20f else .70f))
+    return BorderStroke(1.dp, Color.White.copy(if (g.dark) .20f else .70f))
 }
 
-/** Tấm kính: nền gradient trắng trong suốt (sáng ở góc trên trái) + viền phản chiếu. Ngoài chế độ kính thì không làm gì. */
+/** Tấm kính mờ: nền gradient trắng trong suốt + viền sáng. Ngoài chế độ kính thì không làm gì. */
 @Composable
-fun Modifier.glassPanel(shape: Shape): Modifier {
+fun Modifier.glassPanel(shape: Shape, tint: Color = Color.Transparent): Modifier {
     val g = LocalGlass.current ?: return this
-    val liquid = g.kind == 2
-    val a1 = if (g.dark) (if (liquid) .22f else .14f) else (if (liquid) .55f else .66f)
-    val a2 = if (g.dark) (if (liquid) .05f else .07f) else (if (liquid) .18f else .42f)
+    val a1 = if (g.dark) .14f else .66f
+    val a2 = if (g.dark) .07f else .42f
     val border = glassBorder()
-    return this.clip(shape).background(Brush.linearGradient(listOf(Color.White.copy(alpha = a1), Color.White.copy(alpha = a2))))
+    return this.clip(shape).background(tint).background(Brush.linearGradient(listOf(Color.White.copy(alpha = a1), Color.White.copy(alpha = a2))))
         .then(if (border != null) Modifier.border(border, shape) else Modifier)
 }
 
@@ -153,54 +147,41 @@ fun WallTheme(p: Prefs, content: @Composable () -> Unit) {
     val dark = isDark(p)
     val ctx = LocalContext.current
     val season = resolveSeason(p.season)
-    var scheme = remember(p.style, p.accent, season, dark) {
+    val dynamic = p.materialYou && Build.VERSION.SDK_INT >= 31
+    var scheme = remember(dynamic, p.accent, season, dark) {
         when {
             season != 0 -> seasonScheme(season, dark)
-            p.style == 0 && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+            dynamic -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
             else -> accentScheme(p.accent, dark)
         }
     }
-    if (p.style >= 2) scheme = remember(scheme, p.style) { scheme.glass(p.style) }
+    if (p.frosted) scheme = remember(scheme) { scheme.glass() }
     else if (dark && p.amoled) scheme = scheme.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black,
         surfaceContainerLow = Color(0xFF0B0B0B), surfaceContainer = Color(0xFF121212), surfaceContainerHigh = Color(0xFF1A1A1A), surfaceContainerHighest = Color(0xFF222222))
     val typo = remember(p.systemFont) { if (p.systemFont) Typography() else Typography().withFamily(robotoFlex) }
-    CompositionLocalProvider(LocalGlass provides if (p.style >= 2) Glass(p.style, dark) else null) {
+    CompositionLocalProvider(LocalGlass provides if (p.frosted) Glass(3, dark) else null) {
         MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), typography = typo, content = content)
     }
 }
 
-// ───────── nền động cho kiểu kính ─────────
+// ───────── nền cho kính mờ: vài vệt màu trôi chậm (gradient mềm, không blur → nhẹ GPU) ─────────
 @Composable
 fun AppBackground(modifier: Modifier = Modifier) {
     val g = LocalGlass.current ?: return
     val cs = MaterialTheme.colorScheme
-    val liquid = g.kind == 2
-    val t by rememberInfiniteTransition(label = "bg").animateFloat(0f, 1f, infiniteRepeatable(tween(if (liquid) 20000 else 46000, easing = LinearEasing)), label = "t")
+    val t by rememberInfiniteTransition(label = "bg").animateFloat(0f, 1f, infiniteRepeatable(tween(60000, easing = LinearEasing)), label = "t")
     val base = if (g.dark) Color(0xFF07070D) else Color(0xFFF1EEFA)
-    val k = if (liquid) 1f else .6f
-    Canvas(modifier.fillMaxSize().blur(if (liquid) 30.dp else 54.dp)) {
+    Canvas(modifier.fillMaxSize()) {
         drawRect(base)
         fun blob(color: Color, cx: Float, cy: Float, r: Float, phase: Float, alpha: Float) {
             val ang = (t + phase) * 2f * PI.toFloat()
-            val c = Offset(size.width * (cx + .14f * sin(ang)), size.height * (cy + .09f * sin(ang * 2f + phase)))
-            drawCircle(Brush.radialGradient(listOf(color.copy(alpha = alpha * k), Color.Transparent), c, r), r, c)
+            val c = Offset(size.width * (cx + .12f * sin(ang)), size.height * (cy + .08f * sin(ang * 2f + phase)))
+            drawCircle(Brush.radialGradient(listOf(color.copy(alpha = alpha), Color.Transparent), c, r), r, c)
         }
         val big = size.maxDimension
-        blob(cs.primary, .12f, .16f, big * .58f, 0f, if (g.dark) .75f else .65f)
-        blob(cs.tertiary, .92f, .40f, big * .52f, .33f, if (g.dark) .65f else .60f)
-        blob(cs.secondary, .28f, .88f, big * .58f, .66f, if (g.dark) .65f else .55f)
-        if (liquid) { blob(cs.primaryContainer, .78f, .06f, big * .34f, .5f, .75f); blob(cs.tertiaryContainer, .1f, .55f, big * .30f, .2f, .6f) }
-    }
-    if (liquid) Canvas(modifier.fillMaxSize()) {   // bong bóng kính nét (không bị blur)
-        val specs = listOf(Triple(.22f, .20f, 46f), Triple(.80f, .30f, 70f), Triple(.58f, .62f, 38f), Triple(.18f, .78f, 58f), Triple(.86f, .86f, 34f))
-        specs.forEachIndexed { i, (x, y, r) ->
-            val ang = (t * (1 + i % 2) + i * .2f) * 2f * PI.toFloat()
-            val c = Offset(size.width * x + sin(ang) * 22f, size.height * y + sin(ang * 1.3f) * 30f)
-            val rr = r * density
-            drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = .02f), Color.White.copy(alpha = if (g.dark) .16f else .38f)), c, rr), rr, c)
-            drawCircle(Color.White.copy(alpha = if (g.dark) .35f else .75f), rr, c, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2f * density))
-            drawCircle(Color.White.copy(alpha = .75f), rr * .13f, Offset(c.x - rr * .42f, c.y - rr * .45f))   // điểm sáng phản chiếu
-        }
+        blob(cs.primary, .12f, .16f, big * .60f, 0f, if (g.dark) .45f else .40f)
+        blob(cs.tertiary, .92f, .40f, big * .54f, .33f, if (g.dark) .40f else .36f)
+        blob(cs.secondary, .28f, .88f, big * .60f, .66f, if (g.dark) .40f else .34f)
     }
 }
 

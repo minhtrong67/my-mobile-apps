@@ -36,10 +36,7 @@ class S(val vi: Boolean) {
     val emptyMine = t("Bạn chưa đăng ảnh nào", "You haven't uploaded anything")
     val emptyMineHint = t("Bấm “Đăng ảnh” để chia sẻ hình nền của bạn", "Tap “Upload” to share your wallpapers")
     // đăng nhập
-    val welcome = t("Hình nền đẹp cho điện thoại của bạn", "Beautiful wallpapers for your phone")
     val loginGoogle = t("Đăng nhập với Google", "Sign in with Google")
-    val demoAdmin = t("Dùng thử Demo (Admin)", "Try Demo (Admin)")
-    val demoUser = t("Dùng thử Demo (Người dùng)", "Try Demo (User)")
     val noFirebase = t("Chưa cấu hình Firebase – hãy dùng chế độ Demo.", "Firebase is not configured – use Demo mode.")
     val signInFailed = t("Đăng nhập thất bại", "Sign-in failed")
     // chi tiết
@@ -86,7 +83,6 @@ class S(val vi: Boolean) {
     val errKey = t("Chưa cấu hình IMGBB_API_KEY trong local.properties.", "IMGBB_API_KEY missing in local.properties.")
     val uploadedAdmin = t("Đã đăng và hiển thị ngay!", "Uploaded and live!")
     val uploadedPending = t("Đã gửi, chờ admin duyệt.", "Sent, waiting for admin approval.")
-    val filterStatus = t("Trạng thái", "Status")
     // quản lý (admin)
     val pendingTab = t("Chờ duyệt", "Review")
     val allTab = t("Tất cả ảnh", "All photos")
@@ -106,7 +102,6 @@ class S(val vi: Boolean) {
     fun catWalls(n: Int) = t("$n hình nền", if (n == 1) "1 wallpaper" else "$n wallpapers")
     val deleteCatTitle = t("Xóa danh mục?", "Delete category?")
     fun deleteCatBody(n: Int) = t("$n hình nền thuộc danh mục này sẽ chuyển sang “Khác”.", "$n wallpaper(s) in this category will move to “Other”.")
-    val protectedCat = t("Danh mục mặc định, không thể xóa", "Default category can't be deleted")
     // cài đặt
     val appearance = t("Giao diện", "Appearance")
     val theme = t("Chế độ màu", "Theme")
@@ -165,15 +160,11 @@ class S(val vi: Boolean) {
     val nameRequired = t("Tên không được để trống", "Name can't be empty")
     val demoProfile = t("Không thể sửa hồ sơ ở chế độ Demo", "Profile can't be edited in Demo mode")
     // giao diện
-    val styleTitle = t("Kiểu giao diện", "Theme style")
     val styleYou = "Material You"
-    val styleExpressive = "Expressive"
-    val styleLiquid = "Liquid Glass"
     val styleFrosted = "Frosted Glass"
-    val styleHintYou = t("Màu theo hình nền hệ thống", "Colors from your system wallpaper")
-    val styleHintExpressive = t("Màu nhấn bạn chọn, hình khối M3E", "Your accent color, M3E shapes")
-    val styleHintLiquid = t("Kính lỏng, nền chuyển động", "Fluid glass with a moving backdrop")
-    val styleHintFrosted = t("Kính mờ, nền dịu", "Frosted glass with a calm backdrop")
+    val styleHintYou = t("Lấy màu theo hình nền hệ thống", "Colors from your system wallpaper")
+    val styleHintFrosted = t("Bề mặt kính mờ trên nền màu dịu", "Frosted-glass surfaces over a soft backdrop")
+    val youUnsupported = t("Cần Android 12 trở lên", "Requires Android 12 or newer")
     val season = t("Theo mùa", "Seasonal theme")
     val seasonOff = t("Tắt", "Off")
     val seasonAuto = t("Tự động", "Auto")
@@ -191,12 +182,8 @@ class S(val vi: Boolean) {
     val hideNavSub = t("Cuộn xuống để ẩn, cuộn lên để hiện lại", "Scroll down to hide, up to show")
     // đăng nhập
     val loginTagline = t("Hình nền đẹp, chọn lọc cùng bạn bè", "Curated wallpapers, shared with friends")
-    val loginFeature1 = t("Chuẩn tỉ lệ điện thoại", "Phone-ready ratios")
-    val loginFeature2 = t("Lưu & đặt nền 1 chạm", "Save & apply in one tap")
-    val loginFeature3 = t("Do admin tuyển chọn", "Admin curated")
     val signingIn = t("Đang đăng nhập…", "Signing in…")
     val guestDemo = t("Xem thử với tài khoản demo", "Look around with a demo account")
-    val loginFooter = t("Nhóm nhỏ, ảnh chất lượng.", "Small group, great pictures.")
 
     // v4
     val seeded = t("Đã nạp danh mục & ảnh mẫu từ Unsplash", "Sample categories & Unsplash photos loaded")
@@ -208,6 +195,28 @@ class S(val vi: Boolean) {
     val noSubAvailable = t("Danh mục này không có danh mục con", "This category has no subcategories")
     val accentName = t("Màu chủ đề", "Theme color")
     val photosBy = t("Ảnh mẫu", "Sample photos")
-    val previewOff = t("Không dùng", "None")
-    val previewAuto = t("Theo tháng", "By month")
+
+    // v5
+    val titleRequired = t("Vui lòng nhập tiêu đề", "Please enter a title")
+    val titleTooShort = t("Tiêu đề cần ít nhất 3 ký tự", "Title needs at least 3 characters")
+    val titleTooLong = t("Tiêu đề tối đa 60 ký tự", "Title can be at most 60 characters")
+    val noImageSelected = t("Hãy chọn một ảnh trước khi đăng", "Pick an image first")
+    val nameTooLong = t("Tên tối đa 30 ký tự", "Name can be at most 30 characters")
+    val filters = t("Bộ lọc", "Filters")
+    val reset = t("Đặt lại", "Reset")
+    fun showResults(n: Int) = t("Xem $n hình nền", "Show $n wallpapers")
+    val searchCats = t("Tìm danh mục…", "Search categories…")
+    val emptyCatSearch = t("Không có danh mục phù hợp", "No matching categories")
+    val expand = t("Mở rộng", "Expand")
+    val collapse = t("Thu gọn", "Collapse")
+
+    // v6
+    val networkError = t("Không có kết nối mạng, thử lại nhé", "No connection, please try again")
+    val uploadFailed = t("Tải ảnh lên thất bại, thử lại nhé", "Upload failed, please try again")
+    val textSize = t("Cỡ chữ", "Text size")
+    val small = t("Nhỏ", "Small")
+    val medium = t("Vừa", "Medium")
+    val large = t("Lớn", "Large")
+    val accentOverride = t("Đang dùng Material You hoặc màu theo mùa – chọn một màu để chuyển sang màu đó", "Material You or a seasonal palette is active – pick a color to switch to it")
+    fun tileInfo(n: Int, k: Int) = t("$n ảnh" + if (k > 0) " · $k mục con" else "", "$n photos" + if (k > 0) " · $k sub" else "")
 }

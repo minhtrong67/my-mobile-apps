@@ -61,7 +61,14 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     val signingIn = MutableStateFlow(false)
 
     fun str() = S(prefs.value.lang == "vi" || (prefs.value.lang == "system" && Locale.getDefault().language == "vi"))
-    fun toast(msg: String) { messages.tryEmit(msg) }
+    /** Toast ngắn gọn: cắt tối đa ~90 ký tự. */
+    fun toast(msg: String) { messages.tryEmit(if (msg.length > 90) msg.take(87) + "…" else msg) }
+
+    private fun friendly(e: Throwable, str: S): String = when {
+        e is IllegalStateException && e.message == str.errKey -> str.errKey
+        e is java.io.IOException -> str.networkError
+        else -> str.uploadFailed
+    }
 
     init {
         // Thông báo: kết quả duyệt ảnh của tôi / ảnh mới chờ duyệt (admin) khi app đang chạy
@@ -110,7 +117,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun signInGoogle(activity: Activity) = viewModelScope.launch {
         val f = fb ?: return@launch
         signingIn.value = true
-        f.signInWithGoogle(activity).onFailure { toast("${str().signInFailed}: ${it.message ?: ""}") }
+        f.signInWithGoogle(activity).onFailure { if (it !is androidx.credentials.exceptions.GetCredentialCancellationException) toast(str().signInFailed) }
         signingIn.value = false
     }
     fun signInDemo() = demo.signIn()
@@ -121,10 +128,11 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         val str = str()
         if (u.demo) { toast(str.demoProfile); return@launch }
         if (name.isBlank()) { toast(str.nameRequired); return@launch }
+        if (name.trim().length > 30) { toast(str.nameTooLong); return@launch }
         var url: String? = null
         if (photo != null) {
             val up = if (BuildConfig.IMGBB_API_KEY.isBlank()) Result.failure(IllegalStateException(str.errKey)) else ImgBB.upload(app, photo, 512, 88)
-            url = up.getOrElse { toast(it.message ?: str.failed); return@launch }.url
+            url = up.getOrElse { toast(friendly(it, str)); return@launch }.url
         }
         runCatching { repo.value.updateProfile(u.uid, name.trim(), url) }
             .onSuccess { toast(str.profileSaved); onDone() }.onFailure { toast(str.failed) }
@@ -161,7 +169,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun saveEdit(w: Wallpaper, title: String, category: String, sub: String) = viewModelScope.launch {
         val u = me.value ?: return@launch
-        val newTitle = title.trim().ifEmpty { w.title }
+        validateTitle(str(), title)?.let { toast(it); return@launch }
+        val newTitle = title.trim().replace(Regex("\\s+"), " ")
         val resubmit = w.status == Status.REJECTED && !u.isAdmin
         val fields = buildMap<String, Any?> {
             put("title", newTitle); put("category", category); put("subCategory", sub)
@@ -178,6 +187,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun submit(uri: Uri, title: String, category: String, sub: String) {
         val u = me.value ?: return
         val str = str()
+        validateTitle(str, title)?.let { upload.value = UploadState.Error(it); return }
         val (w, h) = Img.size(app, uri) ?: run { upload.value = UploadState.Error(str.failed); return }
         if (w < MIN_WIDTH) { upload.value = UploadState.Error(str.errSmall); return }
         if (h.toFloat() / w !in MIN_RATIO..MAX_RATIO) { upload.value = UploadState.Error(str.errRatio); return }
@@ -191,8 +201,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 runCatching {
                     repo.value.add(Wallpaper("", it.url, it.thumb, title.trim().ifEmpty { "Wallpaper" }, category, sub, u.uid, u.name, status, System.currentTimeMillis(), it.w, it.h))
                 }.onSuccess { upload.value = UploadState.Done(if (u.isAdmin) str.uploadedAdmin else str.uploadedPending) }
-                 .onFailure { e -> upload.value = UploadState.Error(e.message ?: str.failed) }
-            }.onFailure { upload.value = UploadState.Error(it.message ?: str.failed) }
+                 .onFailure { e -> upload.value = UploadState.Error(friendly(e, str)) }
+            }.onFailure { upload.value = UploadState.Error(friendly(it, str)) }
         }
     }
 

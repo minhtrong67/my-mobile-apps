@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -59,15 +60,16 @@ fun LoginScreen(vm: AppViewModel) {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(cs.primaryContainer.copy(alpha = .75f), cs.background)))) {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
             // Bộ sưu tập hình khối M3E
+            val k = (LocalConfiguration.current.screenHeightDp / 800f).coerceIn(.62f, 1f)   // màn hình thấp → thu nhỏ bộ sưu tập
             Reveal(show, 0) {
-                Box(Modifier.fillMaxWidth().height(340.dp)) {
-                    ShapeBubble(200.dp, ScallopShape(12, .07f), cs.secondaryContainer, ScallopShape(8, .24f), cs.primary, t, 0f, 1f, Modifier.align(Alignment.TopEnd).offset(x = 16.dp)) {
+                Box(Modifier.fillMaxWidth().height(340.dp * k)) {
+                    ShapeBubble(200.dp * k, ScallopShape(12, .07f), cs.secondaryContainer, ScallopShape(8, .24f), cs.primary, t, 0f, 1f, Modifier.align(Alignment.TopEnd).offset(x = 16.dp)) {
                         Icon(Icons.Rounded.Wallpaper, null, Modifier.size(52.dp), tint = cs.onPrimary)
                     }
-                    ShapeBubble(128.dp, CircleShape, cs.primaryContainer, PolyShape(5, .55f), cs.tertiary, t, .3f, -1f, Modifier.align(Alignment.CenterStart).offset(y = 6.dp))
-                    ShapeBubble(104.dp, ScallopShape(9, .08f), cs.tertiaryContainer, RoundedCornerShape(50), cs.primary, t, .6f, .6f, Modifier.align(Alignment.BottomCenter).offset(x = 28.dp), innerFraction = .5f)
-                    ShapeBubble(60.dp, ScallopShape(8, .22f), cs.tertiary, CircleShape, cs.tertiaryContainer, t, .15f, 1.4f, Modifier.align(Alignment.TopStart).offset(x = 28.dp, y = 12.dp), innerFraction = .3f)
-                    ShapeBubble(44.dp, PolyShape(5, .5f), cs.secondary, CircleShape, cs.secondaryContainer, t, .8f, -1f, Modifier.align(Alignment.BottomStart).offset(x = 20.dp, y = (-8).dp), innerFraction = .3f)
+                    ShapeBubble(128.dp * k, CircleShape, cs.primaryContainer, PolyShape(5, .55f), cs.tertiary, t, .3f, -1f, Modifier.align(Alignment.CenterStart).offset(y = 6.dp))
+                    ShapeBubble(104.dp * k, ScallopShape(9, .08f), cs.tertiaryContainer, RoundedCornerShape(50), cs.primary, t, .6f, .6f, Modifier.align(Alignment.BottomCenter).offset(x = 28.dp), innerFraction = .5f)
+                    ShapeBubble(60.dp * k, ScallopShape(8, .22f), cs.tertiary, CircleShape, cs.tertiaryContainer, t, .15f, 1.4f, Modifier.align(Alignment.TopStart).offset(x = 28.dp, y = 12.dp), innerFraction = .3f)
+                    ShapeBubble(44.dp * k, PolyShape(5, .5f), cs.secondary, CircleShape, cs.secondaryContainer, t, .8f, -1f, Modifier.align(Alignment.BottomStart).offset(x = 20.dp, y = (-8).dp), innerFraction = .3f)
                 }
             }
             Spacer(Modifier.weight(1f))
