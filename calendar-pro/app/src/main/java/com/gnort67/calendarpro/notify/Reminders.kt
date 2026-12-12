@@ -71,10 +71,15 @@ object Reminders {
     fun show(ctx: Context, lang: String, catalog: HolidayCatalog, events: List<PersonalEvent>, test: Boolean = false): Boolean {
         if (!canNotify(ctx)) return false
         ensureChannel(ctx)
-        val lc = localized(ctx, lang)
+        // "system" -> theo ngôn ngữ của máy: tiếng Việt nếu máy dùng tiếng Việt, ngược lại tiếng Anh.
+        val code = when (lang) {
+            "vi", "en" -> lang
+            else -> if (Locale.getDefault().language == "vi") "vi" else "en"
+        }
+        val lc = localized(ctx, code)
         val (title, body) = if (test) {
             lc.getString(R.string.notif_test_title) to lc.getString(R.string.notif_test_body)
-        } else compose(lc, lang, catalog, events, LocalDate.now())
+        } else compose(lc, code, catalog, events, LocalDate.now())
 
         val open = PendingIntent.getActivity(
             ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),

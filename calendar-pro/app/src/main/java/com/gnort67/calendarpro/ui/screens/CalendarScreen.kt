@@ -64,6 +64,7 @@ import com.gnort67.calendarpro.ui.components.pressable
 import com.gnort67.calendarpro.ui.shapes.ExpressiveShapes
 import com.gnort67.calendarpro.ui.theme.extra
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -94,7 +95,7 @@ fun CalendarScreen(
 
     // Rung nhẹ mỗi khi vuốt sang tháng khác
     LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.distinctUntilChanged().collect { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+        snapshotFlow { pager.settledPage }.distinctUntilChanged().drop(1).collect { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
     }
 
     val ym = monthOf(pager.currentPage)

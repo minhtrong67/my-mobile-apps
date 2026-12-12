@@ -1,0 +1,4 @@
+# Baseline profile viết tay: biên dịch trước toàn bộ mã của app để giảm thời gian khởi động.
+HSPLcom/gnort67/calendarpro/**;->**(**)**
+HSPLcom/gnort67/calendarpro/**;-><init>(**)V
+Lcom/gnort67/calendarpro/**;

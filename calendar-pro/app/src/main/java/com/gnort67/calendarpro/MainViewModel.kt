@@ -7,15 +7,23 @@ import com.gnort67.calendarpro.core.PersonalEvent
 import com.gnort67.calendarpro.data.AppSettings
 import com.gnort67.calendarpro.data.HolidayCatalog
 import com.gnort67.calendarpro.data.SettingsStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val store = SettingsStore(app)
-    val catalog: HolidayCatalog = HolidayCatalog.load(app)
+    private val _catalog = MutableStateFlow<HolidayCatalog?>(null)
+
+    /** Dữ liệu ngày lễ, nạp ở luồng nền; null cho tới khi đọc xong. */
+    val catalog: StateFlow<HolidayCatalog?> = _catalog
+
+    init {
+        viewModelScope.launch(Dispatchers.Default) { _catalog.value = HolidayCatalog.load(app) }
+    }
 
     /** null cho tới khi đọc xong DataStore (giữ splash screen). */
     val settings: StateFlow<AppSettings?> = store.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -36,5 +44,4 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteEvent(id: String) { viewModelScope.launch { store.updateEvents { l -> l.filterNot { it.id == id } } } }
 
-    fun newEventId(): String = UUID.randomUUID().toString().take(8)
 }

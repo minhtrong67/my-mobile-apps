@@ -18,13 +18,15 @@ class MainActivity : AppCompatActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         // Giữ splash tới khi đọc xong cài đặt để không bị nháy sai màu / sai ngôn ngữ.
-        splash.setKeepOnScreenCondition { vm.settings.value == null }
+        splash.setKeepOnScreenCondition { vm.settings.value == null || vm.catalog.value == null }
         enableEdgeToEdge()
         setContent {
             val s by vm.settings.collectAsState()
+            val c by vm.catalog.collectAsState()
             val settings = s
-            if (settings != null) {
-                CalendarProTheme(settings) { AppRoot(vm, settings) }
+            val catalog = c
+            if (settings != null && catalog != null) {
+                CalendarProTheme(settings) { AppRoot(vm, settings, catalog) }
             }
         }
     }

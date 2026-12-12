@@ -23,11 +23,7 @@ class PolygonShape(private val pts: FloatArray) : Shape {
 }
 
 object ExpressiveShapes {
-    val Circle = PolygonShape(POLY_CIRCLE)
     val Scallop = PolygonShape(POLY_SCALLOP)
     val Cookie = PolygonShape(POLY_COOKIE)
-    val Sunny = PolygonShape(POLY_SUNNY)
     val Flower = PolygonShape(POLY_FLOWER)
-    val Clover = PolygonShape(POLY_CLOVER)
-    val Burst = PolygonShape(POLY_BURST)
 }

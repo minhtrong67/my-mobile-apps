@@ -85,11 +85,7 @@ fun AppIcon(
     filled: Boolean = false,
     size: Dp = 24.dp
 ) {
-    val ctx = LocalContext.current
-    val id = remember(name, filled) {
-        val n = "ic_$name" + if (filled) "_fill" else ""
-        ctx.resources.getIdentifier(n, "drawable", ctx.packageName).takeIf { it != 0 } ?: R.drawable.ic_celebration
-    }
+    val id = remember(name, filled) { iconRes(name, filled) }
     Icon(painter = painterResource(id), contentDescription = null, modifier = modifier.size(size), tint = tint)
 }
 

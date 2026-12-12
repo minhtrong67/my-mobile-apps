@@ -7,7 +7,7 @@ plugins {
 val appVersionName = "1.1.0"
 val appVersionCode = 2
 
-// Tên file APK theo chuẩn: <ứng-dụng>-<phiên-bản>-<loại-build>.apk  →  calendar-pro-1.1.0-release.apk
+// Tên file APK: <tên-app>-<phiên-bản>-<loại-build>.apk  →  calendar-pro-1.1.0-release.apk
 base.archivesName.set("calendar-pro-$appVersionName")
 
 android {
@@ -31,7 +31,7 @@ android {
             // Khi phát hành lên Google Play, hãy thay bằng keystore riêng của bạn.
             signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
-            isShrinkResources = false // icon được tra theo tên (getIdentifier) nên không được shrink
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -60,6 +60,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+    // Cài baseline profile (kèm của thư viện AndroidX) ngay lần chạy đầu để mở app nhanh hơn
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
     testImplementation("junit:junit:4.13.2")
 }

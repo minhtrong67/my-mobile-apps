@@ -47,7 +47,7 @@ import com.gnort67.calendarpro.ui.theme.*
 
 @Composable
 fun SettingsScreen(
-    s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, onReset: () -> Unit,
+    s: AppSettings, lang: String, onChange: ((AppSettings) -> AppSettings) -> Unit, onReset: () -> Unit,
     bottomInset: Dp, onMessage: (String) -> Unit, onTestNotify: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
@@ -58,10 +58,11 @@ fun SettingsScreen(
     val appearance: @Composable ColumnScope.() -> Unit = {
         ModeCard(s, onChange)
         LanguageCard(s, onChange)
+        FontCard(s, onChange)
         SizeCard(s, onChange)
     }
     val personal: @Composable ColumnScope.() -> Unit = {
-        ColorSection(s, onChange, onMessage)
+        ColorSection(s, lang, onChange, onMessage)
         NotifCard(s, onChange, onMessage, onTestNotify)
     }
     val footer: @Composable ColumnScope.() -> Unit = {
@@ -131,10 +132,25 @@ private fun ModeCard(s: AppSettings, onChange: ((AppSettings) -> AppSettings) ->
 
 @Composable
 private fun LanguageCard(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit) {
+    val ids = listOf("vi", "en", "system")
     SectionCard(R.string.settings_language_title, R.string.settings_language_subtitle) {
         SegmentedControl(
-            listOf(SegOption("Tiếng Việt"), SegOption("English")), if (s.language == "en") 1 else 0,
-            { i -> onChange { it.copy(language = if (i == 0) "vi" else "en") } },
+            listOf(SegOption("Tiếng Việt"), SegOption("English"), SegOption(stringResource(R.string.settings_system))),
+            ids.indexOf(s.language).coerceAtLeast(0),
+            { i -> onChange { it.copy(language = ids[i]) } },
+            container = MaterialTheme.colorScheme.surfaceContainerHighest
+        )
+    }
+}
+
+@Composable
+private fun FontCard(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit) {
+    val ids = listOf("system", "m3e")
+    SectionCard(R.string.settings_font_title, R.string.settings_font_subtitle) {
+        SegmentedControl(
+            listOf(SegOption(stringResource(R.string.settings_font_system)), SegOption("Google Sans Flex")),
+            ids.indexOf(s.fontMode).coerceAtLeast(0),
+            { i -> onChange { it.copy(fontMode = ids[i]) } },
             container = MaterialTheme.colorScheme.surfaceContainerHighest
         )
     }
@@ -179,9 +195,9 @@ private fun SectionCard(title: Int, subtitle: Int, content: @Composable ColumnSc
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColorSection(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, onMessage: (String) -> Unit) {
+private fun ColorSection(s: AppSettings, lang: String, onChange: ((AppSettings) -> AppSettings) -> Unit, onMessage: (String) -> Unit) {
     val cs = MaterialTheme.colorScheme
-    val vi = s.language != "en"
+    val vi = lang == "vi"
     val dark = LocalIsDark.current
     val dynamicOn = s.dynamicColor && DYNAMIC_COLOR_SUPPORTED
     val daily = dailyPalette()

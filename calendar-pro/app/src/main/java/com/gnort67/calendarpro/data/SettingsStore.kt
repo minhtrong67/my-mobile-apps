@@ -19,8 +19,9 @@ data class AppSettings(
     val themeMode: String = "system", // light | dark | system
     val colorId: String = "blue",
     val dailyRotation: Boolean = false,
-    val language: String = "vi", // vi | en
+    val language: String = "system", // system | vi | en
     val fontSize: String = "vua", // nho | vua | lon
+    val fontMode: String = "system", // system | m3e (Google Sans Flex)
     val dynamicColor: Boolean = true, // Material You (Android 12+)
     val notifyEnabled: Boolean = false,
     val notifyHour: Int = 7,
@@ -36,6 +37,7 @@ class SettingsStore(private val ctx: Context) {
         val rotation = booleanPreferencesKey("daily_rotation")
         val lang = stringPreferencesKey("language")
         val size = stringPreferencesKey("font_size")
+        val fontMode = stringPreferencesKey("font_mode")
         val dynamic = booleanPreferencesKey("dynamic_color")
         val notify = booleanPreferencesKey("notify_enabled")
         val notifyHour = intPreferencesKey("notify_hour")
@@ -48,7 +50,7 @@ class SettingsStore(private val ctx: Context) {
         return AppSettings(
             themeMode = this[K.mode] ?: d.themeMode, colorId = this[K.color] ?: d.colorId,
             dailyRotation = this[K.rotation] ?: d.dailyRotation, language = this[K.lang] ?: d.language,
-            fontSize = this[K.size] ?: d.fontSize, dynamicColor = this[K.dynamic] ?: d.dynamicColor,
+            fontSize = this[K.size] ?: d.fontSize, fontMode = this[K.fontMode] ?: d.fontMode, dynamicColor = this[K.dynamic] ?: d.dynamicColor,
             notifyEnabled = this[K.notify] ?: d.notifyEnabled, notifyHour = this[K.notifyHour] ?: d.notifyHour,
             notifyMinute = this[K.notifyMinute] ?: d.notifyMinute
         )
@@ -61,14 +63,14 @@ class SettingsStore(private val ctx: Context) {
         ctx.store.edit { p ->
             val n = block(p.toSettings())
             p[K.mode] = n.themeMode; p[K.color] = n.colorId; p[K.rotation] = n.dailyRotation
-            p[K.lang] = n.language; p[K.size] = n.fontSize; p[K.dynamic] = n.dynamicColor
+            p[K.lang] = n.language; p[K.size] = n.fontSize; p[K.fontMode] = n.fontMode; p[K.dynamic] = n.dynamicColor
             p[K.notify] = n.notifyEnabled; p[K.notifyHour] = n.notifyHour; p[K.notifyMinute] = n.notifyMinute
         }
     }
 
     suspend fun reset() {
         ctx.store.edit { p ->
-            p.remove(K.mode); p.remove(K.color); p.remove(K.size); p.remove(K.dynamic); p.remove(K.rotation)
+            p.remove(K.mode); p.remove(K.color); p.remove(K.size); p.remove(K.fontMode); p.remove(K.dynamic); p.remove(K.rotation)
         }
     }
 

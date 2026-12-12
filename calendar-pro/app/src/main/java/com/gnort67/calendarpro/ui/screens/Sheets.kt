@@ -1,5 +1,6 @@
 package com.gnort67.calendarpro.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -60,6 +61,7 @@ fun HolidayDetailSheet(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            FrostedDialogWindow()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val bg = theme?.strong ?: cs.primaryContainer
                 ShapeBadge(holidayIconName(holiday.icon), ExpressiveShapes.Scallop, bg, if (theme != null) Color.White else cs.onPrimaryContainer, size = 68.dp, iconSize = 34.dp, filled = true)
@@ -175,7 +177,8 @@ private fun InfoRow(label: String, value: String) {
 /** Bottom sheet thêm / sửa sự kiện cá nhân. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EventFormSheet(initial: PersonalEvent?, onDismiss: () -> Unit, onSave: (PersonalEvent) -> Unit, onMessage: (String) -> Unit) {
+/** [onSave] trả về thông báo lỗi để hiện ngay trong sheet (Snackbar nằm dưới cửa sổ sheet nên sẽ bị che), hoặc null nếu thành công. */
+fun EventFormSheet(initial: PersonalEvent?, onDismiss: () -> Unit, onSave: (PersonalEvent) -> String?) {
     val cs = MaterialTheme.colorScheme
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var type by remember { mutableIntStateOf(if (initial?.type == "lunar") 1 else 0) }
@@ -187,6 +190,7 @@ fun EventFormSheet(initial: PersonalEvent?, onDismiss: () -> Unit, onSave: (Pers
     val badSolar = stringResource(R.string.van_nien_invalid_solar)
     val badLunar = stringResource(R.string.van_nien_invalid_lunar)
     val id = remember { initial?.id ?: java.util.UUID.randomUUID().toString().take(8) }
+    var error by remember { mutableStateOf<String?>(null) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -197,6 +201,7 @@ fun EventFormSheet(initial: PersonalEvent?, onDismiss: () -> Unit, onSave: (Pers
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(horizontal = 20.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            FrostedDialogWindow()
             Text(stringResource(if (initial == null) R.string.events_new_title else R.string.events_edit_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
             OutlinedTextField(
                 name, { name = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(20.dp),
@@ -222,13 +227,16 @@ fun EventFormSheet(initial: PersonalEvent?, onDismiss: () -> Unit, onSave: (Pers
                     ) { AppIcon(holidayIconName(key), tint = if (sel) cs.onPrimaryContainer else cs.onSurfaceVariant, filled = sel) }
                 }
             }
+            AnimatedVisibility(error != null) {
+                Text(error.orEmpty(), color = cs.error, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            }
             Button(
                 onClick = {
                     val d = day.toIntOrNull(); val m = month.toIntOrNull()
                     val kind = if (type == 1) "lunar" else "solar"
-                    when {
-                        name.isBlank() -> onMessage(needName)
-                        d == null || m == null || m !in 1..12 || d !in 1..PersonalEvent.maxDayOf(kind, m) -> onMessage(if (type == 1) badLunar else badSolar)
+                    error = when {
+                        name.isBlank() -> needName
+                        d == null || m == null || m !in 1..12 || d !in 1..PersonalEvent.maxDayOf(kind, m) -> if (type == 1) badLunar else badSolar
                         else -> onSave(PersonalEvent(id, name.trim(), kind, d, m, year.toIntOrNull()?.takeIf { it in 1..9999 }, icon))
                     }
                 },

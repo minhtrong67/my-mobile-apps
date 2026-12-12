@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.Surface
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -16,14 +17,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.gnort67.calendarpro.R
 import com.gnort67.calendarpro.data.AppSettings
 import java.time.LocalDate
 
@@ -46,6 +53,26 @@ fun paletteOf(id: String) = PALETTES.firstOrNull { it.id == id } ?: PALETTES.fir
 
 /** Màu xoay vòng theo ngày (khi bật "Đổi màu mỗi ngày"). */
 fun dailyPalette(date: LocalDate = LocalDate.now()) = PALETTES[(date.toEpochDay() % PALETTES.size).toInt()]
+
+/** Font chuẩn Material 3 Expressive (Google Sans Flex). Chế độ "system" dùng font mặc định của máy. */
+private val M3eFamily = FontFamily(
+    Font(R.font.google_sans_flex_regular, FontWeight.Normal),
+    Font(R.font.google_sans_flex_medium, FontWeight.Medium),
+    Font(R.font.google_sans_flex_bold, FontWeight.Bold)
+)
+
+private fun typographyFor(mode: String): Typography {
+    val t = Typography()
+    if (mode != "m3e") return t
+    fun TextStyle.f() = copy(fontFamily = M3eFamily)
+    return Typography(
+        displayLarge = t.displayLarge.f(), displayMedium = t.displayMedium.f(), displaySmall = t.displaySmall.f(),
+        headlineLarge = t.headlineLarge.f(), headlineMedium = t.headlineMedium.f(), headlineSmall = t.headlineSmall.f(),
+        titleLarge = t.titleLarge.f(), titleMedium = t.titleMedium.f(), titleSmall = t.titleSmall.f(),
+        bodyLarge = t.bodyLarge.f(), bodyMedium = t.bodyMedium.f(), bodySmall = t.bodySmall.f(),
+        labelLarge = t.labelLarge.f(), labelMedium = t.labelMedium.f(), labelSmall = t.labelSmall.f()
+    )
+}
 
 private val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(16.dp),
@@ -129,7 +156,7 @@ fun CalendarProTheme(settings: AppSettings, content: @Composable () -> Unit) {
         LocalIsDark provides dark,
         LocalDensity provides Density(base.density, base.fontScale * settings.fontScale)
     ) {
-        MaterialTheme(colorScheme = scheme, shapes = AppShapes) {
+        MaterialTheme(colorScheme = scheme, typography = remember(settings.fontMode) { typographyFor(settings.fontMode) }, shapes = AppShapes) {
             // Surface cung cấp contentColor đúng (onBackground) — nếu thiếu, Text mặc định sẽ là màu đen.
             Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground, content = content)
         }

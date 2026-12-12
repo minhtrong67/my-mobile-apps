@@ -33,6 +33,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import android.widget.Toast
+import androidx.compose.foundation.border
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -47,7 +50,13 @@ import com.gnort67.calendarpro.R
 import com.gnort67.calendarpro.core.Holiday
 import com.gnort67.calendarpro.core.PersonalEvent
 import com.gnort67.calendarpro.data.AppSettings
+import com.gnort67.calendarpro.data.HolidayCatalog
 import com.gnort67.calendarpro.notify.Reminders
+import com.gnort67.calendarpro.ui.components.FrostedDialogWindow
+import com.gnort67.calendarpro.ui.components.GlassSource
+import com.gnort67.calendarpro.ui.components.frostedGlass
+import com.gnort67.calendarpro.ui.components.glassSource
+import com.gnort67.calendarpro.ui.components.rememberGlassSource
 import com.gnort67.calendarpro.ui.components.AppIcon
 import com.gnort67.calendarpro.ui.components.isLandscape
 import com.gnort67.calendarpro.ui.components.sheetInsets
@@ -84,9 +93,10 @@ private fun rememberToday(): State<LocalDate> {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppRoot(vm: MainViewModel, s: AppSettings) {
+fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
     val events by vm.events.collectAsState()
-    val lang = s.language
+    // Ngôn ngữ đang hiển thị (đã gồm cả chế độ "theo hệ thống"): tiếng Việt nếu locale là vi, còn lại tiếng Anh.
+    val lang = if (LocalConfiguration.current.locales[0].language == "vi") "vi" else "en"
     val today by rememberToday()
     val pager = rememberPagerState(pageCount = { TABS.size })
     val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -105,9 +115,13 @@ fun AppRoot(vm: MainViewModel, s: AppSettings) {
     val refreshed = stringResource(R.string.home_refresh_success)
 
     // Áp dụng ngôn ngữ cho toàn app (Android 13+ dùng LocaleManager, bản cũ dùng AppCompat).
-    LaunchedEffect(lang) {
-        val cur = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-        if (!cur.startsWith(lang)) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(lang))
+    LaunchedEffect(s.language) {
+        val want = if (s.language == "system") "" else s.language
+        if (AppCompatDelegate.getApplicationLocales().toLanguageTags() != want) {
+            AppCompatDelegate.setApplicationLocales(
+                if (want.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(want)
+            )
+        }
     }
 
     LaunchedEffect(s.notifyEnabled, s.notifyHour, s.notifyMinute) {
@@ -115,7 +129,7 @@ fun AppRoot(vm: MainViewModel, s: AppSettings) {
     }
 
     fun message(text: String) {
-        scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(text) }
+        scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(text, duration = SnackbarDuration.Short) }
     }
     fun goTab(i: Int) {
         showSettings = false
@@ -138,7 +152,7 @@ fun AppRoot(vm: MainViewModel, s: AppSettings) {
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // Dọc: chừa chỗ cho thanh điều hướng nổi. Ngang: thanh điều hướng nằm bên trái nên chỉ chừa lề dưới.
     val bottomInset = if (landscape) navBottom + 8.dp else navBottom + 16.dp + 76.dp
-    val catalog = vm.catalog
+    val glass = rememberGlassSource()
     val testSent = stringResource(R.string.settings_notif_sent)
     val testDenied = stringResource(R.string.settings_notif_denied)
 
@@ -183,7 +197,7 @@ fun AppRoot(vm: MainViewModel, s: AppSettings) {
                         onSelect = { if (it != pager.currentPage || showSettings) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); goTab(it) } }
                     )
                 }
-        Column(Modifier.fillMaxHeight().weight(1f)) {
+        Column(Modifier.fillMaxHeight().weight(1f).glassSource(glass)) {
                     Header(
                         title = stringResource(if (showSettings) R.string.nav_settings else TABS[pager.currentPage].title),
                         themeMode = s.themeMode, settingsOpen = showSettings,
@@ -197,11 +211,11 @@ fun AppRoot(vm: MainViewModel, s: AppSettings) {
                     Box(Modifier.weight(1f)) {
                         HorizontalPager(pager, Modifier.fillMaxSize(), key = { it }) { page ->
                             when (page) {
-                                0 -> HomeScreen(vm.catalog, events, lang, today, bottomInset, { daySheet = it }, { detail = it }, { goTab(3) }, { message(refreshed) })
-                                1 -> CalendarScreen(vm.catalog, events, lang, today, bottomInset) { daySheet = it }
-                                2 -> VanNienScreen(vm.catalog, events, lang, today, bottomInset, { detail = it }, ::message)
+                                0 -> HomeScreen(catalog, events, lang, today, bottomInset, { daySheet = it }, { detail = it }, { goTab(3) }, { message(refreshed) })
+                                1 -> CalendarScreen(catalog, events, lang, today, bottomInset) { daySheet = it }
+                                2 -> VanNienScreen(catalog, events, lang, today, bottomInset, { detail = it }, ::message)
                                 else -> CountdownScreen(
-                                    vm.catalog, events, lang, today, bottomInset, { detail = it },
+                                    catalog, events, lang, today, bottomInset, { detail = it },
                                     { editor = EditorState(null) }, { editor = EditorState(it) }, { deleting = it }
                                 )
                             }
@@ -219,9 +233,9 @@ fun AppRoot(vm: MainViewModel, s: AppSettings) {
                                 }
                             ) {
                                 SettingsScreen(
-                                    s, { block -> vm.update(block) }, { vm.resetSettings() }, bottomInset, ::message,
+                                    s, lang, { block -> vm.update(block) }, { vm.resetSettings() }, bottomInset, ::message,
                                     onTestNotify = {
-                                        if (Reminders.show(ctx, lang, catalog, events, test = true)) message(testSent) else message(testDenied)
+                                        if (Reminders.show(ctx, s.language, catalog, events, test = true)) message(testSent) else message(testDenied)
                                     }
                                 )
                             }
@@ -233,40 +247,46 @@ fun AppRoot(vm: MainViewModel, s: AppSettings) {
 
             if (!landscape) {
                 BottomBar(
+                    glass = glass,
                     selected = if (showSettings) -1 else pager.currentPage,
                     onSelect = { if (it != pager.currentPage || showSettings) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); goTab(it) } },
                     modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = navBottom + 12.dp)
                 )
             }
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 4.dp, start = 16.dp, end = 16.dp))
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 4.dp, start = 16.dp, end = 16.dp)) { data ->
+                Snackbar(data, shape = RoundedCornerShape(20.dp), containerColor = cs.inverseSurface, contentColor = cs.inverseOnSurface)
+            }
         }
     }
 
     // ---- Sheets & dialogs ----
     daySheet?.let { d ->
-        val info = remember(d, events, lang) { buildDayInfo(d, vm.catalog, events, lang) }
+        val info = remember(d, events, lang) { buildDayInfo(d, catalog, events, lang) }
         ModalBottomSheet(
             onDismissRequest = { daySheet = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = cs.surfaceContainerLow, shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
             contentWindowInsets = { sheetInsets }
         ) {
+            FrostedDialogWindow()
             DayDetailContent(
-                info, vm.catalog, lang, { h -> daySheet = null; detail = h },
+                info, catalog, lang, { h -> daySheet = null; detail = h },
                 Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 24.dp)
             )
         }
     }
     detail?.let { h ->
         HolidayDetailSheet(
-            h, vm.catalog, events, lang, onDismiss = { detail = null },
-            onEdit = { detail = null; editor = EditorState(it) }, onDelete = { deleting = it }, onMessage = ::message
+            h, catalog, events, lang, onDismiss = { detail = null },
+            onEdit = { detail = null; editor = EditorState(it) }, onDelete = { deleting = it },
+            onMessage = { Toast.makeText(ctx, it, Toast.LENGTH_SHORT).show() }
         )
     }
     editor?.let { e ->
         val limit = stringResource(R.string.events_limit)
         val saved = stringResource(R.string.events_saved)
-        EventFormSheet(e.event, onDismiss = { editor = null }, onMessage = ::message, onSave = { ev ->
-            if (vm.saveEvent(ev)) { editor = null; message(saved) } else message(limit)
+        // onSave trả về thông báo lỗi (hiện ngay trong sheet) hoặc null nếu lưu thành công.
+        EventFormSheet(e.event, onDismiss = { editor = null }, onSave = { ev ->
+            if (vm.saveEvent(ev)) { editor = null; message(saved); null } else limit
         })
     }
     deleting?.let { ev ->
@@ -292,30 +312,43 @@ private fun Header(
 ) {
     val cs = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(52.dp).pressable(CircleShape, onClick = onMenu).background(cs.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-            AppIcon("menu", tint = cs.onSurface)
+        Tip(stringResource(R.string.tip_menu)) {
+            Box(Modifier.size(52.dp).pressable(CircleShape, onClick = onMenu).background(cs.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+                AppIcon("menu", tint = cs.onSurface)
+            }
         }
         AnimatedContent(
             title, Modifier.weight(1f).padding(horizontal = 14.dp), label = "title",
             transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) }
         ) { t -> Text(t, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
-        Box(Modifier.size(48.dp).pressable(CircleShape, onClick = onTheme), contentAlignment = Alignment.Center) {
-            AppIcon(when (themeMode) { "light" -> "light_mode"; "dark" -> "dark_mode"; else -> "brightness_auto" }, tint = cs.onSurface)
+        Tip(stringResource(R.string.tip_theme)) {
+            Box(Modifier.size(48.dp).pressable(CircleShape, onClick = onTheme), contentAlignment = Alignment.Center) {
+                AppIcon(when (themeMode) { "light" -> "light_mode"; "dark" -> "dark_mode"; else -> "brightness_auto" }, tint = cs.onSurface)
+            }
         }
         Spacer(Modifier.width(6.dp))
         val bg by animateColorAsState(if (settingsOpen) cs.primary else cs.primaryContainer, label = "settings-bg")
-        Box(Modifier.size(56.dp).pressable(CircleShape, onClick = onSettings).background(bg), contentAlignment = Alignment.Center) {
-            AppIcon("settings", tint = if (settingsOpen) cs.onPrimary else cs.onPrimaryContainer, filled = settingsOpen)
+        Tip(stringResource(R.string.tip_settings)) {
+            Box(Modifier.size(56.dp).pressable(CircleShape, onClick = onSettings).background(bg), contentAlignment = Alignment.Center) {
+                AppIcon("settings", tint = if (settingsOpen) cs.onPrimary else cs.onPrimaryContainer, filled = settingsOpen)
+            }
         }
     }
 }
 
 /** Thanh điều hướng nổi dạng viên thuốc với chỉ báo lò xo. */
 @Composable
-private fun BottomBar(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier) {
+private fun BottomBar(glass: GlassSource, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(36.dp), color = cs.surfaceContainerHigh, shadowElevation = 6.dp, tonalElevation = 2.dp) {
-        Row(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+    val shape = RoundedCornerShape(36.dp)
+    Box(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth()
+                .frostedGlass(glass, shape, cs.surfaceContainerHigh.copy(alpha = 0.72f))
+                .border(1.dp, cs.outlineVariant.copy(alpha = 0.4f), shape)
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
             TABS.forEachIndexed { i, t ->
                 val on = i == selected
                 val ind by animateColorAsState(if (on) cs.primaryContainer else cs.primaryContainer.copy(alpha = 0f), spring(stiffness = Spring.StiffnessMedium), label = "ind")
@@ -357,4 +390,15 @@ private fun SideRail(selected: Int, onSelect: (Int) -> Unit) {
         }
         Spacer(Modifier.weight(1f))
     }
+}
+
+/** Tooltip M3: nhấn giữ để hiện; vị trí tự điều chỉnh khi gần mép màn hình. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Tip(text: String, content: @Composable () -> Unit) {
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = { PlainTooltip { Text(text) } },
+        state = rememberTooltipState()
+    ) { content() }
 }

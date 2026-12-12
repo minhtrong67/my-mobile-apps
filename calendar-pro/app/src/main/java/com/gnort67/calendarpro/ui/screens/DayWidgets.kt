@@ -61,7 +61,6 @@ class DayInfo(
     val myEvents: List<PersonalEvent>
 ) {
     val isFirst get() = lunar.day == 1
-    val isFull get() = lunar.day == 15
     val isChay get() = lunar.day in HolidayLogic.NGAY_CHAY_NHI_TRAI
 }
 

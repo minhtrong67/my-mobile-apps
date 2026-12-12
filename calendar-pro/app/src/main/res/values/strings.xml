@@ -1,225 +1,203 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Calendar Pro</string>
-    <string name="app_tagline">Âm dương &amp; vạn niên</string>
-    <string name="app_tip">Mẹo nhanh</string>
-    <string name="app_tip_text">Chạm vào một ngày trong Lịch để xem âm lịch, can chi và giờ hoàng đạo.</string>
-    <string name="nav_home">Trang chủ</string>
-    <string name="nav_calendar">Lịch</string>
-    <string name="nav_calendar_full">Lịch âm dương</string>
-    <string name="nav_van_nien">Vạn Niên</string>
-    <string name="nav_van_nien_full">Lịch vạn niên</string>
-    <string name="nav_countdown">Đếm ngược</string>
-    <string name="nav_countdown_full">Đếm ngược</string>
-    <string name="nav_settings">Cài đặt</string>
-    <string name="nav_menu">Điều hướng chính</string>
-    <string name="common_loading">Đang tải...</string>
-    <string name="common_close">Đóng</string>
-    <string name="common_scroll_top">Lên đầu trang</string>
-    <string name="common_cancel">Huỷ</string>
-    <string name="common_confirm">Xác nhận</string>
-    <string name="common_today">Hôm nay</string>
-    <string name="common_day">Ngày</string>
-    <string name="common_hour">Giờ</string>
-    <string name="common_minute">Phút</string>
-    <string name="common_second">Giây</string>
-    <string name="common_view_detail">Xem chi tiết</string>
-    <string name="home_refresh">Làm mới</string>
-    <string name="home_refresh_success_title">Làm mới thành công</string>
-    <string name="home_refresh_success">Đã cập nhật.</string>
-    <string name="home_upcoming_events">Sự kiện sắp tới</string>
-    <string name="home_view_all">Xem tất cả</string>
-    <string name="home_vegetarian_title">Ngày chay trong tháng</string>
-    <string name="home_vegetarian_subtitle">Mùng Một và Rằm hằng tháng</string>
-    <string name="home_first_day">Mùng Một</string>
-    <string name="home_first_day_desc">Đầu tháng âm lịch</string>
-    <string name="home_full_moon">Rằm</string>
-    <string name="home_full_moon_desc">Giữa tháng âm lịch</string>
-    <string name="calendar_title">Lịch âm dương</string>
-    <string name="calendar_year_label" formatted="true">Năm %1$s (%2$s)</string>
-    <string name="calendar_prev_month">Tháng trước</string>
-    <string name="calendar_next_month">Tháng sau</string>
-    <string name="calendar_go_today">Hôm nay</string>
-    <string name="calendar_legend_today">Hôm nay</string>
-    <string name="calendar_legend_vegetarian">Ngày chay</string>
-    <string name="calendar_legend_lunar_mark">Mùng Một / Rằm</string>
-    <string name="calendar_legend_holiday">Ngày lễ</string>
-    <string name="calendar_legend_sunday">Đỏ = Chủ nhật</string>
-    <string name="calendar_day_detail">Chi tiết ngày</string>
-    <string name="calendar_also_vegetarian">Cũng là ngày chay</string>
-    <string name="calendar_pick_month">Chọn tháng và năm</string>
-    <string name="calendar_prev_year">Năm trước</string>
-    <string name="calendar_next_year">Năm sau</string>
-    <string name="calendar_legend_mine">Sự kiện của tôi</string>
-    <string name="year_progress_tab_events">Sự kiện</string>
-    <string name="year_progress_tab_year">Tiến độ năm</string>
-    <string name="year_progress_subtitle">Năm nay đã trôi qua bao nhiêu phần trăm?</string>
-    <string name="year_progress_solar">Dương lịch</string>
-    <string name="year_progress_lunar">Âm lịch</string>
-    <string name="year_progress_year_label" formatted="true">Năm %1$s</string>
-    <string name="year_progress_done">đã trôi qua</string>
-    <string name="year_progress_passed">Đã qua</string>
-    <string name="year_progress_left">Còn lại</string>
-    <string name="year_progress_days" formatted="true">%1$s ngày</string>
-    <string name="year_progress_today">Hôm nay</string>
-    <string name="year_progress_day_of" formatted="true">Ngày %1$s/%2$s</string>
-    <string name="year_progress_week_of" formatted="true">Tuần %1$s/%2$s</string>
-    <string name="year_progress_per_day" formatted="true">Mỗi ngày trôi qua bằng %1$s%% của cả năm.</string>
-    <string name="year_progress_months">Các tháng</string>
-    <string name="year_progress_milestones">Cột mốc</string>
-    <string name="year_progress_reached">Đã qua</string>
-    <string name="events_new_title">Thêm sự kiện</string>
-    <string name="events_edit_title">Sửa sự kiện</string>
-    <string name="events_name">Tên sự kiện</string>
-    <string name="events_name_placeholder">VD: Sinh nhật mẹ</string>
-    <string name="events_calendar_type">Loại lịch</string>
-    <string name="events_solar">Dương lịch</string>
-    <string name="events_lunar">Âm lịch</string>
-    <string name="events_day">Ngày</string>
-    <string name="events_month">Tháng</string>
-    <string name="events_year">Năm gốc (tuỳ chọn)</string>
-    <string name="events_year_hint">Dùng để tính tuổi hoặc lần kỷ niệm.</string>
-    <string name="events_icon">Biểu tượng</string>
-    <string name="events_save">Lưu</string>
-    <string name="events_name_required">Vui lòng nhập tên sự kiện.</string>
-    <string name="events_saved">Đã lưu sự kiện.</string>
-    <string name="events_deleted">Đã xoá sự kiện.</string>
-    <string name="events_limit">Đã đạt tối đa 100 sự kiện.</string>
-    <string name="events_delete_title">Xoá sự kiện?</string>
-    <string name="events_delete_body" formatted="true">\"%1$s\" sẽ bị xoá khỏi thiết bị này.</string>
-    <string name="events_lunar_note">Ngày âm lịch tự quy đổi sang dương lịch mỗi năm.</string>
-    <string name="van_nien_title">Lịch vạn niên</string>
-    <string name="van_nien_subtitle">Tra cứu &amp; quy đổi ngày</string>
-    <string name="van_nien_from_solar">Từ Dương lịch</string>
-    <string name="van_nien_from_lunar">Từ Âm lịch</string>
-    <string name="van_nien_day">Ngày</string>
-    <string name="van_nien_month">Tháng</string>
-    <string name="van_nien_year">Năm</string>
-    <string name="van_nien_submit">Xem chi tiết vạn niên</string>
-    <string name="van_nien_invalid_solar">Ngày dương lịch không hợp lệ.</string>
-    <string name="van_nien_invalid_lunar">Ngày âm lịch không hợp lệ.</string>
-    <string name="van_nien_invalid_title">Lỗi dữ liệu</string>
-    <string name="van_nien_converted_to_lunar">Đã quy đổi sang âm lịch.</string>
-    <string name="van_nien_converted_to_solar">Đã quy đổi sang dương lịch.</string>
-    <string name="countdown_title">Đếm ngược</string>
-    <string name="countdown_subtitle">Ngày lễ nổi bật Việt Nam</string>
-    <string name="countdown_desc">Đếm ngược đến các ngày lễ và sự kiện của bạn.</string>
-    <string name="countdown_filter_all">Tất cả</string>
-    <string name="countdown_empty">Không có sự kiện nào trong danh mục này.</string>
-    <string name="countdown_occurs_today">Diễn ra hôm nay!</string>
-    <string name="countdown_days_short" formatted="true">%1$s ngày</string>
-    <string name="countdown_event_detail">Chi tiết sự kiện</string>
-    <string name="countdown_view_detail">Xem chi tiết</string>
-    <string name="countdown_add_event">Thêm sự kiện</string>
-    <string name="countdown_empty_mine">Chưa có sự kiện nào. Nhấn + để thêm sinh nhật, ngày giỗ hay kỷ niệm.</string>
-    <string name="countdown_mine_hint">Vuốt thẻ: trái để xoá, phải để sửa.</string>
-    <string name="holiday_detail_last_occurrence">Sắp tới</string>
-    <string name="holiday_detail_calendar_type">Loại lịch</string>
-    <string name="holiday_detail_by_solar">Theo dương lịch</string>
-    <string name="holiday_detail_by_lunar">Theo âm lịch</string>
-    <string name="holiday_detail_by_rule">Theo quy tắc</string>
-    <string name="holiday_detail_meaning">Ý nghĩa</string>
-    <string name="holiday_detail_customs">Phong tục &amp; hoạt động</string>
-    <string name="holiday_detail_fact">Có thể bạn chưa biết</string>
-    <string name="holiday_detail_days_left">Còn lại</string>
-    <string name="holiday_detail_add_to_calendar">Thêm vào lịch</string>
-    <string name="holiday_detail_share_image">Chia sẻ ảnh</string>
-    <string name="holiday_detail_image_failed">Không tạo được ảnh, vui lòng thử lại.</string>
-    <string name="holiday_detail_share_unit">ngày nữa</string>
-    <string name="holiday_detail_share_today">Hôm nay!</string>
-    <string name="holiday_detail_repeats_yearly">Lặp lại hằng năm</string>
-    <string name="holiday_detail_anniversary" formatted="true">Lần thứ %1$s</string>
-    <string name="holiday_detail_personal_note">Sự kiện của bạn, chỉ lưu trên máy này.</string>
-    <string name="holiday_detail_edit">Sửa</string>
-    <string name="holiday_detail_remove">Xoá</string>
-    <string name="van_nien_detail_solar">Dương lịch</string>
-    <string name="van_nien_detail_lunar">Âm lịch</string>
-    <string name="van_nien_detail_leap">(nhuận) </string>
-    <string name="van_nien_detail_month_of" formatted="true">Tháng %1$s</string>
-    <string name="van_nien_detail_year_of" formatted="true">Năm %1$s (%2$s)</string>
-    <string name="van_nien_detail_first_day_badge">Ngày Mùng Một</string>
-    <string name="van_nien_detail_full_moon_badge">Ngày Rằm</string>
-    <string name="van_nien_detail_vegetarian_badge">Ngày Chay</string>
-    <string name="van_nien_detail_vegetarian_first_day">Ngày Chay — Mùng Một</string>
-    <string name="van_nien_detail_vegetarian_full_moon">Ngày Chay — Ngày Rằm</string>
-    <string name="van_nien_detail_vegetarian_desc">Ngày ăn chay truyền thống theo Nhị trai.</string>
-    <string name="van_nien_detail_day_can_chi">Ngày (Can Chi)</string>
-    <string name="van_nien_detail_month_can_chi">Tháng (Can Chi)</string>
-    <string name="van_nien_detail_year_animal">Con giáp năm</string>
-    <string name="van_nien_detail_lucky_hours">Giờ hoàng đạo</string>
-    <string name="van_nien_detail_day_star">Sao ngày</string>
-    <string name="van_nien_detail_good_day">Ngày hoàng đạo</string>
-    <string name="van_nien_detail_bad_day">Ngày hắc đạo</string>
-    <string name="van_nien_detail_directions">Hướng xuất hành</string>
-    <string name="van_nien_detail_hy_than">Hỷ thần</string>
-    <string name="van_nien_detail_tai_than">Tài thần</string>
-    <string name="van_nien_detail_direction_note">Theo quan niệm dân gian, chỉ để tham khảo.</string>
-    <string name="van_nien_detail_my_events">Sự kiện của tôi</string>
-    <string name="settings_title">Cài đặt</string>
-    <string name="settings_subtitle">Tuỳ chỉnh giao diện</string>
-    <string name="settings_subtitle_full">Tuỳ chỉnh ứng dụng</string>
-    <string name="settings_theme_mode_title">Giao diện</string>
-    <string name="settings_theme_mode_subtitle">Sáng, tối hoặc theo hệ thống</string>
-    <string name="settings_light">Sáng</string>
-    <string name="settings_dark">Tối</string>
-    <string name="settings_system">Hệ thống</string>
-    <string name="settings_color_title">Màu chủ đề</string>
-    <string name="settings_color_subtitle">Chọn màu nhấn cho ứng dụng</string>
-    <string name="settings_daily_rotation_title">Đổi màu mỗi ngày</string>
-    <string name="settings_daily_rotation_on" formatted="true">Hôm nay: %1$s</string>
-    <string name="settings_daily_rotation_off">Tự đổi màu theo ngày</string>
-    <string name="settings_random_color_now">Chọn màu ngẫu nhiên</string>
-    <string name="settings_color_changed" formatted="true">Đã đổi sang màu %1$s.</string>
-    <string name="settings_language_title">Ngôn ngữ</string>
-    <string name="settings_language_subtitle">Ngôn ngữ hiển thị</string>
-    <string name="settings_font_size_title">Cỡ chữ</string>
-    <string name="settings_font_size_subtitle">Phóng to hoặc thu nhỏ chữ</string>
-    <string name="settings_font_size_preview">Xem trước:</string>
-    <string name="settings_font_size_preview_note">Chữ và khoảng cách đổi theo cỡ đã chọn.</string>
-    <string name="settings_reset_btn">Khôi phục mặc định</string>
-    <string name="settings_reset_confirm_title">Khôi phục mặc định?</string>
-    <string name="settings_reset_confirm_msg">Giao diện, màu sắc và cỡ chữ sẽ trở về mặc định.</string>
-    <string name="settings_reset_done_title">Cài đặt</string>
-    <string name="settings_reset_done">Đã khôi phục cài đặt mặc định.</string>
-    <string name="settings_size_small">Nhỏ</string>
-    <string name="settings_size_medium">Vừa</string>
-    <string name="settings_size_large">Lớn</string>
-    <string name="settings_current_label">Đang dùng</string>
-    <string name="settings_about_title">Giới thiệu</string>
-    <string name="settings_about_desc">Lịch âm dương, vạn niên và đếm ngược ngày lễ Việt Nam. Phiên bản 1.1.0.</string>
-    <string name="settings_credits_heading">Đứng sau Calendar Pro</string>
-    <string name="settings_credits_author_role">Tác giả · Thiết kế &amp; phát triển</string>
-    <string name="settings_credits_ai_name">Claude AI</string>
-    <string name="settings_credits_ai_role">Trợ lý AI của Anthropic · Đồng hành thiết kế và viết mã</string>
-    <string name="settings_credits_thanks">Kết hợp ý tưởng của con người và sức mạnh của AI.</string>
-    <string name="category_quoc_le">Quốc lễ</string>
-    <string name="category_truyen_thong">Truyền thống</string>
-    <string name="category_ky_niem">Kỷ niệm</string>
-    <string name="category_quoc_te">Quốc tế</string>
-    <string name="category_ton_giao">Tôn giáo</string>
-    <string name="category_ca_nhan">Của tôi</string>
-    <string name="no_calendar_app">Không tìm thấy ứng dụng Lịch trên máy.</string>
-    <string name="common_undo">Hoàn tác</string>
+    <string name="app_tagline">Lunar &amp; solar calendar</string>
+    <string name="app_tip_text">Tap a date in Calendar for details.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_calendar_full">Lunar Calendar</string>
+    <string name="nav_van_nien">Almanac</string>
+    <string name="nav_van_nien_full">Perpetual Almanac</string>
+    <string name="nav_countdown">Countdown</string>
+    <string name="nav_countdown_full">Countdown</string>
+    <string name="nav_settings">Settings</string>
+    <string name="common_close">Close</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_confirm">Confirm</string>
+    <string name="common_today">Today</string>
+    <string name="common_day">Days</string>
+    <string name="common_hour">Hours</string>
+    <string name="common_minute">Min</string>
+    <string name="common_second">Sec</string>
+    <string name="home_refresh_success">Updated.</string>
+    <string name="home_upcoming_events">Upcoming events</string>
+    <string name="home_view_all">View all</string>
+    <string name="home_vegetarian_title">Vegetarian days this month</string>
+    <string name="home_vegetarian_subtitle">1st and 15th of each lunar month</string>
+    <string name="home_first_day">1st</string>
+    <string name="home_first_day_desc">Start of the lunar month</string>
+    <string name="home_full_moon">Full moon</string>
+    <string name="home_full_moon_desc">Middle of the lunar month</string>
+    <string name="calendar_year_label" formatted="true">Year %1$s (%2$s)</string>
+    <string name="calendar_prev_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_legend_today">Today</string>
+    <string name="calendar_legend_vegetarian">Vegetarian day</string>
+    <string name="calendar_legend_lunar_mark">1st / Full moon</string>
+    <string name="calendar_legend_holiday">Holiday</string>
+    <string name="calendar_legend_sunday">Red = Sunday</string>
+    <string name="calendar_pick_month">Choose month and year</string>
+    <string name="calendar_legend_mine">My events</string>
+    <string name="year_progress_tab_events">Events</string>
+    <string name="year_progress_tab_year">Year progress</string>
+    <string name="year_progress_subtitle">How much of this year has passed?</string>
+    <string name="year_progress_solar">Solar</string>
+    <string name="year_progress_lunar">Lunar</string>
+    <string name="year_progress_year_label" formatted="true">Year %1$s</string>
+    <string name="year_progress_done">elapsed</string>
+    <string name="year_progress_passed">Elapsed</string>
+    <string name="year_progress_left">Remaining</string>
+    <string name="year_progress_days" formatted="true">%1$s days</string>
+    <string name="year_progress_today">Today</string>
+    <string name="year_progress_day_of" formatted="true">Day %1$s/%2$s</string>
+    <string name="year_progress_week_of" formatted="true">Week %1$s/%2$s</string>
+    <string name="year_progress_per_day" formatted="true">Each day is %1$s%% of the whole year.</string>
+    <string name="year_progress_months">Months</string>
+    <string name="year_progress_milestones">Milestones</string>
+    <string name="year_progress_reached">Reached</string>
+    <string name="events_new_title">Add event</string>
+    <string name="events_edit_title">Edit event</string>
+    <string name="events_name">Event name</string>
+    <string name="events_name_placeholder">e.g. Mom\'s birthday</string>
+    <string name="events_calendar_type">Calendar</string>
+    <string name="events_solar">Solar</string>
+    <string name="events_lunar">Lunar</string>
+    <string name="events_day">Day</string>
+    <string name="events_month">Month</string>
+    <string name="events_year">Original year (optional)</string>
+    <string name="events_year_hint">Used to show age or anniversary count.</string>
+    <string name="events_icon">Icon</string>
+    <string name="events_save">Save</string>
+    <string name="events_name_required">Please enter an event name.</string>
+    <string name="events_saved">Event saved.</string>
+    <string name="events_deleted">Event deleted.</string>
+    <string name="events_limit">You have reached the limit of 100 events.</string>
+    <string name="events_delete_title">Delete event?</string>
+    <string name="events_delete_body" formatted="true">\"%1$s\" will be removed from this device.</string>
+    <string name="events_lunar_note">Converted to solar each year.</string>
+    <string name="van_nien_title">Perpetual Almanac</string>
+    <string name="van_nien_subtitle">Look up &amp; convert dates</string>
+    <string name="van_nien_from_solar">From Solar</string>
+    <string name="van_nien_from_lunar">From Lunar</string>
+    <string name="van_nien_day">Day</string>
+    <string name="van_nien_month">Month</string>
+    <string name="van_nien_year">Year</string>
+    <string name="van_nien_submit">View almanac details</string>
+    <string name="van_nien_invalid_solar">Invalid solar date.</string>
+    <string name="van_nien_invalid_lunar">Invalid lunar date.</string>
+    <string name="van_nien_converted_to_lunar">Converted to lunar.</string>
+    <string name="van_nien_converted_to_solar">Converted to solar.</string>
+    <string name="countdown_title">Countdown</string>
+    <string name="countdown_desc">Countdown to holidays and your events.</string>
+    <string name="countdown_filter_all">All</string>
+    <string name="countdown_empty">No events in this category.</string>
+    <string name="countdown_occurs_today">Happening today!</string>
+    <string name="countdown_days_short" formatted="true">%1$s days</string>
+    <string name="countdown_view_detail">View details</string>
+    <string name="countdown_empty_mine">No events yet. Tap + to add.</string>
+    <string name="countdown_mine_hint">Swipe a card: left to delete, right to edit.</string>
+    <string name="holiday_detail_last_occurrence">Next date</string>
+    <string name="holiday_detail_calendar_type">Calendar type</string>
+    <string name="holiday_detail_by_solar">By solar calendar</string>
+    <string name="holiday_detail_by_lunar">By lunar calendar</string>
+    <string name="holiday_detail_by_rule">By rule</string>
+    <string name="holiday_detail_meaning">Meaning</string>
+    <string name="holiday_detail_customs">Customs &amp; activities</string>
+    <string name="holiday_detail_fact">Did you know?</string>
+    <string name="holiday_detail_add_to_calendar">Add to calendar</string>
+    <string name="holiday_detail_share_image">Share as image</string>
+    <string name="holiday_detail_image_failed">Could not create the image, please try again.</string>
+    <string name="holiday_detail_share_unit">days to go</string>
+    <string name="holiday_detail_share_today">Today!</string>
+    <string name="holiday_detail_repeats_yearly">Repeats every year</string>
+    <string name="holiday_detail_anniversary" formatted="true">#%1$s</string>
+    <string name="holiday_detail_personal_note">Your event, stored on this device only.</string>
+    <string name="holiday_detail_edit">Edit</string>
+    <string name="holiday_detail_remove">Delete</string>
+    <string name="van_nien_detail_solar">Solar date</string>
+    <string name="van_nien_detail_lunar">Lunar date</string>
+    <string name="van_nien_detail_leap">(leap) </string>
+    <string name="van_nien_detail_month_of" formatted="true">Month %1$s</string>
+    <string name="van_nien_detail_year_of" formatted="true">Year %1$s (%2$s)</string>
+    <string name="van_nien_detail_vegetarian_first_day">Vegetarian day — 1st</string>
+    <string name="van_nien_detail_vegetarian_full_moon">Vegetarian day — Full moon</string>
+    <string name="van_nien_detail_day_can_chi">Day (Can Chi)</string>
+    <string name="van_nien_detail_month_can_chi">Month (Can Chi)</string>
+    <string name="van_nien_detail_year_animal">Year animal</string>
+    <string name="van_nien_detail_lucky_hours">Auspicious hours</string>
+    <string name="van_nien_detail_day_star">Day star</string>
+    <string name="van_nien_detail_good_day">Auspicious day (Hoàng đạo)</string>
+    <string name="van_nien_detail_bad_day">Inauspicious day (Hắc đạo)</string>
+    <string name="van_nien_detail_directions">Travel directions</string>
+    <string name="van_nien_detail_hy_than">Joy deity</string>
+    <string name="van_nien_detail_tai_than">Wealth deity</string>
+    <string name="van_nien_detail_direction_note">Folk belief, for reference only.</string>
+    <string name="van_nien_detail_my_events">My events</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle_full">Customize the app</string>
+    <string name="settings_theme_mode_title">Appearance</string>
+    <string name="settings_theme_mode_subtitle">Light, dark or system</string>
+    <string name="settings_light">Light</string>
+    <string name="settings_dark">Dark</string>
+    <string name="settings_system">System</string>
+    <string name="settings_color_title">Theme color</string>
+    <string name="settings_color_subtitle">Pick an accent color</string>
+    <string name="settings_daily_rotation_title">Change color daily</string>
+    <string name="settings_daily_rotation_on" formatted="true">Today: %1$s</string>
+    <string name="settings_daily_rotation_off">Picks a new color every day</string>
+    <string name="settings_random_color_now">Pick a random color</string>
+    <string name="settings_color_changed" formatted="true">Switched to %1$s.</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_subtitle">Display language</string>
+    <string name="settings_font_size_title">Font size</string>
+    <string name="settings_font_size_subtitle">Make text larger or smaller</string>
+    <string name="settings_font_size_preview">Preview:</string>
+    <string name="settings_font_size_preview_note">Text and spacing follow your choice.</string>
+    <string name="settings_reset_btn">Reset to defaults</string>
+    <string name="settings_reset_confirm_title">Restore defaults?</string>
+    <string name="settings_reset_confirm_msg">Theme, color and text size return to defaults.</string>
+    <string name="settings_reset_done">Settings have been reset to defaults.</string>
+    <string name="settings_size_small">Small</string>
+    <string name="settings_size_medium">Medium</string>
+    <string name="settings_size_large">Large</string>
+    <string name="settings_about_desc">Lunar calendar, almanac and holiday countdown. Open source · v1.1.0</string>
+    <string name="settings_credits_heading">Behind Calendar Pro</string>
+    <string name="settings_credits_author_role">Author · Design &amp; development</string>
+    <string name="settings_credits_ai_name">Claude Sonnet 5.5</string>
+    <string name="settings_credits_ai_role">AI assistant · Design &amp; code partner</string>
+    <string name="settings_credits_thanks">Human ideas, powered by AI.</string>
+    <string name="category_quoc_le">National holiday</string>
+    <string name="category_truyen_thong">Traditional</string>
+    <string name="category_ky_niem">Anniversary</string>
+    <string name="category_quoc_te">International</string>
+    <string name="category_ton_giao">Religious</string>
+    <string name="category_ca_nhan">Mine</string>
+    <string name="no_calendar_app">No calendar app found on this device.</string>
     <string name="settings_material_you_title">Material You</string>
-    <string name="settings_material_you_subtitle">Lấy màu theo hình nền của máy</string>
-    <string name="settings_notif_title">Thông báo</string>
-    <string name="settings_notif_subtitle">Nhắc ngày âm lịch và sự kiện mỗi sáng</string>
-    <string name="settings_notif_daily">Nhắc hằng ngày</string>
-    <string name="settings_notif_on_at" formatted="true">Mỗi ngày lúc %1$s</string>
-    <string name="settings_notif_off">Đang tắt</string>
-    <string name="settings_notif_time">Giờ nhắc</string>
-    <string name="settings_notif_test">Gửi thử</string>
-    <string name="settings_notif_sent">Đã gửi thông báo thử.</string>
-    <string name="settings_notif_denied">Thông báo đang bị chặn. Hãy bật trong cài đặt hệ thống.</string>
-    <string name="settings_notif_open">Mở cài đặt</string>
-    <string name="notif_channel_name">Nhắc hằng ngày</string>
-    <string name="notif_channel_desc">Âm lịch, ngày lễ và sự kiện của hôm nay</string>
-    <string name="notif_title" formatted="true">Hôm nay %1$s/%2$s âm lịch</string>
-    <string name="notif_star_good" formatted="true">Ngày hoàng đạo · sao %1$s</string>
-    <string name="notif_star_bad" formatted="true">Ngày hắc đạo · sao %1$s</string>
-    <string name="notif_chay">Ngày chay</string>
-    <string name="notif_tomorrow" formatted="true">Mai: %1$s</string>
+    <string name="settings_material_you_subtitle">Use colors from your wallpaper</string>
+    <string name="settings_notif_title">Notifications</string>
+    <string name="settings_notif_subtitle">Daily lunar date and event reminder</string>
+    <string name="settings_notif_daily">Daily reminder</string>
+    <string name="settings_notif_on_at" formatted="true">Every day at %1$s</string>
+    <string name="settings_notif_off">Off</string>
+    <string name="settings_notif_time">Reminder time</string>
+    <string name="settings_notif_test">Send test</string>
+    <string name="settings_notif_sent">Test notification sent.</string>
+    <string name="settings_notif_denied">Notifications are blocked by the system.</string>
+    <string name="settings_notif_open">Open settings</string>
+    <string name="notif_channel_name">Daily reminder</string>
+    <string name="notif_channel_desc">Today\'s lunar date, holidays and events</string>
+    <string name="notif_title" formatted="true">Today is lunar %1$s/%2$s</string>
+    <string name="notif_star_good" formatted="true">Auspicious day · %1$s star</string>
+    <string name="notif_star_bad" formatted="true">Inauspicious day · %1$s star</string>
+    <string name="notif_chay">Vegetarian day</string>
+    <string name="notif_tomorrow" formatted="true">Tomorrow: %1$s</string>
     <string name="notif_test_title">Calendar Pro</string>
-    <string name="notif_test_body">Thông báo hoạt động tốt.</string>
-    <string name="cd_scroll_top">Lên đầu trang</string>
+    <string name="notif_test_body">Notifications are working.</string>
+    <string name="settings_font_title">Font</string>
+    <string name="settings_font_subtitle">System font or the M3E font</string>
+    <string name="settings_font_system">System</string>
+    <string name="tip_menu">Menu</string>
+    <string name="tip_theme">Switch theme</string>
+    <string name="tip_settings">Settings</string>
 </resources>
