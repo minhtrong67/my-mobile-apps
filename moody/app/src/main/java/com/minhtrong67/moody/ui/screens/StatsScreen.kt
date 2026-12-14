@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.minhtrong67.moody.R
+import com.minhtrong67.moody.ui.components.LocalContentInsets
 import com.minhtrong67.moody.data.Entry
 import com.minhtrong67.moody.data.MoodConfig
 import com.minhtrong67.moody.ui.LocalActivities
@@ -151,8 +152,9 @@ fun StatsScreen(entries: List<Entry>?, modifier: Modifier = Modifier) {
 
     val scroll = rememberScrollState()
     val showTop by remember { androidx.compose.runtime.derivedStateOf { scroll.value > 500 } }
+    val ins = LocalContentInsets.current
     Box(modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(top = ins.calculateTopPadding(), bottom = ins.calculateBottomPadding()).padding(horizontal = 20.dp)) {
         Text(stringResource(R.string.stats_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))
         SegmentedTabs(
             options = Period.entries.map { it.key to stringResource(when (it) {
@@ -243,7 +245,7 @@ fun StatsScreen(entries: List<Entry>?, modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(96.dp))
     }
-    ScrollToTopButton(showTop, { scope.launch { scroll.animateScrollTo(0) } }, Modifier.align(Alignment.BottomEnd).padding(16.dp))
+    ScrollToTopButton(showTop, { scope.launch { scroll.animateScrollTo(0) } }, Modifier.align(Alignment.BottomEnd).padding(bottom = ins.calculateBottomPadding()).padding(16.dp))
     }
 }
 

@@ -11,8 +11,8 @@ plugins {
 val appVersionName = "1.0.0"
 val appVersionCode = 1
 
-// APK file name: <App>-v<versionName>-build<versionCode>-<buildType>.apk  e.g. Moody-v1.0.0-build1-release.apk
-base { archivesName.set("Moody-v$appVersionName-build$appVersionCode") }
+// APK file name = the app name: release -> Moody.apk, other build types -> Moody-<buildType>.apk
+base { archivesName.set("Moody") }
 
 // ---- Firebase config comes from ".env" (git-ignored) or from real environment variables (CI) ----
 // No google-services.json and no google-services plugin: the values become the same string resources the plugin would
@@ -93,8 +93,15 @@ android {
         compose = true
         buildConfig = true
     }
+    applicationVariants.all {
+        val variant = this
+        variant.outputs.all {
+            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
+                if (variant.buildType.name == "release") "Moody.apk" else "Moody-${variant.buildType.name}.apk"
+        }
+    }
     packaging {
-        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/DEPENDENCIES", "DebugProbesKt.bin")
     }
 }
 
@@ -105,6 +112,7 @@ ksp {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.material)
 
     implementation(platform(libs.compose.bom))

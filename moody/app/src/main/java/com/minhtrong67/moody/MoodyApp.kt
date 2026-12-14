@@ -24,7 +24,7 @@ class AppContainer(private val context: Context) {
     }
     val settingsStore by lazy { SettingsStore(context) }
 
-    /** True only when google-services.json was present at build time. */
+    /** True only when the Firebase values from ".env" were present at build time (otherwise guest mode only). */
     val firebaseReady: Boolean by lazy {
         runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
     }
@@ -42,6 +42,7 @@ class MoodyApp : Application() {
         super.onCreate()
         container = AppContainer(applicationContext)
         installCrashRecorder()
+        com.minhtrong67.moody.notify.Notifications.ensureChannel(this)   // channel exists from the first launch (system notification settings list it)
         // Keep the alarms in sync with the settings (BootReceiver restores them after reboot / update).
         appScope.launch {
             container.settingsStore.settings

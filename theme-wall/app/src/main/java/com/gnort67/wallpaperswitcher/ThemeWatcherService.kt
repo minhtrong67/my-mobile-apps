@@ -41,10 +41,15 @@ class ThemeWatcherService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.deleteNotificationChannel("watcher")
         nm.createNotificationChannel(
-            NotificationChannel(CH, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_MIN)
+            NotificationChannel(CH, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_MIN).apply {
+                description = getString(R.string.notif_channel_desc)
+                setShowBadge(false)
+            }
         )
         val open = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+            this, 0,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val n = NotificationCompat.Builder(this, CH)
             .setSmallIcon(R.drawable.ic_notification)
@@ -54,6 +59,7 @@ class ThemeWatcherService : Service() {
             .setOngoing(true).setSilent(true).setOnlyAlertOnce(true).setShowWhen(false)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setVisibility(NotificationCompat.VISIBILITY_SECRET)
             .build()
         ServiceCompat.startForeground(

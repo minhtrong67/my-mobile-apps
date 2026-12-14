@@ -25,6 +25,7 @@ data class Settings(
     val themeColor: String = Palettes.DEFAULT_ID,  // palette id (teal, blue, ...)
     val dynamicColor: Boolean = false,             // Material You: follow the wallpaper (Android 12+)
     val fontScale: Float = 1f,                     // 0.9 | 1 | 1.15
+    val systemFont: Boolean = true,                // true: phone font · false: Material 3 Expressive font (Roboto Flex)
     val language: String = "auto",                 // auto | vi | en
     val startPage: String = "today",
     val guest: Boolean = false,
@@ -45,6 +46,7 @@ class SettingsStore(private val context: Context) {
         val themeColor = stringPreferencesKey("theme_color")
         val dynamicColor = booleanPreferencesKey("dynamic_color")
         val fontScale = stringPreferencesKey("font_scale")
+        val systemFont = booleanPreferencesKey("system_font")
         val language = stringPreferencesKey("language")
         val startPage = stringPreferencesKey("start_page")
         val guest = booleanPreferencesKey("guest")
@@ -63,6 +65,7 @@ class SettingsStore(private val context: Context) {
             themeColor = p[K.themeColor] ?: Palettes.DEFAULT_ID,
             dynamicColor = p[K.dynamicColor] ?: false,
             fontScale = p[K.fontScale]?.toFloatOrNull() ?: 1f,
+            systemFont = p[K.systemFont] ?: true,
             language = p[K.language] ?: "auto",
             startPage = p[K.startPage]?.takeIf { it in START_PAGES } ?: "today",
             guest = p[K.guest] ?: false,
@@ -78,6 +81,7 @@ class SettingsStore(private val context: Context) {
     suspend fun setThemeColor(v: String) { ds.edit { it[K.themeColor] = v } }
     suspend fun setDynamicColor(v: Boolean) { ds.edit { it[K.dynamicColor] = v } }
     suspend fun setFontScale(v: Float) { ds.edit { it[K.fontScale] = v.toString() } }
+    suspend fun setSystemFont(v: Boolean) { ds.edit { it[K.systemFont] = v } }
     suspend fun setLanguage(v: String) { ds.edit { it[K.language] = v } }
     suspend fun setStartPage(v: String) { ds.edit { it[K.startPage] = v } }
     suspend fun setGuest(v: Boolean) { ds.edit { it[K.guest] = v } }

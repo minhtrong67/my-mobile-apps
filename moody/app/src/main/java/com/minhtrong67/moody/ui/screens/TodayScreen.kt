@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.minhtrong67.moody.R
+import com.minhtrong67.moody.ui.components.LocalContentInsets
 import com.minhtrong67.moody.data.AppUser
 import com.minhtrong67.moody.data.Entry
 import com.minhtrong67.moody.ui.LocalActivities
@@ -83,7 +84,12 @@ fun TodayScreen(
     val activityById = remember(activities) { activities.associateBy { it.id } }
     val cs = MaterialTheme.colorScheme
 
-    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp)) {
+    val ins = LocalContentInsets.current
+    Column(
+        modifier.verticalScroll(rememberScrollState())
+            .padding(top = ins.calculateTopPadding(), bottom = ins.calculateBottomPadding())
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
+    ) {
         val hour = remember { LocalTime.now().hour }
         val greeting = stringResource(if (hour < 11) R.string.dash_morning else if (hour < 18) R.string.dash_afternoon else R.string.dash_evening)
         val firstName = user?.displayName?.trim()?.split(" ")?.lastOrNull()?.let { ", $it" } ?: ""

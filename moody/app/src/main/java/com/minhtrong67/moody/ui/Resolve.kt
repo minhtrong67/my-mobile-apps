@@ -14,6 +14,7 @@ import com.minhtrong67.moody.data.MoodConfig
 import com.minhtrong67.moody.data.MoodDef
 import com.minhtrong67.moody.data.MoodOverride
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -27,7 +28,10 @@ class Toaster(private val host: SnackbarHostState, private val scope: CoroutineS
     fun show(message: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
         scope.launch {
             host.currentSnackbarData?.dismiss()
-            val result = host.showSnackbar(message, actionLabel, duration = if (actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short)
+            // Plain message 2.5 s, message with an action 5 s (the system "Short" is 4 s: too long for a one-line confirmation).
+            val timer = launch { delay(if (actionLabel != null) 5000L else 2500L); host.currentSnackbarData?.dismiss() }
+            val result = host.showSnackbar(message, actionLabel, duration = SnackbarDuration.Indefinite)
+            timer.cancel()
             if (result == SnackbarResult.ActionPerformed) onAction?.invoke()
         }
     }

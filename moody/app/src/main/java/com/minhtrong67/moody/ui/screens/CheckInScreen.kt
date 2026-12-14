@@ -130,7 +130,6 @@ fun CheckInScreen(
     val dt = remember(dtText) { runCatching { LocalDateTime.parse(dtText) }.getOrDefault(LocalDateTime.now()) }
     var showDate by remember { mutableStateOf(false) }
     var showTime by remember { mutableStateOf(false) }
-    var showConfirm by remember { mutableStateOf(false) }
     var showDiscard by remember { mutableStateOf(false) }
     var showAdd by remember { mutableStateOf(false) }
 
@@ -179,13 +178,6 @@ fun CheckInScreen(
             onDismiss = { showTime = false },
         )
     }
-    if (showConfirm) {
-        ConfirmDialog(
-            title = stringResource(R.string.checkin_confirmTitle), text = stringResource(R.string.checkin_confirmText),
-            confirmLabel = stringResource(R.string.common_update),
-            onConfirm = { showConfirm = false; performSave() }, onDismiss = { showConfirm = false },
-        )
-    }
     if (showDiscard) {
         ConfirmDialog(
             title = stringResource(R.string.checkin_discardTitle), text = stringResource(R.string.checkin_discardText),
@@ -223,7 +215,7 @@ fun CheckInScreen(
                 ActionButton(stringResource(R.string.common_cancel), Icons.Rounded.Close, ::requestClose, tonal = true, modifier = Modifier.weight(1f).height(56.dp))
                 ActionButton(
                     stringResource(if (existing != null) R.string.common_update else R.string.checkin_save), Icons.Rounded.Check,
-                    onClick = { if (existing != null) showConfirm = true else performSave() },
+                    onClick = { performSave() },
                     enabled = mood != null && entries != null, modifier = Modifier.weight(1f).height(56.dp),
                 )
             }

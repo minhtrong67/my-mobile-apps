@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,7 +51,8 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CalendarViewWeek
-import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Language
@@ -80,6 +82,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -106,6 +109,8 @@ import com.minhtrong67.moody.ui.components.ActionButton
 import com.minhtrong67.moody.ui.components.DropdownField
 import com.minhtrong67.moody.ui.components.DynamicPreview
 import com.minhtrong67.moody.ui.components.GroupTitle
+import com.minhtrong67.moody.ui.components.LocalContentInsets
+import com.minhtrong67.moody.ui.components.LogoutDialog
 import com.minhtrong67.moody.ui.components.ValueMenu
 import com.minhtrong67.moody.ui.components.MoodyCard
 import com.minhtrong67.moody.ui.components.PalettePreview
@@ -148,6 +153,8 @@ fun SettingsScreen(
     var busy by remember { mutableStateOf(false) }
     var showTime by remember { mutableStateOf(false) }
     var helpOpen by rememberSaveable { mutableStateOf(false) }
+    var confirmLogout by rememberSaveable { mutableStateOf(false) }
+    val ins = LocalContentInsets.current
 
     // ---------------- reminders: permission state (refreshed whenever we come back from system settings) ----------------
     var notifOk by remember { mutableStateOf(Notifications.canPost(ctx)) }
@@ -278,6 +285,8 @@ fun SettingsScreen(
         TimePickerDialog(h, m, onConfirm = { hh, mm -> vm.setDailyTime("%02d:%02d".format(hh, mm)); showTime = false }, onDismiss = { showTime = false })
     }
 
+    if (confirmLogout) LogoutDialog(onConfirm = { confirmLogout = false; vm.logout() }, onDismiss = { confirmLogout = false })
+
     val scroll = rememberScrollState()
     val showTop by remember { derivedStateOf { scroll.value > 500 } }
     val anyReminder = settings.dailyEnabled || settings.weeklyEnabled || settings.monthlyEnabled
@@ -285,7 +294,10 @@ fun SettingsScreen(
     val dynamicOk = Build.VERSION.SDK_INT >= 31
 
     Box(modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(scroll).padding(top = ins.calculateTopPadding(), bottom = ins.calculateBottomPadding()).padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
             Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp))
 
             // ---------- Account ----------
@@ -301,7 +313,7 @@ fun SettingsScreen(
                             Text(stringResource(R.string.settings_guestMode), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                         }
                     }
-                    TextButton(onClick = { vm.logout() }) {
+                    TextButton(onClick = { confirmLogout = true }) {
                         Icon(Icons.AutoMirrored.Rounded.Logout, null, Modifier.size(18.dp), tint = cs.error)
                         Spacer(Modifier.size(6.dp))
                         Text(stringResource(R.string.common_logout), color = cs.error)
@@ -365,6 +377,13 @@ fun SettingsScreen(
                         )
                     },
                 )
+                Divider()
+                SwitchItem(
+                    title = stringResource(R.string.settings_systemFont),
+                    subtitle = stringResource(if (settings.systemFont) R.string.settings_systemFontOn else R.string.settings_systemFontOff),
+                    checked = settings.systemFont,
+                    leading = { Icon(Icons.Rounded.TextFields, null, tint = cs.primary) },
+                ) { vm.setSystemFont(it) }
                 Divider()
                 SettingItem(
                     title = stringResource(R.string.settings_language),
@@ -486,19 +505,26 @@ fun SettingsScreen(
 
             // ---------- About ----------
             Section(stringResource(R.string.settings_about)) {
-                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    IconDisc(Icons.Rounded.Favorite)
-                    Column(Modifier.weight(1f)) {
-                        Text("Moody", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(4.dp))
-                        CreditLine()
-                        Text("v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Image(painterResource(R.mipmap.ic_logo), null, Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)))
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+                            Text("v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+                        }
                     }
+                    Text(stringResource(R.string.settings_aboutText), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
                 }
+                Divider()
+                AboutRow(Icons.Rounded.Person, stringResource(R.string.settings_author), "minhtrong67")
+                Divider()
+                AboutRow(Icons.Rounded.AutoAwesome, stringResource(R.string.settings_aiSupport), "Claude Sonnet 5.5")
+                Divider()
+                AboutRow(Icons.Rounded.Code, stringResource(R.string.settings_license), stringResource(R.string.settings_openSource))
             }
             Spacer(Modifier.height(24.dp))
         }
-        ScrollToTopButton(showTop, { scope.launch { scroll.animateScrollTo(0) } }, Modifier.align(Alignment.BottomEnd).padding(16.dp))
+        ScrollToTopButton(showTop, { scope.launch { scroll.animateScrollTo(0) } }, Modifier.align(Alignment.BottomEnd).padding(bottom = ins.calculateBottomPadding()).padding(16.dp))
     }
 }
 
@@ -596,43 +622,14 @@ private fun colorName(ctx: Context, id: String): String {
 }
 
 @Composable
-private fun IconDisc(icon: ImageVector) {
-    Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-    }
-}
-
-/** "Developed by [minhtrong67], with help from [✨ Claude AI]." — names rendered as chips, words wrap naturally. */
-@Composable
-private fun CreditLine() {
-    val cs = MaterialTheme.colorScheme
-    val a = "\u0001a\u0001"
-    val b = "\u0001b\u0001"
-    val raw = stringResource(R.string.settings_credit, a, b)
-    val tokens = remember(raw) {
-        raw.split(Regex("(?=\u0001[ab]\u0001)|(?<=\u0001[ab]\u0001)")).filter { it.isNotEmpty() }
-    }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        tokens.forEach { t ->
-            when (t) {
-                a -> NameChip("minhtrong67", null)
-                b -> NameChip("Claude AI", Icons.Rounded.AutoAwesome)
-                else -> t.trim().split(" ").filter { it.isNotEmpty() }.forEach { w ->
-                    Text(w, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NameChip(text: String, icon: ImageVector?) {
+private fun AboutRow(icon: ImageVector, label: String, value: String) {
     val cs = MaterialTheme.colorScheme
     Row(
-        Modifier.clip(CircleShape).background(cs.primary.copy(alpha = 0.18f)).padding(horizontal = 10.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        if (icon != null) Icon(icon, null, Modifier.size(14.dp), tint = cs.primary)
-        Text(text, style = MaterialTheme.typography.labelLarge, color = cs.primary)
+        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(icon, null, tint = cs.primary) }
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.minhtrong67.moody.R
+import com.minhtrong67.moody.ui.components.LocalContentInsets
 import com.minhtrong67.moody.data.ActivityDef
 import com.minhtrong67.moody.data.MoodDef
 import com.minhtrong67.moody.ui.LocalActivities
@@ -128,7 +129,6 @@ fun ManageActivitiesScreen(
     var search by rememberSaveable { mutableStateOf("") }
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<ActivityDef?>(null) }
-    var pendingUpdate by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var deleting by remember { mutableStateOf<ActivityDef?>(null) }
 
     // Local copy while dragging so the list reorders instantly; persisted when the drag ends.
@@ -147,13 +147,7 @@ fun ManageActivitiesScreen(
     editing?.let { a ->
         EmojiNameDialog(
             stringResource(R.string.manageActs_edit), a.emoji, a.label,
-            onSave = { e, l -> pendingUpdate = Triple(a.id, e, l); editing = null }, onDismiss = { editing = null },
-        )
-    }
-    pendingUpdate?.let { (id, e, l) ->
-        ConfirmDialog(
-            stringResource(R.string.manageActs_updateTitle), stringResource(R.string.manage_updateText), stringResource(R.string.common_update),
-            onConfirm = { onUpdate(id, e, l); pendingUpdate = null }, onDismiss = { pendingUpdate = null },
+            onSave = { e, l -> onUpdate(a.id, e, l); editing = null }, onDismiss = { editing = null },
         )
     }
     deleting?.let { a ->
@@ -167,7 +161,8 @@ fun ManageActivitiesScreen(
     val shown = if (q.isEmpty()) local else local.filter { it.label.lowercase().contains(q) }
     val canReorder = q.isEmpty()
 
-    Column(modifier.padding(horizontal = 20.dp)) {
+    val ins = LocalContentInsets.current
+    Column(modifier.padding(top = ins.calculateTopPadding()).padding(horizontal = 20.dp)) {
         Text(stringResource(R.string.nav_activities), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp))
         Text(stringResource(R.string.manageActs_intro), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))
         OutlinedTextField(
@@ -181,7 +176,7 @@ fun ManageActivitiesScreen(
         ActionButton(stringResource(R.string.manageActs_add), Icons.Rounded.Add, { adding = true }, modifier = Modifier.fillMaxWidth().height(56.dp))
         Spacer(Modifier.height(12.dp))
         if (shown.isEmpty()) EmptyText(stringResource(R.string.manageActs_noResults), emoji = "🔎")
-        LazyColumn(state = lazy, contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(state = lazy, contentPadding = PaddingValues(bottom = 24.dp + ins.calculateBottomPadding()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(shown, key = { _, a -> a.id }) { index, a ->
                 ReorderableItem(reorder, key = a.id) { isDragging ->
                     val elevation by animateDpAsState(if (isDragging) 10.dp else 0.dp, label = "dragElev")
@@ -232,19 +227,12 @@ fun ManageMoodsScreen(
     val moods = LocalMoods.current
     val cs = MaterialTheme.colorScheme
     var editing by remember { mutableStateOf<MoodDef?>(null) }
-    var pending by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var resetting by remember { mutableStateOf<MoodDef?>(null) }
 
     editing?.let { m ->
         EmojiNameDialog(
             stringResource(R.string.manageMoods_edit), m.emoji, m.label,
-            onSave = { e, l -> pending = Triple(m.key, e, l); editing = null }, onDismiss = { editing = null },
-        )
-    }
-    pending?.let { (k, e, l) ->
-        ConfirmDialog(
-            stringResource(R.string.manageMoods_updateTitle), stringResource(R.string.manage_updateText), stringResource(R.string.common_update),
-            onConfirm = { onUpdate(k, e, l); pending = null }, onDismiss = { pending = null },
+            onSave = { e, l -> onUpdate(m.key, e, l); editing = null }, onDismiss = { editing = null },
         )
     }
     resetting?.let { m ->
@@ -255,7 +243,8 @@ fun ManageMoodsScreen(
         )
     }
 
-    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+    val ins = LocalContentInsets.current
+    Column(modifier.verticalScroll(rememberScrollState()).padding(top = ins.calculateTopPadding(), bottom = ins.calculateBottomPadding()).padding(horizontal = 20.dp)) {
         Text(stringResource(R.string.nav_moods), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp))
         Text(stringResource(R.string.manageMoods_intro), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 20.dp))
         moods.forEach { m ->

@@ -33,6 +33,7 @@
     <string name="msg_failed">Không đặt được hình nền</string>
     <string name="cd_preview_light">Xem trước hình nền sáng</string>
     <string name="cd_preview_dark">Xem trước hình nền tối</string>
+    <string name="remove_image">Xoá ảnh</string>
     <string name="close">Đóng</string>
     <string name="save">Lưu</string>
     <string name="cancel">Huỷ</string>
@@ -73,29 +74,60 @@
     <string name="theme_system">Hệ thống</string>
     <string name="theme_light">Sáng</string>
     <string name="theme_dark">Tối</string>
-    <string name="dynamic_color">Màu động</string>
-    <string name="dynamic_color_desc">Dùng màu từ hình nền hệ thống</string>
+    <string name="material_you">Material You</string>
+    <string name="material_you_desc">Màu lấy từ hình nền của bạn</string>
+    <string name="requires_android12">Cần Android 12+</string>
+    <string name="theme_color">Màu sắc</string>
+    <string name="glass">Kính mờ</string>
+    <string name="glass_desc">Làm mờ nền sau thanh và hộp thoại</string>
+    <string name="palette_indigo">Chàm</string>
+    <string name="palette_purple">Tím</string>
+    <string name="palette_pink">Hồng</string>
+    <string name="palette_red">Đỏ</string>
+    <string name="palette_orange">Cam</string>
+    <string name="palette_amber">Vàng</string>
+    <string name="palette_green">Xanh lá</string>
+    <string name="palette_teal">Xanh ngọc</string>
+    <string name="palette_cyan">Xanh lơ</string>
+    <string name="palette_blue">Xanh dương</string>
+
+    <string name="text_section">Chữ</string>
+    <string name="font_size">Cỡ chữ</string>
+    <string name="size_small">Nhỏ</string>
+    <string name="size_medium">Vừa</string>
+    <string name="size_large">Lớn</string>
+    <string name="font">Phông chữ</string>
+    <string name="font_material">Material</string>
+    <string name="font_system">Hệ thống</string>
+
     <string name="language">Ngôn ngữ</string>
     <string name="lang_system">Hệ thống</string>
     <string name="lang_en">English</string>
     <string name="lang_vi">Tiếng Việt</string>
+
     <string name="wallpaper_section">Hình nền</string>
     <string name="dim_label">Làm tối ảnh chế độ tối</string>
     <string name="dim_desc">Giúp biểu tượng và chữ dễ nhìn hơn</string>
     <string name="dim_value">%1$d%%</string>
+
     <string name="background">Chạy nền</string>
     <string name="start_on_boot">Chạy khi bật máy</string>
     <string name="start_on_boot_desc">Tự tiếp tục sau khi khởi động lại</string>
     <string name="keep_alive">Giữ app chạy nền</string>
     <string name="keep_alive_desc">Pin → Không hạn chế</string>
+
     <string name="about">Giới thiệu</string>
     <string name="about_version">Phiên bản %1$s</string>
+    <string name="about_intro">Hình nền theo giao diện của bạn. Miễn phí, mã nguồn mở.</string>
     <string name="source_code">Mã nguồn</string>
     <string name="source_code_desc">github.com/minhtrong67/my-kotlin-apps</string>
     <string name="author">Tác giả</string>
-    <string name="author_desc">minhtrong67 trên GitHub</string>
+    <string name="author_desc">minhtrong67</string>
+    <string name="ai_support">AI hỗ trợ</string>
+    <string name="ai_support_desc">Claude Sonnet 5.5</string>
 
     <string name="notif_channel">Theo dõi giao diện</string>
+    <string name="notif_channel_desc">Giữ ThemeWall theo dõi chế độ sáng/tối</string>
     <string name="notif_title">ThemeWall đang chạy</string>
     <string name="notif_text">Đang theo dõi chế độ sáng/tối</string>
 </resources>

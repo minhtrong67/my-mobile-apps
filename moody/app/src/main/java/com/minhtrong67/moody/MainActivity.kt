@@ -13,6 +13,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -55,6 +59,11 @@ class MainActivity : AppCompatActivity() {
     private var lastCrash by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Keep the splash on screen until the saved settings and the sign-in state are known (max 1.5 s): no blank frame, no flicker.
+        val splash = installSplashScreen()
+        var splashTimeout = false
+        lifecycleScope.launch { delay(1500); splashTimeout = true }
+        splash.setKeepOnScreenCondition { !splashTimeout && (vm.settings.value == null || vm.authInitializing.value) }
         super.onCreate(savedInstanceState)
         pendingRoute = intent?.getStringExtra(EXTRA_ROUTE)
         // If the previous run crashed, MoodyApp saved the stack trace: show it once so it can be copied and reported.
@@ -87,7 +96,7 @@ class MainActivity : AppCompatActivity() {
                 LocalActivityResultRegistryOwner provides this@MainActivity,
                 LocalOnBackPressedDispatcherOwner provides this@MainActivity,
             ) {
-                MoodyTheme(s.themeMode, s.themeColor, s.dynamicColor, s.fontScale) {
+                MoodyTheme(s.themeMode, s.themeColor, s.dynamicColor, s.fontScale, s.systemFont) {
                     Surface(color = MaterialTheme.colorScheme.surface) {
                         MoodyRoot(vm, s, pendingRoute) { pendingRoute = null }
                         lastCrash?.let { CrashDialog(it) { lastCrash = null } }

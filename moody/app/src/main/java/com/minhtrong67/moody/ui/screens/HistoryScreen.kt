@@ -80,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.minhtrong67.moody.R
+import com.minhtrong67.moody.ui.components.LocalContentInsets
 import com.minhtrong67.moody.data.Entry
 import com.minhtrong67.moody.ui.LocalActivities
 import com.minhtrong67.moody.ui.LocalLocale
@@ -170,9 +171,10 @@ fun HistoryScreen(
         )
     }
 
+    val ins = LocalContentInsets.current
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = ins.calculateTopPadding(), bottom = 96.dp + ins.calculateBottomPadding()),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "title", contentType = "title") {

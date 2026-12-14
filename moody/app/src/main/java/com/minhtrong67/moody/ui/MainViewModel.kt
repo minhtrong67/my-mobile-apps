@@ -65,6 +65,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setThemeColor(v: String) = viewModelScope.launch { store.setThemeColor(v) }
     fun setDynamicColor(v: Boolean) = viewModelScope.launch { store.setDynamicColor(v) }
     fun setFontScale(v: Float) = viewModelScope.launch { store.setFontScale(v) }
+    fun setSystemFont(v: Boolean) = viewModelScope.launch { store.setSystemFont(v) }
     fun setLanguage(v: String) = viewModelScope.launch { store.setLanguage(v) }
     fun setStartPage(v: String) = viewModelScope.launch { store.setStartPage(v) }
     fun setDailyEnabled(v: Boolean) = viewModelScope.launch { store.setDailyEnabled(v) }

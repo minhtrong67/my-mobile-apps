@@ -22,15 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 private val SLOT_NAMES = listOf(R.string.slot_morning, R.string.slot_afternoon, R.string.slot_evening, R.string.slot_night)
 private val SLOT_HOURS = listOf("06–12", "12–18", "18–22", "22–06")
@@ -42,12 +39,12 @@ fun ScheduleScreen(
     onToggle: (Boolean) -> Unit, onPick: (Boolean, Int) -> Unit, onClear: (Boolean, Int) -> Unit
 ) {
     val ctx = LocalContext.current
-    val now = rememberNow()
+    val now = rememberNow(p.scheduleEnabled)
     val cur = remember(now) { WallpaperApplier.currentSlot() }
     var editing by remember { mutableStateOf<Boolean?>(null) } // false = light time, true = dark time
 
     Group(R.string.section_modes) {
-        SwitchItem(R.string.custom_times, R.string.custom_times_desc, p.modeSource == 1, true, onCustomTimes)
+        SwitchItem(R.string.custom_times, stringResource(R.string.custom_times_desc), p.modeSource == 1, true, onCustomTimes)
         AnimatedVisibility(p.modeSource == 1) {
             Column {
                 GroupDivider()
@@ -59,7 +56,7 @@ fun ScheduleScreen(
     }
 
     Group(R.string.section_slots) {
-        SwitchItem(R.string.schedule_title, R.string.schedule_desc, p.scheduleEnabled, true, onToggle)
+        SwitchItem(R.string.schedule_title, stringResource(R.string.schedule_desc), p.scheduleEnabled, true, onToggle)
     }
     Text(
         stringResource(R.string.schedule_for, p.activeSet.label()),
@@ -128,13 +125,12 @@ private fun TimeDialog(title: Int, initialMinutes: Int, onDismiss: () -> Unit, o
         initialHour = initialMinutes / 60, initialMinute = initialMinutes % 60,
         is24Hour = android.text.format.DateFormat.is24HourFormat(ctx)
     )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(title)) },
-        text = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(state = state) } },
-        confirmButton = { TextButton({ onConfirm(state.hour * 60 + state.minute) }) { Text(stringResource(R.string.save)) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
+    ExpressiveDialog(
+        title = stringResource(title), onDismiss = onDismiss,
+        confirmText = stringResource(R.string.save), onConfirm = { onConfirm(state.hour * 60 + state.minute) }
+    ) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(state = state) }
+    }
 }
 
 @Composable
@@ -143,8 +139,7 @@ private fun RowScope.SlotThumb(
     onPick: (Boolean, Int) -> Unit, onClear: (Boolean, Int) -> Unit
 ) {
     val ctx = LocalContext.current
-    val file = remember(setId, dark, slot) { WallpaperApplier.file(ctx, setId, dark, slot) }
-    val bmp by produceState<ImageBitmap?>(null, version, setId) { value = withContext(Dispatchers.IO) { loadPreview(file, 240) } }
+    val bmp = rememberPreview(WallpaperApplier.file(ctx, setId, dark, slot), version, 240)
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(9f / 16f).clip(RoundedCornerShape(16.dp))
@@ -156,11 +151,15 @@ private fun RowScope.SlotThumb(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     if (b != null) {
                         Image(b, stringResource(SLOT_NAMES[slot - 1]), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        Box(
-                            Modifier.align(Alignment.TopEnd).padding(4.dp).size(24.dp).clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.55f)).clickable { onClear(dark, slot) },
-                            contentAlignment = Alignment.Center
-                        ) { Icon(Icons.Rounded.Close, stringResource(R.string.close), Modifier.size(14.dp), tint = Color.White) }
+                        Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                            WithTooltip(stringResource(R.string.remove_image)) {
+                                Box(
+                                    Modifier.size(24.dp).clip(CircleShape)
+                                        .background(Color.Black.copy(alpha = 0.55f)).clickable { onClear(dark, slot) },
+                                    contentAlignment = Alignment.Center
+                                ) { Icon(Icons.Rounded.Close, stringResource(R.string.remove_image), Modifier.size(14.dp), tint = Color.White) }
+                            }
+                        }
                     } else Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

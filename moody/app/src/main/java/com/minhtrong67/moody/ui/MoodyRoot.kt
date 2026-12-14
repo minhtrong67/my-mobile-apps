@@ -101,7 +101,15 @@ import com.minhtrong67.moody.R
 import com.minhtrong67.moody.data.ActivitiesState
 import com.minhtrong67.moody.data.AppUser
 import com.minhtrong67.moody.data.local.Settings
+import com.minhtrong67.moody.ui.components.GlassAlpha
+import com.minhtrong67.moody.ui.components.LocalContentInsets
+import com.minhtrong67.moody.ui.components.LogoutDialog
+import com.minhtrong67.moody.ui.components.FrostedState
+import com.minhtrong67.moody.ui.components.Tip
 import com.minhtrong67.moody.ui.components.UserAvatar
+import com.minhtrong67.moody.ui.components.frostedBar
+import com.minhtrong67.moody.ui.components.frostedSource
+import com.minhtrong67.moody.ui.components.rememberFrostedState
 import com.minhtrong67.moody.ui.screens.CheckInScreen
 import com.minhtrong67.moody.ui.screens.HistoryScreen
 import com.minhtrong67.moody.ui.screens.LoginScreen
@@ -190,6 +198,8 @@ private fun MainShell(
     val pager = rememberPagerState(initialPage = startPage) { TABS.size }
     var manage by rememberSaveable { mutableStateOf<String?>(null) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
+    val frost = rememberFrostedState()
+    var confirmLogout by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val page = pager.currentPage
     LaunchedEffect(manage, page) { scrollBehavior.state.contentOffset = 0f }   // a new page starts un-scrolled
@@ -268,7 +278,7 @@ private fun MainShell(
                             val i = TABS.indexOfFirst { it.route == r }
                             if (i >= 0) goPage(i) else manage = r
                         },
-                        onLogout = { scope.launch { drawer.close() }; vm.logout() },
+                        onLogout = { scope.launch { drawer.close() }; confirmLogout = true },
                     )
                 }
             },
@@ -279,14 +289,17 @@ private fun MainShell(
                 snackbarHost = { SnackbarHost(snackbar) },
                 topBar = {
                     MoodyTopBar(
-                        title = stringResource(title), lang = lang, themeMode = settings.themeMode, scrollBehavior = scrollBehavior,
+                        title = stringResource(title), lang = lang, themeMode = settings.themeMode, scrollBehavior = scrollBehavior, frost = frost,
                         onMenu = { scope.launch { drawer.open() } },
                         onLang = { vm.setLanguage(if (lang == "vi") "en" else "vi") },
                         onTheme = { vm.setThemeMode(when (settings.themeMode) { "light" -> "dark"; "dark" -> "system"; else -> "light" }) },
                     )
                 },
                 bottomBar = {
-                    NavigationBar(containerColor = cs.surfaceContainer) {
+                    NavigationBar(
+                        containerColor = cs.surfaceContainer.copy(alpha = GlassAlpha), tonalElevation = 0.dp,
+                        modifier = Modifier.frostedBar(frost, top = false),
+                    ) {
                         TABS.forEachIndexed { i, t ->
                             val sel = manage == null && page == i
                             NavigationBarItem(
@@ -312,10 +325,12 @@ private fun MainShell(
                     }
                 },
             ) { inner ->
-                // "Fade through" between the pager and a Manage page.
+                // "Fade through" between the pager and a Manage page. The page fills the whole screen and scrolls UNDER the
+                // frosted bars; each screen keeps its first / last row clear of them with LocalContentInsets.
+                CompositionLocalProvider(LocalContentInsets provides inner) {
                 AnimatedContent(
                     targetState = manage,
-                    modifier = Modifier.fillMaxSize().padding(inner).nestedScroll(openDrawerOnOverscroll),
+                    modifier = Modifier.fillMaxSize().nestedScroll(openDrawerOnOverscroll).frostedSource(frost),
                     transitionSpec = {
                         (fadeIn(tween(230, delayMillis = 70)) + scaleIn(tween(230, delayMillis = 70, easing = FastOutSlowInEasing), initialScale = 0.96f)) togetherWith fadeOut(tween(70))
                     },
@@ -360,8 +375,11 @@ private fun MainShell(
                         }
                     }
                 }
+                }
             }
         }
+
+        if (confirmLogout) LogoutDialog(onConfirm = { confirmLogout = false; vm.logout() }, onDismiss = { confirmLogout = false })
 
         // Check-in overlay
         val ctxStrings = stringResource(R.string.checkin_saved) to stringResource(R.string.checkin_updated)
@@ -398,6 +416,7 @@ private fun MoodyTopBar(
     lang: String,
     themeMode: String,
     scrollBehavior: TopAppBarScrollBehavior,
+    frost: FrostedState,
     onMenu: () -> Unit,
     onLang: () -> Unit,
     onTheme: () -> Unit,
@@ -413,11 +432,16 @@ private fun MoodyTopBar(
                 Text(t, style = MaterialTheme.typography.headlineSmall, color = cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         },
-        navigationIcon = { IconButton(onClick = onMenu) { Icon(Icons.Rounded.Menu, stringResource(R.string.nav_openMenu)) } },
+        navigationIcon = {
+            Tip(stringResource(R.string.nav_openMenu)) { IconButton(onClick = onMenu) { Icon(Icons.Rounded.Menu, stringResource(R.string.nav_openMenu)) } }
+        },
         actions = {
-            TextButton(onClick = onLang) {
-                Text(lang.uppercase(), style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+            Tip(stringResource(R.string.settings_language)) {
+                TextButton(onClick = onLang) {
+                    Text(lang.uppercase(), style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+                }
             }
+            Tip(stringResource(R.string.common_themeCycle)) {
             IconButton(onClick = onTheme) {
                 AnimatedContent(
                     targetState = themeMode,
@@ -430,9 +454,13 @@ private fun MoodyTopBar(
                     )
                 }
             }
+            }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = cs.surface, scrolledContainerColor = cs.surfaceContainer),
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = cs.surface.copy(alpha = GlassAlpha), scrolledContainerColor = cs.surfaceContainer.copy(alpha = GlassAlpha),
+        ),
         scrollBehavior = scrollBehavior,
+        modifier = Modifier.frostedBar(frost, top = true),
     )
 }
 

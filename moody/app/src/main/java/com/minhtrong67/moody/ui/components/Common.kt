@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -60,7 +61,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -205,11 +210,12 @@ fun MoodyDialog(
         onDismissRequest = onDismissRequest,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        DialogFrost()
         Surface(
             modifier = modifier.padding(horizontal = 20.dp).fillMaxWidth().widthIn(max = 440.dp),
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (FrostSupported) 0.88f else 1f),
+            tonalElevation = 0.dp,
         ) {
             Column(Modifier.padding(24.dp), horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
                 if (headerIcon != null) {
@@ -250,6 +256,29 @@ fun ConfirmDialog(
     ) {
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
+}
+
+/** Long-press tooltip for icon-only buttons. The system position provider flips / shifts it so it never leaves the screen. */
+@Composable
+fun Tip(text: String, content: @Composable () -> Unit) {
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(spacingBetweenTooltipAndAnchor = 8.dp),
+        tooltip = { PlainTooltip { Text(text) } },
+        state = rememberTooltipState(),
+        content = content,
+    )
+}
+
+/** Sign-out is the only action that needs a confirmation besides deleting (saving / updating never asks). */
+@Composable
+fun LogoutDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    ConfirmDialog(
+        title = stringResource(R.string.logout_title), text = stringResource(R.string.logout_text),
+        confirmLabel = stringResource(R.string.common_logout), danger = true,
+        confirmIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.Logout,
+        headerIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.Logout,
+        onConfirm = onConfirm, onDismiss = onDismiss,
+    )
 }
 
 /** Material 3 has no TimePickerDialog, so wrap TimePicker in our dialog. */

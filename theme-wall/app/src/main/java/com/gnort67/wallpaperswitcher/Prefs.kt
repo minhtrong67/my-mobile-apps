@@ -35,6 +35,10 @@ class Prefs private constructor(ctx: Context) {
     var modeSource by mutableIntStateOf(sp.getInt("msrc", 0)); private set        // 0 follow system, 1 custom times
     var lightFrom by mutableIntStateOf(sp.getInt("lightFrom", 6 * 60)); private set  // minutes after midnight
     var darkFrom by mutableIntStateOf(sp.getInt("darkFrom", 18 * 60)); private set
+    var palette by mutableIntStateOf(sp.getInt("palette", 0)); private set          // index into AppPalettes
+    var fontSize by mutableIntStateOf(sp.getInt("fsize", 1)); private set           // 0 small, 1 medium, 2 large
+    var fontMode by mutableIntStateOf(sp.getInt("fmode", 0)); private set           // 0 Material, 1 system
+    var glass by mutableStateOf(sp.getBoolean("glass", true)); private set
     var lastAppliedAt by mutableLongStateOf(sp.getLong("at", 0L)); private set
     var killedHint by mutableStateOf(sp.getBoolean("killed", false)); private set
     var sets by mutableStateOf(loadSets()); private set
@@ -67,6 +71,10 @@ class Prefs private constructor(ctx: Context) {
     fun updateModeSource(v: Int) { modeSource = v; lastApplied = -1; sp.edit().putInt("msrc", v).apply() }
     fun updateLightFrom(m: Int) { lightFrom = m; lastApplied = -1; sp.edit().putInt("lightFrom", m).apply() }
     fun updateDarkFrom(m: Int) { darkFrom = m; lastApplied = -1; sp.edit().putInt("darkFrom", m).apply() }
+    fun updatePalette(v: Int) { palette = v; sp.edit().putInt("palette", v).apply() }
+    fun updateFontSize(v: Int) { fontSize = v; sp.edit().putInt("fsize", v).apply() }
+    fun updateFontMode(v: Int) { fontMode = v; sp.edit().putInt("fmode", v).apply() }
+    fun updateGlass(v: Boolean) { glass = v; sp.edit().putBoolean("glass", v).apply() }
     fun updateDim(v: Float) { dim = v; lastApplied = -1; sp.edit().putFloat("dim", v).apply() }
     fun updateLanguage(v: Int) {
         language = v

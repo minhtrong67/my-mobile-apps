@@ -1,9 +1,8 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package com.gnort67.wallpaperswitcher
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -11,7 +10,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,10 +26,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
 internal fun WallSet.label(): String = name.ifBlank { stringResource(R.string.default_set) }
@@ -39,7 +41,7 @@ private sealed interface SetDialog {
 
 @Composable
 fun SetsScreen(
-    p: Prefs, version: Int,
+    p: Prefs, version: Int, contentPadding: PaddingValues,
     onSelect: (String) -> Unit, onCreate: (String) -> Unit,
     onRename: (String, String) -> Unit, onDelete: (String) -> Unit
 ) {
@@ -48,7 +50,11 @@ fun SetsScreen(
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp, end = 16.dp,
+                top = contentPadding.calculateTopPadding() + 16.dp,
+                bottom = contentPadding.calculateBottomPadding() + 96.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(p.sets, key = { it.id }) { s ->
@@ -65,6 +71,7 @@ fun SetsScreen(
             icon = { Icon(Icons.Rounded.Add, null) },
             text = { Text(stringResource(R.string.new_set)) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+                .padding(bottom = contentPadding.calculateBottomPadding())
         )
     }
     when (val d = dialog) {
@@ -75,31 +82,27 @@ fun SetsScreen(
         is SetDialog.Rename -> NameDialog(R.string.rename, d.set.name, R.string.save, { dialog = null }) {
             onRename(d.set.id, it); dialog = null
         }
-        is SetDialog.Delete -> AlertDialog(
-            onDismissRequest = { dialog = null },
-            title = { Text(stringResource(R.string.delete_set_title)) },
-            text = { Text(stringResource(R.string.delete_set_text)) },
-            confirmButton = { TextButton({ onDelete(d.set.id); dialog = null }) { Text(stringResource(R.string.delete)) } },
-            dismissButton = { TextButton({ dialog = null }) { Text(stringResource(R.string.cancel)) } }
-        )
+        is SetDialog.Delete -> ExpressiveDialog(
+            title = stringResource(R.string.delete_set_title),
+            onDismiss = { dialog = null },
+            confirmText = stringResource(R.string.delete),
+            onConfirm = { onDelete(d.set.id); dialog = null }
+        ) { Text(stringResource(R.string.delete_set_text), style = MaterialTheme.typography.bodyMedium) }
     }
 }
 
 @Composable
 private fun NameDialog(title: Int, initial: String, confirm: Int, onDismiss: () -> Unit, onOk: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(title)) },
-        text = {
-            OutlinedTextField(
-                text, { if (it.length <= 24) text = it }, singleLine = true,
-                label = { Text(stringResource(R.string.set_name)) }
-            )
-        },
-        confirmButton = { TextButton({ onOk(text) }, enabled = text.isNotBlank()) { Text(stringResource(confirm)) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
+    ExpressiveDialog(
+        title = stringResource(title), onDismiss = onDismiss,
+        confirmText = stringResource(confirm), onConfirm = { onOk(text) }, confirmEnabled = text.isNotBlank()
+    ) {
+        OutlinedTextField(
+            value = text, onValueChange = { if (it.length <= 24) text = it }, singleLine = true,
+            modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.set_name)) }
+        )
+    }
 }
 
 @Composable
@@ -108,15 +111,11 @@ private fun SetCard(
     onClick: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit
 ) {
     val ctx = LocalContext.current
-    val light by produceState<ImageBitmap?>(null, version, set.id) {
-        value = withContext(Dispatchers.IO) { loadPreview(WallpaperApplier.file(ctx, set.id, false), 240) }
-    }
-    val dark by produceState<ImageBitmap?>(null, version, set.id) {
-        value = withContext(Dispatchers.IO) { loadPreview(WallpaperApplier.file(ctx, set.id, true), 240) }
-    }
+    val light = rememberPreview(WallpaperApplier.file(ctx, set.id, false), version, 240)
+    val dark = rememberPreview(WallpaperApplier.file(ctx, set.id, true), version, 240)
     val container by animateColorAsState(
         if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-        tween(300), label = "set"
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(), label = "set"
     )
     var menu by remember { mutableStateOf(false) }
     Card(
@@ -129,7 +128,10 @@ private fun SetCard(
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { MiniThumb(light); MiniThumb(dark) }
             Column(Modifier.weight(1f)) {
-                Text(set.label(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    set.label(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
                 val (text, color) = when {
                     active -> R.string.set_in_use to MaterialTheme.colorScheme.primary
                     light == null || dark == null -> R.string.set_incomplete to MaterialTheme.colorScheme.error
@@ -138,7 +140,9 @@ private fun SetCard(
                 Text(stringResource(text), style = MaterialTheme.typography.labelMedium, color = color)
             }
             Box {
-                IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_options)) }
+                WithTooltip(stringResource(R.string.more_options)) {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_options)) }
+                }
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.rename)) },

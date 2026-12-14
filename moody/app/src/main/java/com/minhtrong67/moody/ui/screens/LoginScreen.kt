@@ -137,7 +137,7 @@ fun LoginScreen(vm: MainViewModel) {
                     ) {
                         Text(stringResource(R.string.login_welcome), style = MaterialTheme.typography.titleLarge)
                         Spacer(Modifier.height(4.dp))
-                        Text(stringResource(R.string.login_subShort), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1)
+                        Text(stringResource(R.string.login_subShort), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 2)
                         Spacer(Modifier.height(18.dp))
 
                         if (vm.firebaseReady) {

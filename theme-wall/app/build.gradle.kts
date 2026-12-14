@@ -3,12 +3,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Single source of truth for the version. versionCode = MAJOR*10000 + MINOR*100 + PATCH.
-val appVersion = "1.5.0"
+// Single source of truth. versionCode = MAJOR*10000 + MINOR*100 + PATCH (1.6.0 -> 10600).
+val appVersion = "1.6.0"
 val versionParts = appVersion.split(".").map { it.toInt() }
 
-// APK file name: <AppName>-v<semver>-<buildType>.apk  ->  ThemeWall-v1.5.0-release.apk
-base { archivesName.set("ThemeWall-v$appVersion") }
+base { archivesName.set("ThemeWall") }
 
 android {
     namespace = "com.gnort67.wallpaperswitcher"
@@ -33,6 +32,17 @@ android {
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
 }
 
+// Deliverable named after the app: build/outputs/apk/<buildType>/ThemeWall.apk
+afterEvaluate {
+    listOf("Debug", "Release").forEach { variant ->
+        tasks.findByName("assemble$variant")?.doLast {
+            val dir = layout.buildDirectory.dir("outputs/apk/${variant.lowercase()}").get().asFile
+            dir.listFiles { f -> f.extension == "apk" && f.name != "ThemeWall.apk" }
+                ?.firstOrNull()?.copyTo(File(dir, "ThemeWall.apk"), overwrite = true)
+        }
+    }
+}
+
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
@@ -43,4 +53,7 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
+    // Backdrop blur for the frosted-glass bars (isolated in Glass.kt)
+    implementation("dev.chrisbanes.haze:haze:2.0.0")
+    implementation("dev.chrisbanes.haze:haze-blur:2.0.0")
 }

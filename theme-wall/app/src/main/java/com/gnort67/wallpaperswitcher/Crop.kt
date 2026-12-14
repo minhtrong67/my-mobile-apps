@@ -118,7 +118,9 @@ fun CropScreen(job: CropJob, onFinish: (Boolean) -> Unit, onCancel: () -> Unit) 
             TopAppBar(
                 title = { Text(stringResource(R.string.crop_title)) },
                 navigationIcon = {
-                    IconButton(onCancel) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
+                    WithTooltip(stringResource(R.string.close)) {
+                        IconButton(onClick = onCancel) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
+                    }
                 },
                 actions = {
                     Button(
