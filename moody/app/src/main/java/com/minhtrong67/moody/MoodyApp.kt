@@ -46,7 +46,7 @@ class MoodyApp : Application() {
         // Keep the alarms in sync with the settings (BootReceiver restores them after reboot / update).
         appScope.launch {
             container.settingsStore.settings
-                .map { listOf(it.dailyEnabled, it.dailyTime, it.weeklyEnabled, it.monthlyEnabled) }
+                .map { listOf(it.dailyEnabled, it.dailyTime, it.weeklyEnabled, it.weeklyDay, it.weeklyTime, it.monthlyEnabled, it.monthlyDay, it.monthlyTime) }
                 .distinctUntilChanged()
                 .collect { ReminderScheduler.reschedule(applicationContext, container.settingsStore) }
         }

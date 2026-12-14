@@ -1,5 +1,14 @@
 package com.expenser.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.expenser.app.ui.theme.GlassWindowEffect
+
+import com.expenser.app.ui.theme.LocalBarInsets
+
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -21,6 +30,8 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.expenser.app.reminder.ReminderScheduler
+import com.expenser.app.ui.theme.AppFonts
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,11 +56,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
+/** Material colour palette (default M3 blue first). 20 swatches = 5 columns x 4 rows, so every row is full. */
 private val ACCENTS = listOf(
     "" to "#0061A4", "#F44336" to "#F44336", "#E91E63" to "#E91E63", "#9C27B0" to "#9C27B0", "#673AB7" to "#673AB7",
     "#3F51B5" to "#3F51B5", "#2196F3" to "#2196F3", "#03A9F4" to "#03A9F4", "#00BCD4" to "#00BCD4", "#009688" to "#009688",
-    "#8BC34A" to "#8BC34A", "#CDDC39" to "#CDDC39", "#FFEB3B" to "#FFEB3B", "#FFC107" to "#FFC107", "#FF9800" to "#FF9800",
-    "#FF5722" to "#FF5722", "#795548" to "#795548", "#607D8B" to "#607D8B",
+    "#4CAF50" to "#4CAF50", "#8BC34A" to "#8BC34A", "#CDDC39" to "#CDDC39", "#FFEB3B" to "#FFEB3B", "#FFC107" to "#FFC107",
+    "#FF9800" to "#FF9800", "#FF5722" to "#FF5722", "#795548" to "#795548", "#9E9E9E" to "#9E9E9E", "#607D8B" to "#607D8B",
 )
 
 @Composable
@@ -109,7 +121,7 @@ fun SettingsScreen(vm: MainViewModel) {
     val scope = rememberCoroutineScope()
     var confirmReset by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
-    var showTime by remember { mutableStateOf(false) }
+    var showTime by remember { mutableIntStateOf(0) } // 0 = closed, 1 = daily, 2 = weekly report, 3 = monthly report
 
     // "system" = no per-app language set, so the app follows the phone's language.
     val currentLang = AppCompatDelegate.getApplicationLocales().toLanguageTags().takeIf { it.isNotBlank() }?.substringBefore('-')?.let { if (it == "en") "en" else "vi" } ?: "system"
@@ -167,7 +179,7 @@ fun SettingsScreen(vm: MainViewModel) {
 
     val scrollState = rememberScrollState()
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(top = LocalBarInsets.current.top, bottom = LocalBarInsets.current.bottom).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // ---- account ----
         SettingCard(stringResource(R.string.settings_account), Icons.Rounded.Person) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -180,7 +192,7 @@ fun SettingsScreen(vm: MainViewModel) {
                     Text(user?.name?.ifBlank { null } ?: stringResource(R.string.settings_no_name), style = MaterialTheme.typography.titleMedium, maxLines = 1)
                     Text(user?.email.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
-                IconButton(onClick = { confirmSignOut = true }) { Icon(Icons.AutoMirrored.Rounded.Logout, stringResource(R.string.common_logout), tint = MaterialTheme.colorScheme.error) }
+                AppTooltip(stringResource(R.string.common_logout)) { IconButton(onClick = { confirmSignOut = true }) { Icon(Icons.AutoMirrored.Rounded.Logout, stringResource(R.string.common_logout), tint = MaterialTheme.colorScheme.error) } }
             }
         }
 
@@ -195,28 +207,40 @@ fun SettingsScreen(vm: MainViewModel) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 SwitchRow(stringResource(R.string.settings_dynamic), stringResource(R.string.settings_dynamic_hint), settings.dynamicColor) { vm.setDynamicColor(it) }
             }
-            if (!settings.dynamicColor) {
+            AnimatedVisibility(!settings.dynamicColor) {
+              Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Label(stringResource(R.string.settings_color))
-                // 6 columns x 3 rows = 18 swatches, so every row is completely filled.
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ACCENTS.chunked(6).forEach { row ->
+                    ACCENTS.chunked(5).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             row.forEach { (value, swatch) ->
                                 val on = settings.accent.equals(value, ignoreCase = true)
                                 Box(
                                     Modifier.weight(1f).aspectRatio(1f).clip(CircleShape).background(Color(android.graphics.Color.parseColor(swatch)))
+                                        .semantics { contentDescription = swatch; selected = on }
                                         .then(if (on) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
                                         .clickable { vm.setAccent(value) },
                                     contentAlignment = Alignment.Center,
                                 ) { if (on) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
                             }
-                            repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
+                            repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
+              }
             }
             Label(stringResource(R.string.settings_font_size))
             PillSegmented(listOf(Seg("sm", stringResource(R.string.settings_font_sm)), Seg("md", stringResource(R.string.settings_font_md)), Seg("lg", stringResource(R.string.settings_font_lg))), settings.fontSize, { vm.setFontSize(it) })
+            Label(stringResource(R.string.settings_font))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FONTS.forEach { (key, name) ->
+                    FilterChip(
+                        selected = settings.font == key, onClick = { vm.setFont(key) },
+                        label = { Text(name, fontFamily = AppFonts.of(key), maxLines = 1) },
+                    )
+                }
+            }
+            SwitchRow(stringResource(R.string.settings_glass), stringResource(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) R.string.settings_glass_hint else R.string.settings_glass_hint_old), settings.glass) { vm.setGlass(it) }
         }
 
         // ---- notifications ----
@@ -227,7 +251,7 @@ fun SettingsScreen(vm: MainViewModel) {
             }
             if (settings.reminderEnabled) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = { showTime = true }, Modifier.weight(1f).height(48.dp)) { Icon(Icons.Rounded.Schedule, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(settings.reminderTime, maxLines = 1) }
+                    OutlinedButton(onClick = { showTime = 1 }, Modifier.weight(1f).height(48.dp)) { Icon(Icons.Rounded.Schedule, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(settings.reminderTime, maxLines = 1) }
                     FilledTonalButton(onClick = { vm.sendTestReminder() }, Modifier.weight(1f).height(48.dp)) { Icon(Icons.Rounded.NotificationsActive, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.reminder_test), maxLines = 1) }
                 }
             }
@@ -236,10 +260,12 @@ fun SettingsScreen(vm: MainViewModel) {
                 if (on) withNotifications { vm.setReports(true, settings.reportMonthly); vm.toast(R.string.report_on) }
                 else { vm.setReports(false, settings.reportMonthly); vm.toast(R.string.report_off) }
             }
+            if (settings.reportWeekly) TimeButton(settings.reportWeeklyTime) { showTime = 2 }
             SwitchRow(stringResource(R.string.report_monthly), stringResource(R.string.report_monthly_hint), settings.reportMonthly) { on ->
                 if (on) withNotifications { vm.setReports(settings.reportWeekly, true); vm.toast(R.string.report_on) }
                 else { vm.setReports(settings.reportWeekly, false); vm.toast(R.string.report_off) }
             }
+            if (settings.reportMonthly) TimeButton(settings.reportMonthlyTime) { showTime = 3 }
         }
 
         // ---- data: one card for everything ----
@@ -255,7 +281,14 @@ fun SettingsScreen(vm: MainViewModel) {
 
         // ---- about ----
         SettingCard(stringResource(R.string.settings_about), Icons.Rounded.Info) {
-            Text(stringResource(R.string.settings_about_desc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.Image(painterResource(R.drawable.ic_logo), null, Modifier.size(64.dp))
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.settings_about_desc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 InfoRow(stringResource(R.string.settings_version), BuildConfig.VERSION_NAME)
                 InfoRow(stringResource(R.string.settings_author), "minhtrong67")
@@ -272,19 +305,35 @@ fun SettingsScreen(vm: MainViewModel) {
     ScrollToTop(scrollState, aboveFab = false)
     }
 
-    if (confirmSignOut) ConfirmDialog(stringResource(R.string.settings_logout_confirm), stringResource(R.string.common_logout), onConfirm = { vm.signOut(context) }, onDismiss = { confirmSignOut = false })
-    if (confirmReset) ConfirmDialog(stringResource(R.string.settings_reset_confirm), stringResource(R.string.settings_reset_btn), onConfirm = { vm.resetAppearance() }, onDismiss = { confirmReset = false })
-    if (showTime) {
-        val (h, m) = settings.reminderTime.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 6) to (it.getOrNull(1)?.toIntOrNull() ?: 0) }
+    if (confirmSignOut) ConfirmDialog(stringResource(R.string.settings_logout_confirm), stringResource(R.string.common_logout), onConfirm = { vm.signOut(context) }, onDismiss = { confirmSignOut = false }, icon = Icons.AutoMirrored.Rounded.Logout)
+    if (confirmReset) ConfirmDialog(stringResource(R.string.settings_reset_confirm), stringResource(R.string.settings_reset_btn), onConfirm = { vm.resetAppearance() }, onDismiss = { confirmReset = false }, icon = Icons.Rounded.RestartAlt, destructive = false)
+    if (showTime != 0) {
+        val current = when (showTime) { 2 -> settings.reportWeeklyTime; 3 -> settings.reportMonthlyTime; else -> settings.reminderTime }
+        val (h, m) = current.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 6) to (it.getOrNull(1)?.toIntOrNull() ?: 0) }
         val state = rememberTimePickerState(h, m, is24Hour = true)
         AlertDialog(
-            onDismissRequest = { showTime = false },
+            onDismissRequest = { showTime = 0 },
             confirmButton = { TextButton(onClick = {
                 val t = "%02d:%02d".format(state.hour, state.minute)
-                vm.setReminder(true, t); vm.toast(R.string.reminder_time_saved, t); showTime = false
+                when (showTime) {
+                    2 -> vm.setReportTime(ReminderScheduler.WEEKLY, t)
+                    3 -> vm.setReportTime(ReminderScheduler.MONTHLY, t)
+                    else -> vm.setReminder(true, t)
+                }
+                vm.toast(R.string.reminder_time_saved, t); showTime = 0
             }) { Text(stringResource(R.string.common_ok)) } },
-            dismissButton = { TextButton(onClick = { showTime = false }) { Text(stringResource(R.string.common_cancel)) } },
-            text = { TimePicker(state) },
+            dismissButton = { TextButton(onClick = { showTime = 0 }) { Text(stringResource(R.string.common_cancel)) } },
+            text = { GlassWindowEffect(); TimePicker(state) },
         )
     }
 }
+
+/** Outlined button showing a chosen time ("HH:mm"); opens the time picker. */
+@Composable
+private fun TimeButton(time: String, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, Modifier.fillMaxWidth().height(48.dp)) {
+        Icon(Icons.Rounded.Schedule, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(time, maxLines = 1)
+    }
+}
+
+private val FONTS = listOf("robotoflex" to "Roboto Flex", "roboto" to "Roboto", "inter" to "Inter", "googlesansflex" to "Google Sans Flex")

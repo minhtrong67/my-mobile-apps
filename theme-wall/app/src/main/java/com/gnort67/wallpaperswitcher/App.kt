@@ -117,7 +117,7 @@ fun AppRoot(p: Prefs) {
         R.string.top_subtitle, p.activeSet.label(),
         stringResource(if (isDark) R.string.mode_dark else R.string.mode_light)
     )
-    val barAlpha = if (glass) 0.72f else 1f
+    val barAlpha = if (glass) 0.78f else 1f
     val topColor = MaterialTheme.colorScheme.surface.copy(alpha = barAlpha)
     val navColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = barAlpha)
     val tabs = listOf(

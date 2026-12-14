@@ -35,7 +35,7 @@ internal fun Modifier.glassSource(state: HazeState, enabled: Boolean): Modifier 
 @Composable
 internal fun Modifier.glassBar(state: HazeState, enabled: Boolean): Modifier {
     if (!enabled) return this
-    val style = remember { HazeBlurStyle { blurRadius(24.dp) } }
+    val style = remember { HazeBlurStyle { blurRadius(28.dp) } }
     return hazeBlur(input = HazeInput.Sources(state), style = style)
 }
 

@@ -2,6 +2,8 @@
 
 package com.minhtrong67.moody.ui.screens
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,7 +68,7 @@ import com.minhtrong67.moody.util.relativeDateLabel
 import com.minhtrong67.moody.util.today
 import java.time.LocalTime
 import java.util.Locale
-
+import androidx.compose.foundation.layout.fillMaxSize
 @Composable
 fun TodayScreen(
     entries: List<Entry>?,
@@ -85,8 +87,12 @@ fun TodayScreen(
     val cs = MaterialTheme.colorScheme
 
     val ins = LocalContentInsets.current
+    val scroll = rememberScrollState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val showTop by remember { androidx.compose.runtime.derivedStateOf { scroll.value > 500 } }
+    Box(modifier.fillMaxSize()) {
     Column(
-        modifier.verticalScroll(rememberScrollState())
+        Modifier.fillMaxSize().verticalScroll(scroll)
             .padding(top = ins.calculateTopPadding(), bottom = ins.calculateBottomPadding())
             .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
     ) {
@@ -231,6 +237,12 @@ fun TodayScreen(
             }
         }
         Spacer(Modifier.height(96.dp)) // room for the FAB
+    }
+    // above the "new check-in" button (56 dp + 16 dp margin) so the two never overlap
+    com.minhtrong67.moody.ui.components.ScrollToTopButton(
+        showTop, { scope.launch { scroll.animateScrollTo(0) } },
+        Modifier.align(Alignment.BottomEnd).padding(bottom = ins.calculateBottomPadding() + 72.dp).padding(16.dp),
+    )
     }
 }
 

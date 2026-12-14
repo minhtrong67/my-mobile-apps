@@ -1,5 +1,7 @@
 package com.expenser.app.ui.screens
 
+import com.expenser.app.ui.theme.withBars
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -78,7 +80,7 @@ fun DashboardScreen(vm: MainViewModel, onAdd: () -> Unit, onEdit: (com.expenser.
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
 
     Box(Modifier.fillMaxSize()) {
-    LazyColumn(state = listState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 104.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(state = listState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 104.dp).withBars(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -102,7 +104,7 @@ fun DashboardScreen(vm: MainViewModel, onAdd: () -> Unit, onEdit: (com.expenser.
                 } else {
                     DonutWithLegend(
                         listOf(Slice(stringResource(R.string.tx_income), monthIncome, inc.income), Slice(stringResource(R.string.tx_expense), monthExpense, errorColor)),
-                        centerTitle = stringResource(R.string.dashboard_remaining), centerValue = Format.compactMoney(remaining),
+                        centerTitle = stringResource(R.string.dashboard_remaining), centerValue = Format.money(remaining),
                     )
                 }
             }
@@ -116,7 +118,7 @@ fun DashboardScreen(vm: MainViewModel, onAdd: () -> Unit, onEdit: (com.expenser.
                     val other = stringResource(R.string.common_other)
                     DonutWithLegend(
                         rows.mapIndexed { i, (id, v) -> Slice(catById[id]?.let { "${it.emoji} ${it.name}" } ?: other, v, chartColor(i, catById[id] != null)) },
-                        centerTitle = stringResource(R.string.tx_expense), centerValue = Format.compactMoney(monthExpense),
+                        centerTitle = stringResource(R.string.tx_expense), centerValue = Format.money(monthExpense),
                     )
                 }
             }

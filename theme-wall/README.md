@@ -30,8 +30,8 @@ A lightweight, native Android app that swaps your home and lock screen wallpaper
 | 🌅 | **Time of day** | Optional Morning / Afternoon / Evening / Night images for each mode. |
 | ✂️ | **Built-in cropper** | Pan and zoom (pinch or double-tap) in a frame that matches your screen. EXIF rotation is respected. |
 | 🪟 | **Frosted glass** | Translucent, blurred bars and dialogs in the Android 17 style (Android 12+, can be turned off). |
-| 🎨 | **Material You and palettes** | Dynamic color, or ten Material 3 Expressive color palettes, in light or dark. |
-| 🔤 | **Text options** | Small / Medium / Large text, Google Sans Flex or the system font. |
+| 🎨 | **Material You and palettes** | Dynamic color, or ten Material 3 Expressive palettes (Expressive variant, 2025 color spec), in light or dark. |
+| 🔤 | **Text options** | Small / Medium / Large text and five fonts: Roboto Flex (default), Google Sans Flex, Inter, Roboto, or the system font. |
 | 🌍 | **Languages** | English, Tiếng Việt, or follow the system. |
 
 ## 🧭 App tour
@@ -41,7 +41,7 @@ A lightweight, native Android app that swaps your home and lock screen wallpaper
 | **Home** | Auto-switch toggle, service status, light/dark previews, apply target (home, lock, both). |
 | **Sets** | All wallpaper sets. Tap to use, long menu to rename or delete, button to add. |
 | **Schedule** | Custom light/dark times and time-of-day images for the active set. |
-| **Settings** | Theme, color, frosted glass, text, language, dimming, background behavior, About. |
+| **Settings** | Theme, color, frosted glass, text size and font, language, dimming, background behavior, About. |
 
 Swipe left and right to move between tabs.
 
@@ -52,7 +52,7 @@ Swipe left and right to move between tabs.
 | Language | ![Kotlin](https://img.shields.io/badge/-Kotlin-7F52FF?logo=kotlin&logoColor=white) |
 | UI | ![Jetpack Compose](https://img.shields.io/badge/-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white) ![Material 3](https://img.shields.io/badge/-Material%203%20Expressive-6750A4?logo=materialdesign&logoColor=white) |
 | Blur | [Haze](https://github.com/chrisbanes/haze) 2.0 (backdrop blur), platform window blur for dialogs |
-| Typography | Google Sans Flex (OFL, bundled subset) |
+| Typography | Roboto Flex (default), Google Sans Flex, Inter, Roboto: bundled OFL subsets with Vietnamese |
 | Build | ![Gradle](https://img.shields.io/badge/-Gradle%209.6-02303A?logo=gradle&logoColor=white) ![AGP](https://img.shields.io/badge/-AGP%209.5-3DDC84?logo=android&logoColor=white) ![Android Studio](https://img.shields.io/badge/-Android%20Studio-3DDC84?logo=androidstudio&logoColor=white) |
 | Platform | ![Android](https://img.shields.io/badge/-Android%208.0%2B-3DDC84?logo=android&logoColor=white) targeting API 35, compiled against 37.1 |
 
@@ -98,7 +98,7 @@ gradle wrapper --gradle-version 9.6.0     # only if gradlew is missing
 ./gradlew assembleRelease                 # Windows: .\gradlew.bat assembleRelease
 ```
 
-Output: `app/build/outputs/apk/release/ThemeWall.apk` (a copy of the AGP artifact, named after the app).
+Output: `app/build/outputs/apk/release/theme-wall.apk` (kebab-case, named after the app).
 The release build is signed with the debug keystore so it installs without setup. Use your own `signingConfig` for wider distribution.
 Always judge performance on the **release** build; debug builds of Compose apps are noticeably slower.
 
@@ -141,7 +141,7 @@ theme-wall/
 │   ├── Prefs.kt                 Settings and wallpaper sets
 │   ├── WallpaperApplier.kt      File layout, slots, custom times, applying
 │   └── ThemeWatcherService.kt   Foreground service, alarms, boot receiver
-├── app/src/main/res/font/       Google Sans Flex subset
+├── app/src/main/res/font/       Bundled font subsets (4 families)
 ├── docs/                        Logo and third-party licenses
 └── LICENSE
 ```
@@ -165,13 +165,13 @@ ThemeWall is fully open source. Issues and pull requests are welcome:
 
 ## 📄 License
 
-Released under the [MIT License](LICENSE). The bundled font, Google Sans Flex, is licensed under the SIL Open Font License 1.1 ([docs/licenses](docs/licenses/GoogleSansFlex-OFL.txt)).
+Released under the [MIT License](LICENSE). The bundled fonts (Roboto Flex, Google Sans Flex, Inter, Roboto) are licensed under the SIL Open Font License 1.1; see [docs/licenses](docs/licenses).
 
 ## 💙 Credits
 
 - **Author:** [minhtrong67](https://github.com/minhtrong67)
 - **AI support:** Claude Sonnet 5.5 (Anthropic)
-- Built on Jetpack Compose, Material 3 Expressive, [Haze](https://github.com/chrisbanes/haze) and Google Sans Flex.
+- Built on Jetpack Compose, Material 3 Expressive, [Haze](https://github.com/chrisbanes/haze) and the Roboto Flex, Google Sans Flex, Inter and Roboto fonts.
 
 <div align="center">
 

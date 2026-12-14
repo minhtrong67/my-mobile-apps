@@ -109,6 +109,8 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.launch
 import com.expenser.app.R
+import com.expenser.app.ui.theme.GlassWindowEffect
+import com.expenser.app.ui.theme.LocalBarInsets
 import com.expenser.app.ui.theme.LocalIncomeColors
 import com.expenser.app.util.EMOJI_GROUPS
 import com.expenser.app.util.Format
@@ -134,6 +136,25 @@ fun walletIcon(key: String): ImageVector = when (key) {
     "card_giftcard" -> Icons.Rounded.CardGiftcard
     "business_center" -> Icons.Rounded.BusinessCenter
     else -> Icons.Rounded.AccountBalanceWallet
+}
+
+// ---------------------------------------------------------------- tooltip
+
+/**
+ * Long-press (or hover / keyboard focus) label for an icon button. The Material tooltip positions itself inside the window:
+ * above the anchor, below it near the top edge, and shifted sideways so it is never cut off in a corner.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppTooltip(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    @Suppress("DEPRECATION")
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = { PlainTooltip { Text(text, maxLines = 2, style = MaterialTheme.typography.labelMedium) } },
+        state = rememberTooltipState(),
+        modifier = modifier,
+        content = content,
+    )
 }
 
 // ---------------------------------------------------------------- motion helpers
@@ -203,7 +224,7 @@ fun ListSkeleton(modifier: Modifier = Modifier, rows: Int = 6) {
 
 @Composable
 fun DashboardSkeleton(modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().padding(16.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxSize().padding(top = LocalBarInsets.current.top).padding(16.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         repeat(2) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 SkeletonBox(Modifier.weight(1f).height(112.dp), RoundedCornerShape(22.dp))
@@ -217,7 +238,7 @@ fun DashboardSkeleton(modifier: Modifier = Modifier) {
 
 @Composable
 fun StatsSkeleton(modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().padding(16.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxSize().padding(top = LocalBarInsets.current.top).padding(16.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SkeletonBox(Modifier.fillMaxWidth().height(96.dp), RoundedCornerShape(24.dp))
         repeat(2) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -260,13 +281,16 @@ fun IconAvatar(icon: ImageVector, color: Color, size: Dp = 44.dp) {
 }
 
 @Composable
-fun ConfirmDialog(text: String, confirmLabel: String = stringResource(R.string.common_delete), onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun ConfirmDialog(
+    text: String, confirmLabel: String = stringResource(R.string.common_delete), onConfirm: () -> Unit, onDismiss: () -> Unit,
+    icon: ImageVector = Icons.Rounded.DeleteOutline, destructive: Boolean = true,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.fillMaxWidth(0.92f),
         properties = DialogProperties(usePlatformDefaultWidth = false),
         shape = RoundedCornerShape(28.dp),
-        icon = { Icon(Icons.Rounded.DeleteOutline, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.error) },
+        icon = { GlassWindowEffect(); Icon(icon, null, Modifier.size(36.dp), tint = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) },
         title = { Text(stringResource(R.string.common_confirm), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
         text = { Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
         // Both actions share one row and one width/height.
@@ -275,7 +299,7 @@ fun ConfirmDialog(text: String, confirmLabel: String = stringResource(R.string.c
                 OutlinedButton(onClick = onDismiss, Modifier.weight(1f).height(52.dp)) { Text(stringResource(R.string.common_cancel), style = MaterialTheme.typography.labelLarge) }
                 Button(
                     onClick = { onConfirm(); onDismiss() }, Modifier.weight(1f).height(52.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+                    colors = if (destructive) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError) else ButtonDefaults.buttonColors(),
                 ) { Text(confirmLabel, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
             }
         },
@@ -284,16 +308,18 @@ fun ConfirmDialog(text: String, confirmLabel: String = stringResource(R.string.c
 
 /** Web-style floating action button: a rounded-square primary container with a plus. */
 @Composable
-fun ScreenFab(onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector = Icons.Rounded.Add) {
+fun ScreenFab(onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector = Icons.Rounded.Add, label: String = stringResource(R.string.tx_add_title)) {
     // M3 Expressive: a larger rounded-square FAB that springs smaller while pressed.
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.9f else 1f, com.expenser.app.ui.theme.Motion.spatialFast(), label = "fabPress")
-    FloatingActionButton(
-        onClick = onClick, interactionSource = source,
-        modifier = modifier.padding(16.dp).size(64.dp).graphicsLayer { scaleX = scale; scaleY = scale },
-        containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer, shape = RoundedCornerShape(22.dp),
-    ) { Icon(icon, null, Modifier.size(28.dp)) }
+    AppTooltip(label, modifier.padding(16.dp)) {
+        FloatingActionButton(
+            onClick = onClick, interactionSource = source,
+            modifier = Modifier.size(64.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+            containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer, shape = RoundedCornerShape(22.dp),
+        ) { Icon(icon, label, Modifier.size(28.dp)) }
+    }
 }
 
 data class Seg(val id: String, val label: String, val icon: ImageVector? = null, val container: Color? = null, val content: Color? = null)
@@ -333,7 +359,7 @@ fun SearchField(value: String, onChange: (String) -> Unit, hint: String, modifie
         value = value, onValueChange = onChange, modifier = modifier.fillMaxWidth(), singleLine = true,
         placeholder = { Text(hint) },
         leadingIcon = { Icon(Icons.Rounded.Search, null) },
-        trailingIcon = { if (value.isNotEmpty()) IconButton(onClick = { onChange("") }) { Icon(Icons.Rounded.Close, stringResource(R.string.common_clear)) } },
+        trailingIcon = { if (value.isNotEmpty()) AppTooltip(stringResource(R.string.common_clear)) { IconButton(onClick = { onChange("") }) { Icon(Icons.Rounded.Close, stringResource(R.string.common_clear)) } } },
         shape = RoundedCornerShape(28.dp),
     )
 }
@@ -489,7 +515,7 @@ fun FormScreen(title: String, confirmLabel: String, onClose: () -> Unit, onConfi
 private class ThousandsTransformation : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val digits = text.text
-        val sep = if (Format.lang == "en") ',' else '.'
+        val sep = '.'
         val sb = StringBuilder()
         digits.forEachIndexed { i, ch ->
             if (i > 0 && (digits.length - i) % 3 == 0) sb.append(sep)
@@ -518,7 +544,7 @@ fun MoneyField(digits: String, onChange: (String) -> Unit, label: String, modifi
             value = digits,
             onValueChange = { v -> onChange(v.filter { it.isDigit() }.take(12).trimStart('0')) },
             label = { Text("$label *") },
-            suffix = { Text("₫", style = MaterialTheme.typography.titleLarge) },
+            suffix = { Text("đ", style = MaterialTheme.typography.titleLarge) },
             textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             singleLine = true, isError = error != null,
             supportingText = error?.let { { Text(it) } },
@@ -532,7 +558,7 @@ fun MoneyField(digits: String, onChange: (String) -> Unit, label: String, modifi
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 list.forEach { amount ->
                     Surface(onClick = { onChange(amount.toString()) }, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                        Text(Format.number(amount), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                        Text(Format.quick(amount), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                     }
                 }
             }
@@ -567,6 +593,7 @@ fun OptionSelect(label: String, options: List<Pair<String, String>>, selected: S
 @Composable
 fun <T> ChoiceSheet(title: String, items: List<T>, selectedId: String?, id: (T) -> String, onSelect: (T) -> Unit, onDismiss: () -> Unit, row: @Composable (T) -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
+        GlassWindowEffect()
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         LazyColumn(Modifier.heightIn(max = 460.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             items(items, key = { id(it) }) { item ->
@@ -632,7 +659,7 @@ fun SimpleDatePicker(millis: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit
             }) { Text(stringResource(R.string.common_ok)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
-    ) { DatePicker(state) }
+    ) { GlassWindowEffect(); DatePicker(state) }
 }
 
 /** Colour swatches in an evenly spaced grid (7 per row, every cell the same size). */
@@ -842,12 +869,12 @@ fun TrendBars(buckets: List<Bucket>, modifier: Modifier = Modifier, barAreaHeigh
 fun PeriodNavigator(label: String, isCurrent: Boolean, onPrev: () -> Unit, onNext: () -> Unit, onToday: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalIconButton(onClick = onPrev, enabled = enabled) { Icon(Icons.Rounded.ChevronLeft, stringResource(R.string.stats_prev)) }
+            AppTooltip(stringResource(R.string.stats_prev)) { FilledTonalIconButton(onClick = onPrev, enabled = enabled) { Icon(Icons.Rounded.ChevronLeft, stringResource(R.string.stats_prev)) } }
             Column(Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable(enabled = enabled && !isCurrent, onClick = onToday).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 if (!isCurrent && enabled) Text(stringResource(R.string.stats_back_to_current), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             }
-            FilledTonalIconButton(onClick = onNext, enabled = enabled && !isCurrent) { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.stats_next)) }
+            AppTooltip(stringResource(R.string.stats_next)) { FilledTonalIconButton(onClick = onNext, enabled = enabled && !isCurrent) { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.stats_next)) } }
         }
     }
 }
@@ -1063,8 +1090,10 @@ fun CopyButton(text: String, modifier: Modifier = Modifier, onCopied: () -> Unit
     val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) { if (copied) { kotlinx.coroutines.delay(2000); copied = false } }
-    FilledTonalIconButton(onClick = { clipboard.setText(AnnotatedString(text)); copied = true; onCopied() }, modifier = modifier) {
-        Icon(if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy, stringResource(R.string.cafe_copy_map))
+    AppTooltip(stringResource(R.string.cafe_copy_map), modifier) {
+        FilledTonalIconButton(onClick = { clipboard.setText(AnnotatedString(text)); copied = true; onCopied() }) {
+            Icon(if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy, stringResource(R.string.cafe_copy_map))
+        }
     }
 }
 
@@ -1124,10 +1153,12 @@ fun BoxScope.ScrollToTopButton(visible: Boolean, aboveFab: Boolean = true, onCli
         visible, modifier = Modifier.align(Alignment.BottomEnd),
         enter = scaleIn(tween(180), initialScale = 0.6f) + fadeIn(tween(160)), exit = scaleOut(tween(120), targetScale = 0.6f) + fadeOut(tween(100)),
     ) {
-        SmallFloatingActionButton(
-            onClick = onClick, modifier = Modifier.padding(start = 16.dp, end = 20.dp, top = 16.dp, bottom = if (aboveFab) 100.dp else 20.dp).size(48.dp),
-            containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        ) { Icon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.scroll_top), Modifier.size(28.dp)) }
+        AppTooltip(stringResource(R.string.scroll_top), Modifier.padding(start = 16.dp, end = 20.dp, top = 16.dp, bottom = (if (aboveFab) 100.dp else 20.dp) + LocalBarInsets.current.bottom)) {
+            SmallFloatingActionButton(
+                onClick = onClick, modifier = Modifier.size(48.dp),
+                containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ) { Icon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.scroll_top), Modifier.size(28.dp)) }
+        }
     }
 }
 
@@ -1179,5 +1210,5 @@ fun BoxScope.ScrollToTop(state: ScrollState, aboveFab: Boolean = true) {
 /** Square tonal icon button that sits next to a search box (same 56 dp height) to switch between layouts. */
 @Composable
 fun ViewToggleButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    FilledTonalIconButton(onClick = onClick, modifier = modifier.size(56.dp)) { Icon(icon, description) }
+    AppTooltip(description, modifier) { FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(56.dp)) { Icon(icon, description) } }
 }

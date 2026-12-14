@@ -37,7 +37,7 @@ class Prefs private constructor(ctx: Context) {
     var darkFrom by mutableIntStateOf(sp.getInt("darkFrom", 18 * 60)); private set
     var palette by mutableIntStateOf(sp.getInt("palette", 0)); private set          // index into AppPalettes
     var fontSize by mutableIntStateOf(sp.getInt("fsize", 1)); private set           // 0 small, 1 medium, 2 large
-    var fontMode by mutableIntStateOf(sp.getInt("fmode", 0)); private set           // 0 Material, 1 system
+    var font by mutableIntStateOf(sp.getInt("font", 0)); private set                // see appFontFamily()
     var glass by mutableStateOf(sp.getBoolean("glass", true)); private set
     var lastAppliedAt by mutableLongStateOf(sp.getLong("at", 0L)); private set
     var killedHint by mutableStateOf(sp.getBoolean("killed", false)); private set
@@ -73,7 +73,7 @@ class Prefs private constructor(ctx: Context) {
     fun updateDarkFrom(m: Int) { darkFrom = m; lastApplied = -1; sp.edit().putInt("darkFrom", m).apply() }
     fun updatePalette(v: Int) { palette = v; sp.edit().putInt("palette", v).apply() }
     fun updateFontSize(v: Int) { fontSize = v; sp.edit().putInt("fsize", v).apply() }
-    fun updateFontMode(v: Int) { fontMode = v; sp.edit().putInt("fmode", v).apply() }
+    fun updateFont(v: Int) { font = v; sp.edit().putInt("font", v).apply() }
     fun updateGlass(v: Boolean) { glass = v; sp.edit().putBoolean("glass", v).apply() }
     fun updateDim(v: Float) { dim = v; lastApplied = -1; sp.edit().putFloat("dim", v).apply() }
     fun updateLanguage(v: Int) {

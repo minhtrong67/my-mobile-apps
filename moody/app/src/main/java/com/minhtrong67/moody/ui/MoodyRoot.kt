@@ -101,7 +101,9 @@ import com.minhtrong67.moody.R
 import com.minhtrong67.moody.data.ActivitiesState
 import com.minhtrong67.moody.data.AppUser
 import com.minhtrong67.moody.data.local.Settings
-import com.minhtrong67.moody.ui.components.GlassAlpha
+import com.minhtrong67.moody.ui.components.frostOn
+import com.minhtrong67.moody.ui.components.frostedPanel
+import com.minhtrong67.moody.ui.components.glassAlpha
 import com.minhtrong67.moody.ui.components.LocalContentInsets
 import com.minhtrong67.moody.ui.components.LogoutDialog
 import com.minhtrong67.moody.ui.components.FrostedState
@@ -267,9 +269,9 @@ private fun MainShell(
             gesturesEnabled = drawer.isOpen,   // opened by the menu button only (edge swipes clash with the pager / swipe rows)
             drawerContent = {
                 ModalDrawerSheet(
-                    drawerContainerColor = cs.surfaceContainerLow,
+                    drawerContainerColor = cs.surfaceContainerLow.copy(alpha = if (frostOn()) 0.8f else 1f),
                     drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
-                    modifier = Modifier.fillMaxWidth(0.82f),
+                    modifier = Modifier.fillMaxWidth(0.82f).frostedPanel(frost),
                 ) {
                     DrawerBody(
                         selectedKey = manage ?: TABS[page].route, user = user,
@@ -297,7 +299,7 @@ private fun MainShell(
                 },
                 bottomBar = {
                     NavigationBar(
-                        containerColor = cs.surfaceContainer.copy(alpha = GlassAlpha), tonalElevation = 0.dp,
+                        containerColor = cs.surfaceContainer.copy(alpha = glassAlpha()), tonalElevation = 0.dp,
                         modifier = Modifier.frostedBar(frost, top = false),
                     ) {
                         TABS.forEachIndexed { i, t ->
@@ -330,7 +332,7 @@ private fun MainShell(
                 CompositionLocalProvider(LocalContentInsets provides inner) {
                 AnimatedContent(
                     targetState = manage,
-                    modifier = Modifier.fillMaxSize().nestedScroll(openDrawerOnOverscroll).frostedSource(frost),
+                    modifier = Modifier.fillMaxSize().nestedScroll(openDrawerOnOverscroll).frostedSource(frost, enabled = frostOn()),
                     transitionSpec = {
                         (fadeIn(tween(230, delayMillis = 70)) + scaleIn(tween(230, delayMillis = 70, easing = FastOutSlowInEasing), initialScale = 0.96f)) togetherWith fadeOut(tween(70))
                     },
@@ -457,7 +459,7 @@ private fun MoodyTopBar(
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = cs.surface.copy(alpha = GlassAlpha), scrolledContainerColor = cs.surfaceContainer.copy(alpha = GlassAlpha),
+            containerColor = cs.surface.copy(alpha = glassAlpha()), scrolledContainerColor = cs.surfaceContainer.copy(alpha = glassAlpha()),
         ),
         scrollBehavior = scrollBehavior,
         modifier = Modifier.frostedBar(frost, top = true),

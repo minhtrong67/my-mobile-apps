@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -122,7 +123,8 @@ fun StatsScreen(entries: List<Entry>?, modifier: Modifier = Modifier) {
     var periodKey by rememberSaveable { mutableStateOf("month") }
     var cursorText by rememberSaveable { mutableStateOf(today().toString()) }
     var exporting by remember { mutableStateOf<String?>(null) }
-    val period = Period.entries.first { it.key == periodKey }
+    val period = Period.entries.firstOrNull { it.key == periodKey && it != Period.Day } ?: Period.Month   // week · month · year only
+    var sheetFor by remember { mutableStateOf<Pair<Boolean, Slice>?>(null) }   // (isMood, tapped slice)
     val cursor = LocalDate.parse(cursorText)
 
     val label = when (period) {
@@ -157,7 +159,7 @@ fun StatsScreen(entries: List<Entry>?, modifier: Modifier = Modifier) {
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(top = ins.calculateTopPadding(), bottom = ins.calculateBottomPadding()).padding(horizontal = 20.dp)) {
         Text(stringResource(R.string.stats_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))
         SegmentedTabs(
-            options = Period.entries.map { it.key to stringResource(when (it) {
+            options = Period.entries.filter { it != Period.Day }.map { it.key to stringResource(when (it) {
                 Period.Day -> R.string.stats_period_day; Period.Week -> R.string.stats_period_week
                 Period.Month -> R.string.stats_period_month; Period.Year -> R.string.stats_period_year
             }) },
@@ -238,9 +240,15 @@ fun StatsScreen(entries: List<Entry>?, modifier: Modifier = Modifier) {
             if (!hasData) {
                 EmptyText(stringResource(R.string.stats_noData))
             } else {
-                ChartSection("${stringResource(R.string.stats_share)} ($label)", distribution.filter { it.count > 0 }, distribution)
+                ChartSection("${stringResource(R.string.stats_share)} ($label)", distribution.filter { it.count > 0 }, distribution) { sheetFor = true to it }
                 Spacer(Modifier.height(24.dp))
-                ChartSection("${stringResource(R.string.stats_activitiesShare)} ($label)", activitySlices, activitySlices)
+                Text("${stringResource(R.string.stats_weekdayAvg)} ($label)", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+                WeekdayChart(periodEntries, moods, weekdayLabels)
+                Spacer(Modifier.height(24.dp))
+                ChartSection("${stringResource(R.string.stats_activitiesShare)} ($label)", activitySlices, activitySlices) { sheetFor = false to it }
+                sheetFor?.let { (isMood, slice) ->
+                    SliceEntriesSheet(slice, isMood, periodEntries, onDismiss = { sheetFor = null })
+                }
             }
         }
         Spacer(Modifier.height(96.dp))
@@ -262,13 +270,13 @@ private fun Tile(icon: ImageVector, emoji: String?, label: String, value: String
 }
 
 @Composable
-private fun ChartSection(title: String, pieSlices: List<Slice>, legend: List<Slice>) {
+private fun ChartSection(title: String, pieSlices: List<Slice>, legend: List<Slice>, onTap: (Slice) -> Unit) {
     Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
     MoodyCard(Modifier.fillMaxWidth()) {
         PieChart(pieSlices, Modifier.fillMaxWidth().height(232.dp))
     }
     Spacer(Modifier.height(12.dp))
-    Legend(legend)
+    Legend(legend, onTap)
 }
 
 /** Pie that sweeps in, with "emoji + %" labels outside each slice joined by a short leader line (slices under 3%: emoji only). */
@@ -316,13 +324,17 @@ private fun PieChart(slices: List<Slice>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Legend(items: List<Slice>) {
+private fun Legend(items: List<Slice>, onTap: (Slice) -> Unit) {
     val pcts = roundedPercents(items.map { it.count })
     val total = items.sumOf { it.count }.coerceAtLeast(1)
     val cs = MaterialTheme.colorScheme
     MoodyCard(Modifier.fillMaxWidth()) {
         items.forEachIndexed { i, it ->
-            Column(Modifier.padding(vertical = 6.dp)) {
+            Column(
+                Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                    .then(if (it.count > 0) Modifier.clickable { onTap(it) } else Modifier)
+                    .padding(vertical = 6.dp, horizontal = 4.dp),
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(it.color))
                     Text(it.emoji, fontSize = 16.sp)
@@ -337,10 +349,94 @@ private fun Legend(items: List<Slice>) {
     }
 }
 
+/** Average mood per weekday (Monday → Sunday) for the selected period. Bars grow in; the emoji is the closest mood. */
+@Composable
+private fun WeekdayChart(entries: List<Entry>, moods: List<com.minhtrong67.moody.data.MoodDef>, labels: List<String>) {
+    val cs = MaterialTheme.colorScheme
+    val avgs = remember(entries) {
+        val sums = DoubleArray(7); val counts = IntArray(7)
+        entries.forEach { e -> val i = isoToDate(e.date).dayOfWeek.value - 1; sums[i] += e.score.toDouble(); counts[i]++ }
+        List(7) { if (counts[it] == 0) null else sums[it] / counts[it] }
+    }
+    val grow = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(avgs) {
+        grow.snapTo(0f)
+        grow.animateTo(1f, androidx.compose.animation.core.tween(600, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    MoodyCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().height(184.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            avgs.forEachIndexed { i, a ->
+                val mood = a?.let { v -> moods.minByOrNull { kotlin.math.abs(it.score - v) } }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                    if (a != null) {
+                        Text(mood?.emoji ?: "", fontSize = 16.sp)
+                        Text("%.1f".format(Locale.US, a), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    Box(
+                        Modifier.fillMaxWidth()
+                            .height(if (a == null) 4.dp else (104.dp * (a.toFloat() / 5f) * grow.value).coerceAtLeast(4.dp))
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                            .background(if (a == null) cs.surfaceContainerHighest else (mood?.color ?: cs.primary)),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(labels.getOrElse(i) { "" }, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** Bottom sheet with the entries behind a tapped legend row (a mood or an activity). */
+@Composable
+private fun SliceEntriesSheet(slice: Slice, isMood: Boolean, entries: List<Entry>, onDismiss: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val moods = LocalMoods.current
+    val activities = LocalActivities.current
+    val locale = LocalLocale.current
+    val ctx = LocalContext.current
+    val list = remember(entries, slice) {
+        entries.filter { if (isMood) it.mood == slice.key else slice.key in it.activities }.sortedByDescending { it.instant }
+    }
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = cs.surfaceContainerLow.copy(alpha = if (com.minhtrong67.moody.ui.components.frostOn()) 0.94f else 1f),
+    ) {
+        com.minhtrong67.moody.ui.components.DialogFrost()
+        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(44.dp).clip(CircleShape).background(slice.color.copy(alpha = 0.3f)), contentAlignment = Alignment.Center) { Text(slice.emoji, fontSize = 22.sp) }
+            Text(slice.label, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(list.size.toString(), style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant)
+        }
+        androidx.compose.foundation.lazy.LazyColumn(
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(list.size, key = { list[it].id }) { idx ->
+                val e = list[idx]
+                val mood = moods.firstOrNull { it.key == e.mood }
+                val acts = e.activities.mapNotNull { id -> activities.firstOrNull { it.id == id }?.emoji }.joinToString(" ")
+                MoodyCard(Modifier.fillMaxWidth(), contentPadding = 12.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(40.dp).clip(CircleShape).background((mood?.color ?: cs.primary).copy(alpha = 0.3f)), contentAlignment = Alignment.Center) {
+                            Text(mood?.emoji ?: "🙂", fontSize = 20.sp)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text("${com.minhtrong67.moody.util.relativeDateLabel(ctx, e.date, locale)} · ${com.minhtrong67.moody.util.formatTime(e, locale)}", style = MaterialTheme.typography.titleSmall)
+                            if (e.note.isNotBlank()) Text(e.note, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            if (acts.isNotEmpty()) Text(acts, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 private class ReportLabels(val avgMood: String, val days: String, val streak: String, val topMood: String, val moodShare: String, val trend: String)
 
 private fun reportColors(cs: androidx.compose.material3.ColorScheme, dark: Boolean) = ReportColors(
-    bgTop = lerp(cs.surface, cs.primaryContainer, if (dark) 0.55f else 0.7f).toArgb(),
+    bgTop = lerp(cs.surface, cs.primaryContainer, if (dark) 0.4f else 0.6f).toArgb(),   // always built from the scheme the user picked (light / dark / color)
     bgBottom = cs.surface.toArgb(),
     card = (if (dark) cs.surfaceContainerHighest else lerp(cs.surfaceContainerLowest, cs.primary, 0.03f)).toArgb(),
     cardStroke = (if (dark) cs.outlineVariant.copy(alpha = 0.4f) else cs.primary.copy(alpha = 0.16f)).toArgb(),

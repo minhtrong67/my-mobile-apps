@@ -153,7 +153,7 @@ fun TransactionFormDialog(request: TxFormRequest, vm: MainViewModel, onDismiss: 
                                         onClick = { categoryId = catId; amount = amt.toString(); date = System.currentTimeMillis() },
                                         shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.75f),
                                     ) {
-                                        Text("${cat.emoji} ${cat.name} · ${Format.shortK(amt)}", Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                        Text("${cat.emoji} ${cat.name} · ${Format.quick(amt)}", Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSecondaryContainer)
                                     }
                                 }
                             }

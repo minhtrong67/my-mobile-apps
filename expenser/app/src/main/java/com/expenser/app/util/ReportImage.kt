@@ -21,22 +21,37 @@ class ReportData(
     val expense: RSection, val income: RSection, val emptyText: String,
 )
 
-/** Draws the statistics report as a clean, fixed light-theme infographic (header, totals, top categories, donut + stat cards). */
+/** Draws the statistics report as a clean, infographic in the app's light or dark palette (header, totals, top categories, donut + stat cards). */
 object ReportImage {
     private const val W = 1080
     private const val M = 48f                 // outer margin
-    private const val BG = 0xFFF3F6FB.toInt()
-    private const val CARD = 0xFFFFFFFF.toInt()
-    private const val INK = 0xFF0F172A.toInt()
-    private const val MUTED = 0xFF64748B.toInt()
-    private const val LINE = 0xFFE2E8F0.toInt()
-    private const val H1 = 0xFF1E40AF.toInt()
-    private const val H2 = 0xFF2563EB.toInt()
-    private const val H3 = 0xFF38BDF8.toInt()
+    private var BG = 0xFFF3F6FB.toInt()
+    private var CARD = 0xFFFFFFFF.toInt()
+    private var INK = 0xFF0F172A.toInt()
+    private var MUTED = 0xFF64748B.toInt()
+    private var LINE = 0xFFE2E8F0.toInt()
+    private var H1 = 0xFF1E40AF.toInt()
+    private var H2 = 0xFF2563EB.toInt()
+    private var H3 = 0xFF38BDF8.toInt()
 
     private const val H = 1920 // 9:16 portrait
 
-    fun render(d: ReportData): Bitmap {
+    private var SHADOW = 0x14102A56
+
+    /** Light or dark palette, so the image matches the app theme the user picked. */
+    private fun palette(dark: Boolean) {
+        if (dark) {
+            BG = 0xFF0E1218.toInt(); CARD = 0xFF1A212B.toInt(); INK = 0xFFE8ECF2.toInt(); MUTED = 0xFF9AA6B8.toInt(); LINE = 0xFF2B3442.toInt()
+            H1 = 0xFF0B2A6B.toInt(); H2 = 0xFF1747B5.toInt(); H3 = 0xFF1F7FB8.toInt(); SHADOW = 0x33000000
+        } else {
+            BG = 0xFFF3F6FB.toInt(); CARD = 0xFFFFFFFF.toInt(); INK = 0xFF0F172A.toInt(); MUTED = 0xFF64748B.toInt(); LINE = 0xFFE2E8F0.toInt()
+            H1 = 0xFF1E40AF.toInt(); H2 = 0xFF2563EB.toInt(); H3 = 0xFF38BDF8.toInt(); SHADOW = 0x14102A56
+        }
+    }
+
+    @Synchronized
+    fun render(d: ReportData, dark: Boolean = false): Bitmap {
+        palette(dark)
         val natural = layout(null, d, 0f)
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -57,7 +72,7 @@ object ReportImage {
 
     private fun card(c: Canvas?, l: Float, t: Float, r: Float, b: Float, color: Int = CARD, radius: Float = 32f) {
         c ?: return
-        val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0x14102A56; maskFilter = null }
+        val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = SHADOW; maskFilter = null }
         c.drawRoundRect(RectF(l, t + 4f, r, b + 6f), radius, radius, shadow)
         c.drawRoundRect(RectF(l, t, r, b), radius, radius, fill(color))
     }
@@ -81,7 +96,7 @@ object ReportImage {
             c.drawCircle(W - 90f, 30f, 170f, fill(0x22FFFFFF))
             c.drawCircle(W - 250f, headerH - 40f, 100f, fill(0x16FFFFFF))
             c.drawRoundRect(RectF(M, 44f, M + 64f, 108f), 20f, 20f, fill(0x33FFFFFF))
-            c.drawText("₫", M + 32f, 90f, p(0xFFFFFFFF.toInt(), 40f, true, Paint.Align.CENTER))
+            c.drawText("đ", M + 32f, 90f, p(0xFFFFFFFF.toInt(), 40f, true, Paint.Align.CENTER))
             c.drawText(d.appName, M + 84f, 88f, p(0xFFFFFFFF.toInt(), 34f, true))
             c.drawText(d.generated, W - M, 88f, p(0xBBFFFFFF.toInt(), 24f, false, Paint.Align.RIGHT))
             c.drawText(d.title, M, 188f, p(0xFFFFFFFF.toInt(), 56f, true))

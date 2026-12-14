@@ -1,5 +1,8 @@
 package com.expenser.app.ui.screens
 
+import com.expenser.app.ui.theme.withBars
+import com.expenser.app.ui.theme.LocalBarInsets
+
 import androidx.compose.animation.Crossfade
 import android.content.Intent
 import android.net.Uri
@@ -97,7 +100,7 @@ fun CafeScreen(vm: MainViewModel, onEdit: (Tx) -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().padding(top = LocalBarInsets.current.top)) {
         Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
             Column {
                 PillSegmented(
@@ -166,7 +169,7 @@ private fun CafeList(all: List<CafeItem>, shops: List<CafeShop>, drinks: List<Ca
     val reset = { search = ""; session = "all"; shopId = "all"; drinkId = "all"; newest = true; from = null; to = null; limit = CAFE_PAGE }
 
     Box(Modifier.fillMaxSize()) {
-    LazyColumn(state = listState, contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(state = listState, contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 104.dp).withBars(top = false), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "filters") {
             AccordionCard(stringResource(R.string.filters_title), Icons.Rounded.Tune, open, { open = !open }, badge = active) {
                 SearchField(search, { search = it; limit = CAFE_PAGE }, stringResource(R.string.cafe_filter_search))
@@ -258,7 +261,7 @@ private fun PieWithBars(rows: List<AggRow>, byAmount: Boolean) {
         rows.map { Slice(it.name, if (byAmount) it.amount else it.visits.toLong(), it.color) },
         size = 250.dp,
         formatValue = { v -> if (byAmount) Format.money(v) else ctx.getString(R.string.cafe_visits, v.toInt()) },
-        centerValue = if (byAmount) Format.compactMoney(total) else "$total",
+        centerValue = if (byAmount) Format.money(total) else "$total",
     )
 }
 
@@ -291,7 +294,7 @@ private fun CafeStats(items: List<CafeItem>) {
     val sessionNamed = sessionRows.map { r -> r }
     val statsState = rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
-    LazyColumn(state = statsState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(state = statsState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 32.dp).withBars(top = false), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillSegmented(listOf(Seg("WEEK", stringResource(R.string.cafe_range_week)), Seg("MONTH", stringResource(R.string.cafe_range_month)), Seg("YEAR", stringResource(R.string.cafe_range_year))), range.name, { range = Range.valueOf(it); anchor = System.currentTimeMillis() })
@@ -353,7 +356,7 @@ fun CafeShopsScreen(vm: MainViewModel) {
     val byId = list.associateBy { it.id }
     val shown = reorder.display(list.map { it.id }).mapNotNull { byId[it] }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().padding(top = LocalBarInsets.current.top)) {
         Row(Modifier.padding(16.dp, 8.dp, 16.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
             SearchField(search, { search = it }, stringResource(R.string.cafe_shop_search), Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
@@ -361,7 +364,7 @@ fun CafeShopsScreen(vm: MainViewModel) {
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
         Crossfade(compact, animationSpec = tween(240), label = "shopView") { isCompact ->
-        LazyColumn(Modifier.fillMaxSize(), state = if (isCompact) compactState else cardState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 104.dp), verticalArrangement = Arrangement.spacedBy(if (isCompact) 8.dp else 12.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = if (isCompact) compactState else cardState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 104.dp).withBars(top = false), verticalArrangement = Arrangement.spacedBy(if (isCompact) 8.dp else 12.dp)) {
             if (list.isNotEmpty()) item { SwipeHint() }
             if (list.isEmpty() && cafeLoading) item { ListSkeleton(rows = 4) }
             else if (list.isEmpty()) item { EmptyState(Icons.Rounded.Storefront, if (search.isBlank()) stringResource(R.string.cafe_shop_empty) else stringResource(R.string.cafe_no_match, search)) }
@@ -394,8 +397,8 @@ fun CafeShopsScreen(vm: MainViewModel) {
                             Column(Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(s.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    IconButton(onClick = { editor = ShopEditorState(s) }, Modifier.size(36.dp)) { Icon(Icons.Rounded.Edit, stringResource(R.string.common_edit), Modifier.size(18.dp)) }
-                                    IconButton(onClick = { deleteTarget = s }, Modifier.size(36.dp)) { Icon(Icons.Rounded.Delete, stringResource(R.string.common_delete), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error) }
+                                    AppTooltip(stringResource(R.string.common_edit)) { IconButton(onClick = { editor = ShopEditorState(s) }, Modifier.size(36.dp)) { Icon(Icons.Rounded.Edit, stringResource(R.string.common_edit), Modifier.size(18.dp)) } }
+                                    AppTooltip(stringResource(R.string.common_delete)) { IconButton(onClick = { deleteTarget = s }, Modifier.size(36.dp)) { Icon(Icons.Rounded.Delete, stringResource(R.string.common_delete), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error) } }
                                 }
                                 Spacer(Modifier.height(6.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -436,7 +439,7 @@ fun CafeShopsScreen(vm: MainViewModel) {
         }
         }
         ScrollToTop(listState)
-        ScreenFab({ editor = ShopEditorState(null) }, Modifier.align(Alignment.BottomEnd))
+        ScreenFab({ editor = ShopEditorState(null) }, Modifier.align(Alignment.BottomEnd).padding(bottom = LocalBarInsets.current.bottom), label = stringResource(R.string.cafe_shop_add))
         }
     }
     viewer?.let { (l, i) -> ImageLightbox(l, i) { viewer = null } }
@@ -547,7 +550,7 @@ fun CafeDrinksScreen(vm: MainViewModel) {
     }
     val emptyText = if (search.isBlank()) stringResource(R.string.cafe_drink_empty) else stringResource(R.string.cafe_no_match, search)
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().padding(top = LocalBarInsets.current.top)) {
         Row(Modifier.padding(16.dp, 8.dp, 16.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
             SearchField(search, { search = it }, stringResource(R.string.cafe_drink_search), Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
@@ -559,7 +562,7 @@ fun CafeDrinksScreen(vm: MainViewModel) {
                 if (list.isEmpty() && cafeLoading) ListSkeleton(Modifier.padding(16.dp), rows = 5)
                 else if (list.isEmpty()) EmptyState(Icons.Rounded.Coffee, emptyText)
                 else LazyVerticalGrid(
-                    GridCells.Adaptive(160.dp), state = gridState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 104.dp),
+                    GridCells.Adaptive(160.dp), state = gridState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 104.dp).withBars(top = false),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     gridItems(list, key = { it.id }) { d ->
@@ -567,7 +570,7 @@ fun CafeDrinksScreen(vm: MainViewModel) {
                     }
                 }
             } else {
-                LazyColumn(state = listState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 104.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(state = listState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 104.dp).withBars(top = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (list.isEmpty() && cafeLoading) item { ListSkeleton(rows = 5) } else if (list.isEmpty()) item { EmptyState(Icons.Rounded.Coffee, emptyText) } else item { SwipeHint() }
                     items(shown, key = { it.id }) { d ->
                         SwipeRow(onEdit = { editor = DrinkEditorState(d) }, onDelete = { deleteTarget = d }, modifier = reorderable(reorder, d.id)) {
@@ -590,7 +593,7 @@ fun CafeDrinksScreen(vm: MainViewModel) {
             }
             }
             if (grid) ScrollToTop(gridState) else ScrollToTop(listState)
-            ScreenFab({ editor = DrinkEditorState(null) }, Modifier.align(Alignment.BottomEnd))
+            ScreenFab({ editor = DrinkEditorState(null) }, Modifier.align(Alignment.BottomEnd).padding(bottom = LocalBarInsets.current.bottom), label = stringResource(R.string.cafe_drink_add))
         }
     }
     viewer?.let { (l, i) -> ImageLightbox(l, i) { viewer = null } }
@@ -612,8 +615,8 @@ private fun DrinkGridCard(d: CafeDrink, uses: Int, onImage: () -> Unit, onEdit: 
                     Text(d.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(stringResource(R.string.cafe_drink_usage, uses), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
-                IconButton(onClick = onEdit, Modifier.size(32.dp)) { Icon(Icons.Rounded.Edit, stringResource(R.string.common_edit), Modifier.size(18.dp)) }
-                IconButton(onClick = onDelete, Modifier.size(32.dp)) { Icon(Icons.Rounded.Delete, stringResource(R.string.common_delete), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error) }
+                AppTooltip(stringResource(R.string.common_edit)) { IconButton(onClick = onEdit, Modifier.size(32.dp)) { Icon(Icons.Rounded.Edit, stringResource(R.string.common_edit), Modifier.size(18.dp)) } }
+                AppTooltip(stringResource(R.string.common_delete)) { IconButton(onClick = onDelete, Modifier.size(32.dp)) { Icon(Icons.Rounded.Delete, stringResource(R.string.common_delete), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error) } }
             }
         }
     }

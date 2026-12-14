@@ -97,7 +97,11 @@
     <string name="size_medium">Vừa</string>
     <string name="size_large">Lớn</string>
     <string name="font">Phông chữ</string>
-    <string name="font_material">Material</string>
+    <string name="font_default">Mặc định</string>
+    <string name="font_roboto_flex">Roboto Flex</string>
+    <string name="font_google_sans_flex">Google Sans Flex</string>
+    <string name="font_inter">Inter</string>
+    <string name="font_roboto">Roboto</string>
     <string name="font_system">Hệ thống</string>
 
     <string name="language">Ngôn ngữ</string>

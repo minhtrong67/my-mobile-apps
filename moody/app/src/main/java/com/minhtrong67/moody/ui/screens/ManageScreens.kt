@@ -61,6 +61,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.minhtrong67.moody.R
 import com.minhtrong67.moody.ui.components.LocalContentInsets
+import com.minhtrong67.moody.ui.components.ScrollToTopButton
+import kotlinx.coroutines.launch
 import com.minhtrong67.moody.data.ActivityDef
 import com.minhtrong67.moody.data.MoodDef
 import com.minhtrong67.moody.ui.LocalActivities
@@ -136,8 +138,13 @@ fun ManageActivitiesScreen(
     LaunchedEffect(activities) { local = activities }
     val lazy = rememberLazyListState()
     val reorder = rememberReorderableLazyListState(lazy) { from, to ->
-        local = local.toMutableList().apply { add(to.index, removeAt(from.index)) }
-        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        // The list also holds the header items, so move by item key instead of by lazy index.
+        val f = local.indexOfFirst { it.id == from.key }
+        val t = local.indexOfFirst { it.id == to.key }
+        if (f >= 0 && t >= 0) {
+            local = local.toMutableList().apply { add(t, removeAt(f)) }
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
     }
 
     if (adding) EmojiNameDialog(
@@ -162,21 +169,28 @@ fun ManageActivitiesScreen(
     val canReorder = q.isEmpty()
 
     val ins = LocalContentInsets.current
-    Column(modifier.padding(top = ins.calculateTopPadding()).padding(horizontal = 20.dp)) {
-        Text(stringResource(R.string.nav_activities), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp))
-        Text(stringResource(R.string.manageActs_intro), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))
-        OutlinedTextField(
-            value = search, onValueChange = { search = it },
-            placeholder = { Text(stringResource(R.string.manageActs_searchPlaceholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            leadingIcon = { Icon(Icons.Rounded.Search, null) },
-            trailingIcon = { if (search.isNotEmpty()) IconButton(onClick = { search = "" }) { Icon(Icons.Rounded.Close, stringResource(R.string.manageActs_clearSearch)) } },
-            singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(12.dp))
-        ActionButton(stringResource(R.string.manageActs_add), Icons.Rounded.Add, { adding = true }, modifier = Modifier.fillMaxWidth().height(56.dp))
-        Spacer(Modifier.height(12.dp))
-        if (shown.isEmpty()) EmptyText(stringResource(R.string.manageActs_noResults), emoji = "🔎")
-        LazyColumn(state = lazy, contentPadding = PaddingValues(bottom = 24.dp + ins.calculateBottomPadding()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val showTop by remember { androidx.compose.runtime.derivedStateOf { lazy.firstVisibleItemIndex > 3 } }
+    Box(modifier.fillMaxSize()) {
+        // One list for the whole page: title, intro, search and the add button scroll away together with the items.
+        LazyColumn(
+            state = lazy, modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = ins.calculateTopPadding() + 8.dp, bottom = 24.dp + ins.calculateBottomPadding()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item(key = "title") { Text(stringResource(R.string.nav_activities), style = MaterialTheme.typography.headlineMedium) }
+            item(key = "intro") { Text(stringResource(R.string.manageActs_intro), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp)) }
+            item(key = "search") {
+                OutlinedTextField(
+                    value = search, onValueChange = { search = it },
+                    placeholder = { Text(stringResource(R.string.manageActs_searchPlaceholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                    trailingIcon = { if (search.isNotEmpty()) IconButton(onClick = { search = "" }) { Icon(Icons.Rounded.Close, stringResource(R.string.manageActs_clearSearch)) } },
+                    singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item(key = "add") { ActionButton(stringResource(R.string.manageActs_add), Icons.Rounded.Add, { adding = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) }
+            if (shown.isEmpty()) item(key = "empty") { EmptyText(stringResource(R.string.manageActs_noResults), emoji = "🔎") }
             itemsIndexed(shown, key = { _, a -> a.id }) { index, a ->
                 ReorderableItem(reorder, key = a.id) { isDragging ->
                     val elevation by animateDpAsState(if (isDragging) 10.dp else 0.dp, label = "dragElev")
@@ -214,6 +228,7 @@ fun ManageActivitiesScreen(
                 }
             }
         }
+        ScrollToTopButton(showTop, { scope.launch { lazy.animateScrollToItem(0) } }, Modifier.align(Alignment.BottomEnd).padding(bottom = ins.calculateBottomPadding()).padding(16.dp))
     }
 }
 

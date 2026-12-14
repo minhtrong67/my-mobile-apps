@@ -18,13 +18,27 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 
-/** Google Sans Flex (OFL), the Material 3 Expressive typeface: bundled, Latin + Vietnamese subset. */
-private val M3eFont = FontFamily(
-    Font(R.font.m3e_sans, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
-    Font(R.font.m3e_sans, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
-    Font(R.font.m3e_sans, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
-    Font(R.font.m3e_sans, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700)))
+private fun family(res: Int) = FontFamily(
+    Font(res, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(res, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+    Font(res, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+    Font(res, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700)))
 )
+
+// Bundled variable fonts (SIL OFL), Latin + Vietnamese subsets. Loaded lazily, only when selected.
+private val RobotoFlex by lazy { family(R.font.roboto_flex) }
+private val GoogleSansFlex by lazy { family(R.font.google_sans_flex) }
+private val Inter by lazy { family(R.font.inter) }
+private val Roboto by lazy { family(R.font.roboto) }
+
+/** Font ids: 0 Roboto Flex (default, the Material 3 Expressive typeface), 1 Google Sans Flex, 2 Inter, 3 Roboto, 4 system. */
+internal fun appFontFamily(font: Int): FontFamily? = when (font) {
+    0 -> RobotoFlex
+    1 -> GoogleSansFlex
+    2 -> Inter
+    3 -> Roboto
+    else -> null // device system font
+}
 
 private fun Typography.withFamily(f: FontFamily) = copy(
     displayLarge = displayLarge.copy(fontFamily = f), displayMedium = displayMedium.copy(fontFamily = f),
@@ -37,9 +51,8 @@ private fun Typography.withFamily(f: FontFamily) = copy(
     labelSmall = labelSmall.copy(fontFamily = f)
 )
 
-/** fontMode 0 = Material (bundled Google Sans Flex), 1 = the device's system font. */
-private fun appTypography(fontMode: Int): Typography =
-    if (fontMode == 0) Typography().withFamily(M3eFont) else Typography()
+private fun appTypography(font: Int): Typography =
+    appFontFamily(font)?.let { Typography().withFamily(it) } ?: Typography()
 
 @Composable
 fun AppTheme(p: Prefs, content: @Composable () -> Unit) {
@@ -57,7 +70,7 @@ fun AppTheme(p: Prefs, content: @Composable () -> Unit) {
             a.enableEdgeToEdge(st, st)
         }
     }
-    val typography = remember(p.fontMode) { appTypography(p.fontMode) }
+    val typography = remember(p.font) { appTypography(p.font) }
     val base = LocalDensity.current
     val scale = when (p.fontSize) { 0 -> 0.9f; 2 -> 1.15f; else -> 1f }
     MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), typography = typography) {

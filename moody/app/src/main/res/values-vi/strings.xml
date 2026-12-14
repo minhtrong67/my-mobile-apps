@@ -242,7 +242,7 @@
     <string name="login_error">Đăng nhập thất bại. Vui lòng thử lại.</string>
     <string name="settings_themeDynamic">Màu Material You</string>
     <string name="settings_themeDynamicHint">Theo hình nền (Android 12+)</string>
-    <string name="settings_troubleshoot">Không nhận được thông báo?</string>
+    <string name="settings_troubleshoot">Không có thông báo?</string>
     <string name="login_feat1">Nhanh gọn</string>
     <string name="login_feat2">Thống kê</string>
     <string name="login_feat3">Riêng tư</string>
@@ -259,8 +259,6 @@
     <string name="report_generated">Tạo bởi Moody · %1$s</string>
     <string name="report_saved">Đã lưu vào Ảnh/Moody</string>
     <string name="report_open">Mở</string>
-    <string name="settings_remindWeeklyWhen">Thứ Hai lúc 09:00</string>
-    <string name="settings_remindMonthlyWhen">Ngày 1 hằng tháng, 09:00</string>
     <string name="settings_general">Chung</string>
     <string name="login_googleContinue">Tiếp tục với Google</string>
     <string name="settings_exactAlarm">Cho phép báo thức chính xác</string>
@@ -280,12 +278,15 @@
     <string name="common_themeCycle">Đổi giao diện</string>
     <string name="logout_title">Đăng xuất?</string>
     <string name="logout_text">Bạn có thể đăng nhập lại bất cứ lúc nào.</string>
-    <string name="settings_systemFont">Font hệ thống</string>
-    <string name="settings_systemFontOn">Đang dùng font của điện thoại</string>
-    <string name="settings_systemFontOff">Đang dùng font Material 3 Expressive</string>
     <string name="settings_aboutText">Nhật ký tâm trạng đơn giản, riêng tư. Check-in mỗi ngày, nhìn lại và hiểu mình hơn.</string>
     <string name="settings_author">Tác giả</string>
     <string name="settings_aiSupport">AI hỗ trợ</string>
     <string name="settings_license">Giấy phép</string>
     <string name="settings_openSource">Mã nguồn mở</string>
+    <string name="settings_font">Font chữ</string>
+    <string name="settings_fontSystem">Mặc định hệ thống</string>
+    <string name="settings_frost">Hiệu ứng kính mờ</string>
+    <string name="settings_frostHint">Làm mờ nền sau thanh, menu và hộp thoại</string>
+    <string name="settings_dayOfMonth">Ngày %1$d</string>
+    <string name="stats_weekdayAvg">Cảm xúc trung bình theo thứ</string>
 </resources>

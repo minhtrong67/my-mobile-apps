@@ -11,8 +11,8 @@ plugins {
 val appVersionName = "1.0.0"
 val appVersionCode = 1
 
-// APK file name = the app name: release -> Moody.apk, other build types -> Moody-<buildType>.apk
-base { archivesName.set("Moody") }
+// APK file name = the app name in lower case: release -> moody.apk, other build types -> moody-<buildType>.apk
+base { archivesName.set("moody") }
 
 // ---- Firebase config comes from ".env" (git-ignored) or from real environment variables (CI) ----
 // No google-services.json and no google-services plugin: the values become the same string resources the plugin would
@@ -97,7 +97,7 @@ android {
         val variant = this
         variant.outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                if (variant.buildType.name == "release") "Moody.apk" else "Moody-${variant.buildType.name}.apk"
+                if (variant.buildType.name == "release") "moody.apk" else "moody-${variant.buildType.name}.apk"
         }
     }
     packaging {

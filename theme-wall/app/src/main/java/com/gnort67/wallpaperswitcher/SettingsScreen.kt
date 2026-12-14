@@ -6,7 +6,9 @@ import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,8 +29,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,6 +47,7 @@ internal fun SettingsScreen(p: Prefs, onDim: (Float) -> Unit) {
     val ctx = LocalContext.current
     val dynamicOk = Build.VERSION.SDK_INT >= 31
     val needs12 = stringResource(R.string.requires_android12)
+    val appDark = when (p.themeMode) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
 
     Group(R.string.settings_appearance) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -66,7 +71,8 @@ internal fun SettingsScreen(p: Prefs, onDim: (Float) -> Unit) {
                     items.forEachIndexed { i, pal ->
                         val index = row * 5 + i
                         Swatch(
-                            Modifier.weight(1f), pal.seed, !dynamicOn && p.palette == index, stringResource(pal.nameRes)
+                            Modifier.weight(1f), if (appDark) pal.dark.primary else pal.light.primary,
+                            !dynamicOn && p.palette == index, stringResource(pal.nameRes)
                         ) { p.updatePalette(index); if (p.dynamicColor) p.updateDynamic(false) }
                     }
                 }
@@ -88,13 +94,7 @@ internal fun SettingsScreen(p: Prefs, onDim: (Float) -> Unit) {
             )
         }
         GroupDivider()
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.font), style = MaterialTheme.typography.titleMedium)
-            Segmented(
-                listOf(R.string.font_material, R.string.font_system).map { stringResource(it) },
-                p.fontMode, p::updateFontMode
-            )
-        }
+        FontPicker(p.font, p::updateFont)
     }
 
     Group(R.string.language) {
@@ -200,6 +200,41 @@ private fun LinkRow(icon: ImageVector, title: Int, desc: Int, url: String) {
         },
         trailing = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     )
+}
+
+private val FONT_OPTIONS = listOf(
+    R.string.font_roboto_flex to 0, R.string.font_google_sans_flex to 1,
+    R.string.font_inter to 2, R.string.font_roboto to 3, R.string.font_system to 4
+)
+
+/** Single-choice list; every option is drawn in its own font so the choice is visible before tapping. */
+@Composable
+private fun FontPicker(selected: Int, onSelect: (Int) -> Unit) {
+    Column(Modifier.padding(vertical = 12.dp)) {
+        Text(
+            stringResource(R.string.font), Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.titleMedium
+        )
+        FONT_OPTIONS.forEach { (nameRes, id) ->
+            val family = appFontFamily(id) ?: FontFamily.Default
+            Row(
+                Modifier.fillMaxWidth()
+                    .selectable(selected = selected == id, role = Role.RadioButton, onClick = { onSelect(id) })
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                RadioButton(selected = selected == id, onClick = null)
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(nameRes), style = MaterialTheme.typography.titleMedium, fontFamily = family)
+                    if (id == 0) Text(
+                        stringResource(R.string.font_default), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text("Aa", style = MaterialTheme.typography.headlineSmall, fontFamily = family, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
 }
 
 /** Colour swatch: circle when idle, a cookie shape with a check when selected (shape morph cue). */

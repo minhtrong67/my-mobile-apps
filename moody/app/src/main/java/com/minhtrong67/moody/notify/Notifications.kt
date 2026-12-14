@@ -136,14 +136,18 @@ object ReminderScheduler {
         return if (today.isAfter(now)) today else today.plusDays(1)
     }
 
-    fun nextWeekly(now: LocalDateTime = LocalDateTime.now()): LocalDateTime {
-        val mon = now.toLocalDate().with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY)).atTime(9, 0)
-        return if (mon.isAfter(now)) mon else mon.plusWeeks(1)
+    private fun parseTime(hhmm: String) = runCatching { LocalTime.parse(hhmm) }.getOrDefault(LocalTime.of(9, 0))
+
+    /** [day]: 1 = Monday … 7 = Sunday. */
+    fun nextWeekly(day: Int, hhmm: String, now: LocalDateTime = LocalDateTime.now()): LocalDateTime {
+        val at = now.toLocalDate().with(TemporalAdjusters.nextOrSame(DayOfWeek.of(day.coerceIn(1, 7)))).atTime(parseTime(hhmm))
+        return if (at.isAfter(now)) at else at.plusWeeks(1)
     }
 
-    fun nextMonthly(now: LocalDateTime = LocalDateTime.now()): LocalDateTime {
-        val first = now.toLocalDate().withDayOfMonth(1).atTime(9, 0)
-        return if (first.isAfter(now)) first else first.plusMonths(1)
+    /** [day]: 1..28 (exists in every month). */
+    fun nextMonthly(day: Int, hhmm: String, now: LocalDateTime = LocalDateTime.now()): LocalDateTime {
+        val at = now.toLocalDate().withDayOfMonth(day.coerceIn(1, 28)).atTime(parseTime(hhmm))
+        return if (at.isAfter(now)) at else at.plusMonths(1)
     }
 
     private fun LocalDateTime.millis() = atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -152,8 +156,8 @@ object ReminderScheduler {
     suspend fun reschedule(context: Context, store: SettingsStore) {
         val s = store.settings.first()
         if (s.dailyEnabled) scheduleAtMillis(context, ReminderKind.Daily, nextDaily(s.dailyTime).millis()) else cancel(context, ReminderKind.Daily)
-        if (s.weeklyEnabled) scheduleAtMillis(context, ReminderKind.Weekly, nextWeekly().millis()) else cancel(context, ReminderKind.Weekly)
-        if (s.monthlyEnabled) scheduleAtMillis(context, ReminderKind.Monthly, nextMonthly().millis()) else cancel(context, ReminderKind.Monthly)
+        if (s.weeklyEnabled) scheduleAtMillis(context, ReminderKind.Weekly, nextWeekly(s.weeklyDay, s.weeklyTime).millis()) else cancel(context, ReminderKind.Weekly)
+        if (s.monthlyEnabled) scheduleAtMillis(context, ReminderKind.Monthly, nextMonthly(s.monthlyDay, s.monthlyTime).millis()) else cancel(context, ReminderKind.Monthly)
     }
 
     /** Fires the whole alarm → receiver → notification path N seconds from now (used by the "test" button). */

@@ -1,7 +1,7 @@
 package com.expenser.app.util
 
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -11,13 +11,33 @@ object Format {
 
     val locale: Locale get() = if (lang == "en") Locale.UK else Locale.forLanguageTag("vi-VN")
 
-    fun money(amount: Long): String {
-        val n = number(kotlin.math.abs(amount))
-        val sign = if (amount < 0) "-" else ""
-        return if (lang == "en") "$sign₫$n" else "$sign$n ₫"
+    /** Digits grouped by thousands with a dot, in every language: 1500000 -> "1.500.000". */
+    fun number(n: Long): String {
+        val digits = kotlin.math.abs(n).toString()
+        val sb = StringBuilder()
+        digits.forEachIndexed { i, ch ->
+            if (i > 0 && (digits.length - i) % 3 == 0) sb.append('.')
+            sb.append(ch)
+        }
+        return sb.toString()
     }
 
-    fun number(n: Long): String = NumberFormat.getInstance(locale).format(n)
+    /** The one money format used everywhere (except the quick-pick chips): 10000 -> "10.000đ", -2500 -> "-2.500đ". */
+    fun money(amount: Long): String = (if (amount < 0) "-" else "") + number(amount) + "đ"
+
+    /** Short form for the quick-pick chips only: 20000 -> "20k", 2000000 -> "2tr" (vi) / "2M" (en). */
+    fun quick(n: Long): String {
+        fun trim(v: Double): String {
+            val s = if (v == v.toLong().toDouble()) v.toLong().toString() else String.format(Locale.US, "%.1f", v)
+            return if (lang == "en") s else s.replace('.', ',')
+        }
+        return when {
+            n >= 1_000_000_000 -> trim(n / 1_000_000_000.0) + if (lang == "en") "B" else " tỷ"
+            n >= 1_000_000 -> trim(n / 1_000_000.0) + if (lang == "en") "M" else "tr"
+            n >= 1_000 -> trim(n / 1_000.0) + "k"
+            else -> n.toString()
+        }
+    }
 
     private fun fmt(pattern: String, ms: Long) = SimpleDateFormat(pattern, locale).format(Date(ms))
 
@@ -28,36 +48,9 @@ object Format {
 
     fun monthYear(ms: Long): String =
         if (lang == "vi") {
-            val c = java.util.Calendar.getInstance().apply { timeInMillis = ms }
-            "Tháng ${c.get(java.util.Calendar.MONTH) + 1}/${c.get(java.util.Calendar.YEAR)}"
+            val c = Calendar.getInstance().apply { timeInMillis = ms }
+            "Tháng ${c.get(Calendar.MONTH) + 1}/${c.get(Calendar.YEAR)}"
         } else fmt("MMMM yyyy", ms)
-
-    /** 20K / 1.5M / 2B — the shortest readable amount, used on small chips. */
-    fun shortK(n: Long): String {
-        fun trim(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString() else String.format(Locale.US, "%.1f", v)
-        return when {
-            n >= 1_000_000_000 -> trim(n / 1_000_000_000.0) + "B"
-            n >= 1_000_000 -> trim(n / 1_000_000.0) + "M"
-            n >= 1_000 -> trim(n / 1_000.0) + "K"
-            else -> n.toString()
-        }
-    }
-
-    /** 1,5tr / 200k (vi) or 1.5M / 200K (en) — for compact chart labels. */
-    fun compactMoney(n: Long): String {
-        val abs = kotlin.math.abs(n)
-        val en = lang == "en"
-        fun trim(v: Double): String {
-            val s = if (v == v.toLong().toDouble()) v.toLong().toString() else String.format(Locale.US, "%.1f", v)
-            return if (en) s else s.replace('.', ',')
-        }
-        return when {
-            abs >= 1_000_000_000 -> trim(n / 1_000_000_000.0) + if (en) "B" else "tỷ"
-            abs >= 1_000_000 -> trim(n / 1_000_000.0) + if (en) "M" else "tr"
-            abs >= 1_000 -> "${Math.round(n / 1000.0)}${if (en) "K" else "k"}"
-            else -> n.toString()
-        }
-    }
 
     /** "1.500.000" -> 1500000 */
     fun parseMoney(s: String): Long = s.filter { it.isDigit() }.take(15).toLongOrNull() ?: 0L

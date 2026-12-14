@@ -1,4 +1,5 @@
 @file:OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+
 package com.minhtrong67.moody.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -26,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Typography
 import androidx.compose.ui.unit.dp
 import com.minhtrong67.moody.R
+import com.minhtrong67.moody.ui.components.LocalFrost
 
 val LocalIsDark = compositionLocalOf { false }
 
@@ -58,16 +60,26 @@ private val MoodyShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
-/** Material 3 Expressive typeface: Roboto Flex (variable, weight axis only, Latin + Vietnamese subset ≈ 95 KB). */
-private val ExpressiveFont = FontFamily(
+/** Bundled variable fonts (weight axis only, Latin + Vietnamese subset, ≈ 90–160 KB each). */
+private fun variableFamily(res: Int) = FontFamily(
     listOf(300, 400, 500, 600, 700, 800).map { w ->
-        Font(R.font.roboto_flex, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+        Font(res, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
     }
 )
 
-private fun expressiveTypography(): Typography {
+/** key -> family; "system" (or an unknown key) = the phone's own font. */
+private fun familyFor(key: String): FontFamily? = when (key) {
+    "roboto_flex" -> variableFamily(R.font.roboto_flex)
+    "google_sans_flex" -> variableFamily(R.font.google_sans_flex)
+    "inter" -> variableFamily(R.font.inter)
+    "roboto" -> variableFamily(R.font.roboto)
+    else -> null
+}
+
+private fun typographyFor(ff: FontFamily?): Typography {
     val d = Typography()
-    fun TextStyle.f() = copy(fontFamily = ExpressiveFont)
+    if (ff == null) return d
+    fun TextStyle.f() = copy(fontFamily = ff)
     return Typography(
         displayLarge = d.displayLarge.f(), displayMedium = d.displayMedium.f(), displaySmall = d.displaySmall.f(),
         headlineLarge = d.headlineLarge.f(), headlineMedium = d.headlineMedium.f(), headlineSmall = d.headlineSmall.f(),
@@ -90,7 +102,8 @@ fun MoodyTheme(
     themeColor: String,
     dynamicColor: Boolean,
     fontScale: Float,
-    systemFont: Boolean,
+    fontFamily: String,
+    frost: Boolean,
     content: @Composable () -> Unit,
 ) {
     val dark = resolveDark(themeMode)
@@ -110,9 +123,9 @@ fun MoodyTheme(
     CompositionLocalProvider(
         LocalIsDark provides dark,
         LocalDensity provides density,
+        LocalFrost provides frost,
     ) {
-        // systemFont = the phone's own font (default Typography) · otherwise the Material 3 Expressive typeface
-        val typography = remember(systemFont) { if (systemFont) Typography() else expressiveTypography() }
+        val typography = remember(fontFamily) { typographyFor(familyFor(fontFamily)) }
         MaterialTheme(colorScheme = colors, shapes = MoodyShapes, typography = typography, content = content)
     }
 }

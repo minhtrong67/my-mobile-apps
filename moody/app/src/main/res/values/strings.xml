@@ -243,7 +243,7 @@
     <string name="login_error">Sign-in failed. Please try again.</string>
     <string name="settings_themeDynamic">Material You colors</string>
     <string name="settings_themeDynamicHint">Match your wallpaper (Android 12+)</string>
-    <string name="settings_troubleshoot">Not receiving notifications?</string>
+    <string name="settings_troubleshoot">No notifications?</string>
     <string name="login_feat1">Quick</string>
     <string name="login_feat2">Insights</string>
     <string name="login_feat3">Private</string>
@@ -260,8 +260,6 @@
     <string name="report_generated">Created with Moody · %1$s</string>
     <string name="report_saved">Saved to Pictures/Moody</string>
     <string name="report_open">Open</string>
-    <string name="settings_remindWeeklyWhen">Mondays at 09:00</string>
-    <string name="settings_remindMonthlyWhen">1st of the month, 09:00</string>
     <string name="settings_general">General</string>
     <string name="login_googleContinue">Continue with Google</string>
     <string name="settings_exactAlarm">Allow exact alarms</string>
@@ -281,12 +279,15 @@
     <string name="common_themeCycle">Change theme</string>
     <string name="logout_title">Sign out?</string>
     <string name="logout_text">You can sign in again any time.</string>
-    <string name="settings_systemFont">System font</string>
-    <string name="settings_systemFontOn">Using your phone’s font</string>
-    <string name="settings_systemFontOff">Using the Material 3 Expressive font</string>
     <string name="settings_aboutText">A simple, private mood journal. Check in daily, look back, understand yourself.</string>
     <string name="settings_author">Author</string>
     <string name="settings_aiSupport">AI support</string>
     <string name="settings_license">License</string>
     <string name="settings_openSource">Open source</string>
+    <string name="settings_font">Font</string>
+    <string name="settings_fontSystem">System default</string>
+    <string name="settings_frost">Frosted glass</string>
+    <string name="settings_frostHint">Blur behind bars, menu and dialogs</string>
+    <string name="settings_dayOfMonth">Day %1$d</string>
+    <string name="stats_weekdayAvg">Average mood by weekday</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.expenser.app.ui.screens
 
+import com.expenser.app.ui.theme.withBars
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +30,7 @@ import com.expenser.app.ui.MainViewModel
 import com.expenser.app.ui.components.*
 import com.expenser.app.ui.theme.LocalIncomeColors
 import com.expenser.app.util.*
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import java.util.Calendar
 import kotlin.math.roundToInt
@@ -81,6 +84,7 @@ fun StatisticsScreen(vm: MainViewModel, onEdit: (Tx) -> Unit) {
     val scope = rememberCoroutineScope()
     val appName = stringResource(R.string.app_name)
     val colors = MaterialTheme.colorScheme
+    val darkReport = colors.surface.luminance() < 0.5f // follows the theme the user picked, not the system one
     val other = stringResource(R.string.common_other)
     val incLabel = stringResource(R.string.tx_income); val expLabel = stringResource(R.string.tx_expense)
     val totalLabels = listOf(stringResource(R.string.stats_total_income), stringResource(R.string.stats_total_expense), stringResource(R.string.stats_difference))
@@ -109,11 +113,11 @@ fun StatisticsScreen(vm: MainViewModel, onEdit: (Tx) -> Unit) {
                     topExpense = categoryRows.firstOrNull()?.let { r -> RSlice(r.category?.let { c -> "${c.emoji} ${c.name}" } ?: other, r.value, errorColor.toArgb(), Format.money(r.value), r.pct) },
                     topIncomeTitle = ctx.getString(R.string.report_top_income),
                     topIncome = incomeRows.firstOrNull()?.let { r -> RSlice(r.category?.let { c -> "${c.emoji} ${c.name}" } ?: other, r.value, inc.income.toArgb(), Format.money(r.value), r.pct) },
-                    expense = RSection(catSection, expLabel, Format.compactMoney(expense), slices(categoryRows)),
-                    income = RSection(incSection, incLabel, Format.compactMoney(income), slices(incomeRows)),
+                    expense = RSection(catSection, expLabel, Format.money(expense), slices(categoryRows)),
+                    income = RSection(incSection, incLabel, Format.money(income), slices(incomeRows)),
                     emptyText = ctx.getString(R.string.report_no_data),
                 )
-                val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ReportImage.render(data) }
+                val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ReportImage.render(data, darkReport) }
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ctx.contentResolver.openOutputStream(uri)?.use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
                 vm.toast(R.string.settings_exported)
             } catch (e: Exception) { vm.toast(R.string.settings_export_error) }
@@ -122,7 +126,7 @@ fun StatisticsScreen(vm: MainViewModel, onEdit: (Tx) -> Unit) {
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
-    LazyColumn(state = listState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(state = listState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 40.dp).withBars(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -161,17 +165,17 @@ fun StatisticsScreen(vm: MainViewModel, onEdit: (Tx) -> Unit) {
                 SectionCard(stringResource(R.string.dashboard_income_expense)) {
                     DonutWithLegend(
                         listOf(Slice(incLabel, income, inc.income), Slice(expLabel, expense, errorColor)),
-                        centerTitle = stringResource(R.string.dashboard_remaining), centerValue = Format.compactMoney(income - expense),
+                        centerTitle = stringResource(R.string.dashboard_remaining), centerValue = Format.money(income - expense),
                     )
                 }
             }
             item {
-                SectionCard(stringResource(R.string.stats_pie), action = { Text(stringResource(R.string.stats_pie_subtitle, Format.compactMoney(expense), categoryRows.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }) {
+                SectionCard(stringResource(R.string.stats_pie), action = { Text(stringResource(R.string.stats_pie_subtitle, Format.money(expense), categoryRows.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }) {
                     if (categoryRows.isEmpty()) EmptyState(Icons.Rounded.DonutLarge, stringResource(R.string.stats_no_expense))
                     else {
                         DonutWithLegend(
                             categoryRows.mapIndexed { i, it -> Slice(it.category?.let { c -> "${c.emoji} ${c.name}" } ?: other, it.value, chartColor(i, it.category != null)) },
-                            centerTitle = expLabel, centerValue = Format.compactMoney(expense),
+                            centerTitle = expLabel, centerValue = Format.money(expense),
                             onSliceClick = { sheetType = TxType.EXPENSE; sheetCategory = categoryRows[it] },
                         )
                         Text(stringResource(R.string.stats_highest, categoryRows.first().category?.name ?: other, categoryRows.first().pct), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
@@ -182,7 +186,7 @@ fun StatisticsScreen(vm: MainViewModel, onEdit: (Tx) -> Unit) {
                 SectionCard(stringResource(R.string.stats_pie_income)) {
                     DonutWithLegend(
                         incomeRows.mapIndexed { i, it -> Slice(it.category?.let { c -> "${c.emoji} ${c.name}" } ?: other, it.value, chartColor(i, it.category != null)) },
-                        centerTitle = incLabel, centerValue = Format.compactMoney(income),
+                        centerTitle = incLabel, centerValue = Format.money(income),
                         onSliceClick = { sheetType = TxType.INCOME; sheetCategory = incomeRows[it] },
                     )
                 }

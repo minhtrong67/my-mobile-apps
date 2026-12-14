@@ -1,5 +1,9 @@
 package com.expenser.app.ui.screens
 
+import com.expenser.app.ui.theme.LocalBarInsets
+
+import com.expenser.app.ui.theme.withBars
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -45,7 +49,7 @@ fun CategoriesScreen(vm: MainViewModel) {
     val shown = reorder.display(list.map { it.id }).mapNotNull { byId[it] }
 
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(state = listState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 104.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(state = listState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 104.dp).withBars(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 PillSegmented(
                     listOf(
@@ -75,7 +79,7 @@ fun CategoriesScreen(vm: MainViewModel) {
             }
         }
         ScrollToTop(listState)
-        ScreenFab({ editor = CategoryEditorState(null, type) }, Modifier.align(Alignment.BottomEnd))
+        ScreenFab({ editor = CategoryEditorState(null, type) }, Modifier.align(Alignment.BottomEnd).padding(bottom = LocalBarInsets.current.bottom), label = stringResource(R.string.cat_add))
     }
 
     editor?.let { st ->

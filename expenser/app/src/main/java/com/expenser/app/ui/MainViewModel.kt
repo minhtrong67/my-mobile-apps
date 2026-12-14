@@ -15,6 +15,7 @@ import com.expenser.app.util.sortShops
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 data class UiMessage(@StringRes val res: Int, val args: List<Any> = emptyList(), val text: String? = null, val kind: com.expenser.app.ui.components.ToastKind? = null)
 
@@ -30,7 +31,8 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val uidFlow = user.map { it?.uid }.distinctUntilChanged()
     private fun uid(): String? = user.value?.uid
 
-    val settings = store.flow.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+    /** The saved settings are read once up front (a few ms, hidden behind the splash screen) so the first frame already has the right theme. */
+    val settings = store.flow.stateIn(viewModelScope, SharingStarted.Eagerly, runBlocking { store.flow.first() })
 
     private fun <T> source(f: (Repository, String) -> Flow<List<T>>): StateFlow<List<T>?> =
         uidFlow.flatMapLatest { id -> if (id == null || repo == null) flowOf(null) else f(repo, id) }
@@ -73,7 +75,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
                 repo?.seedIfNeeded(id, english)
                 val s = store.flow.first()
                 if (s.reminderEnabled) ReminderScheduler.schedule(app, s.reminderTime)
-                ReminderScheduler.restoreReports(app, s.reportWeekly, s.reportMonthly)
+                ReminderScheduler.restoreReports(app, s)
             }
         }
         viewModelScope.launch { container.writeErrors.collect { toast(R.string.write_error) } }
@@ -175,6 +177,8 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     fun setAccent(v: String) = viewModelScope.launch { store.setAccent(v) }
     fun setDynamicColor(v: Boolean) = viewModelScope.launch { store.setDynamicColor(v) }
     fun setFontSize(v: String) = viewModelScope.launch { store.setFontSize(v) }
+    fun setFont(v: String) = viewModelScope.launch { store.setFont(v) }
+    fun setGlass(v: Boolean) = viewModelScope.launch { store.setGlass(v) }
     fun resetAppearance() = viewModelScope.launch { store.resetAppearance(); toast(R.string.settings_reset_done) }
 
     fun setReminder(enabled: Boolean, time: String) = viewModelScope.launch {
@@ -184,7 +188,14 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun setReports(weekly: Boolean, monthly: Boolean) = viewModelScope.launch {
         store.setReports(weekly, monthly)
-        ReminderScheduler.restoreReports(app, weekly, monthly)
+        ReminderScheduler.restoreReports(app, store.flow.first())
+    }
+
+    /** kind: ReminderScheduler.WEEKLY or MONTHLY. */
+    fun setReportTime(kind: Int, time: String) = viewModelScope.launch {
+        val s = store.flow.first()
+        if (kind == ReminderScheduler.WEEKLY) store.setReportTimes(time, s.reportMonthlyTime) else store.setReportTimes(s.reportWeeklyTime, time)
+        ReminderScheduler.restoreReports(app, store.flow.first())
     }
 
     fun sendTestReminder() { if (!ReminderScheduler.show(app)) toast(R.string.reminder_denied) }

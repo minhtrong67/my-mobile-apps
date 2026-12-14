@@ -57,6 +57,13 @@ import com.expenser.app.R
 import com.expenser.app.reminder.ReminderScheduler
 import com.expenser.app.data.TxType
 import com.expenser.app.ui.components.*
+import androidx.compose.ui.graphics.Color
+import com.expenser.app.ui.theme.BarInsets
+import com.expenser.app.ui.theme.LocalBarInsets
+import com.expenser.app.ui.theme.blurSupported
+import com.expenser.app.ui.theme.frosted
+import com.expenser.app.ui.theme.glassSource
+import com.expenser.app.ui.theme.rememberGlassState
 import com.expenser.app.ui.screens.*
 import kotlinx.coroutines.launch
 
@@ -171,9 +178,16 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
         }
     }
 
+    var confirmSignOut by remember { mutableStateOf(false) }
     val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val title = DRAWER.firstOrNull { it.route == route }?.label ?: R.string.app_name
     val showFab = route == ROUTE_DASHBOARD || route == ROUTE_TRANSACTIONS || (route == ROUTE_CAFE && cafeId != null)
+
+    // Frosted glass: bars and drawer blur the content behind them (phones in landscape keep solid bars).
+    val glass = settings.glass && !landscape
+    val glassState = rememberGlassState()
+    val glassTint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (blurSupported) 0.72f else 0.94f)
+    val glassBar = if (glass) Modifier.frosted(glassState, glassTint) else Modifier
 
     val formHost = remember { FormHostState() }
     CompositionLocalProvider(LocalFormHost provides formHost) {
@@ -182,7 +196,11 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
         drawerState = drawer,
         gesturesEnabled = drawer.isOpen || navRoute != ROUTE_TABS,
         drawerContent = {
-            ModalDrawerSheet(drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp), drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+            ModalDrawerSheet(
+                modifier = if (settings.glass) Modifier.frosted(glassState, MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = if (blurSupported) 0.78f else 0.96f)) else Modifier,
+                drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
+                drawerContainerColor = if (settings.glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
                 Column(Modifier.fillMaxHeight().statusBarsPadding()) {
                     Row(Modifier.padding(start = 24.dp, top = 24.dp, bottom = 16.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.foundation.Image(painterResource(R.drawable.ic_logo), null, Modifier.size(44.dp))
@@ -206,10 +224,10 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(user?.name?.ifBlank { null } ?: stringResource(R.string.settings_no_name), style = MaterialTheme.typography.titleSmall, maxLines = 1)
-                            Text(user?.email.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Text(user?.name?.ifBlank { null } ?: stringResource(R.string.settings_no_name), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(user?.email.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        IconButton(onClick = { vm.signOut(context) }) { Icon(Icons.AutoMirrored.Rounded.Logout, stringResource(R.string.common_logout), tint = MaterialTheme.colorScheme.error) }
+                        AppTooltip(stringResource(R.string.common_logout)) { IconButton(onClick = { confirmSignOut = true }) { Icon(Icons.AutoMirrored.Rounded.Logout, stringResource(R.string.common_logout), tint = MaterialTheme.colorScheme.error) } }
                     }
                 }
             }
@@ -218,24 +236,26 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(title), fontWeight = FontWeight.Medium) },
-                    navigationIcon = { IconButton(onClick = { scope.launch { drawer.open() } }) { Icon(Icons.Rounded.Menu, stringResource(R.string.nav_menu)) } },
+                    modifier = glassBar,
+                    title = { Text(stringResource(title), fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                    navigationIcon = { AppTooltip(stringResource(R.string.nav_menu)) { IconButton(onClick = { scope.launch { drawer.open() } }) { Icon(Icons.Rounded.Menu, stringResource(R.string.nav_menu)) } } },
                     actions = {
-                        IconButton(onClick = { palette = true }) { Icon(Icons.Rounded.Search, stringResource(R.string.common_search)) }
+                        AppTooltip(stringResource(R.string.common_search)) { IconButton(onClick = { palette = true }) { Icon(Icons.Rounded.Search, stringResource(R.string.common_search)) } }
                         val (icon, next) = when (settings.themeMode) {
                             "light" -> Icons.Rounded.LightMode to "dark"
                             "dark" -> Icons.Rounded.DarkMode to "system"
                             else -> Icons.Rounded.BrightnessAuto to "light"
                         }
-                        IconButton(onClick = { vm.setThemeMode(next) }) {
-                            Icon(icon, stringResource(R.string.topbar_theme))
+                        AppTooltip(stringResource(R.string.topbar_theme)) {
+                            IconButton(onClick = { vm.setThemeMode(next) }) { Icon(icon, stringResource(R.string.topbar_theme)) }
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    colors = if (glass) TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent)
+                    else TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
                 )
             },
             bottomBar = {
-              if (!landscape) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+              if (!landscape) NavigationBar(modifier = glassBar, containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer) {
                     BOTTOM.forEach { t ->
                         NavigationBarItem(selected = route == t.route, onClick = { go(t.route) }, icon = { Icon(t.icon, null) }, label = { Text(stringResource(t.label)) })
                     }
@@ -243,7 +263,9 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
             },
             containerColor = MaterialTheme.colorScheme.surface,
         ) { padding ->
-            Box(Modifier.padding(padding).fillMaxSize()) {
+            val bars = if (glass) BarInsets(padding.calculateTopPadding(), padding.calculateBottomPadding()) else BarInsets()
+            Box((if (glass) Modifier else Modifier.padding(padding)).fillMaxSize()) {
+            CompositionLocalProvider(LocalBarInsets provides bars) {
             Row(Modifier.fillMaxSize()) {
             if (landscape) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                 Spacer(Modifier.weight(1f))
@@ -252,7 +274,7 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
                 }
                 Spacer(Modifier.weight(1f))
             }
-            Box(Modifier.weight(1f).fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxSize().glassSource(glassState, glass)) {
                 NavHost(
                     nav, startDestination = ROUTE_TABS,
                     enterTransition = { fadeIn(tween(300, easing = FastOutSlowInEasing)) + scaleIn(tween(320, easing = FastOutSlowInEasing), initialScale = 0.96f) },
@@ -296,8 +318,9 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
                 }
             }
             }
+            }
             AnimatedVisibility(
-                showFab, modifier = Modifier.align(Alignment.BottomEnd),
+                showFab, modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = bars.bottom),
                 enter = scaleIn(tween(220, delayMillis = 120), initialScale = 0.6f) + fadeIn(tween(200, delayMillis = 120)),
                 exit = scaleOut(tween(140), targetScale = 0.6f) + fadeOut(tween(100)),
             ) {
@@ -308,6 +331,11 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
     }
 
     FormHost(formHost)
+    if (confirmSignOut) ConfirmDialog(
+        stringResource(R.string.settings_logout_confirm), stringResource(R.string.common_logout),
+        onConfirm = { confirmSignOut = false; vm.signOut(context) }, onDismiss = { confirmSignOut = false },
+        icon = Icons.AutoMirrored.Rounded.Logout,
+    )
     Box(Modifier.fillMaxSize()) { AppToastHost(toast) { id -> if (toast?.id == id) toast = null } }
     }
 

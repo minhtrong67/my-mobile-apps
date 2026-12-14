@@ -96,7 +96,7 @@ class MainActivity : AppCompatActivity() {
                 LocalActivityResultRegistryOwner provides this@MainActivity,
                 LocalOnBackPressedDispatcherOwner provides this@MainActivity,
             ) {
-                MoodyTheme(s.themeMode, s.themeColor, s.dynamicColor, s.fontScale, s.systemFont) {
+                MoodyTheme(s.themeMode, s.themeColor, s.dynamicColor, s.fontScale, s.fontFamily, s.frost) {
                     Surface(color = MaterialTheme.colorScheme.surface) {
                         MoodyRoot(vm, s, pendingRoute) { pendingRoute = null }
                         lastCrash?.let { CrashDialog(it) { lastCrash = null } }

@@ -1,10 +1,14 @@
 package com.expenser.app.ui.theme
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.darkColorScheme
@@ -12,14 +16,23 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.WindowCompat
+import com.expenser.app.R
 import com.expenser.app.data.AppSettings
 
 /** Semantic income colours (expense uses the scheme's error roles). */
@@ -61,7 +74,7 @@ private fun hsl(h: Float, s: Float, l: Float): Color = Color(ColorUtils.HSLToCol
 
 /**
  * Approximates a Material 3 tonal scheme from any seed colour (hue-preserving HSL tones).
- * Good enough for an accent picker; the default green above uses the exact generated palette.
+ * Good enough for an accent picker; the default blue above uses the exact generated palette.
  */
 fun schemeFromSeed(seed: Color, dark: Boolean): ColorScheme {
     val hsl = FloatArray(3)
@@ -119,16 +132,51 @@ private val ExpenserShapes = Shapes(
     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(40.dp),
 )
 
-/** M3 Expressive type: the baseline scale with heavier "emphasized" weights on headlines, titles and labels. */
-private val ExpressiveTypography = with(androidx.compose.material3.Typography()) {
-    val bold = androidx.compose.ui.text.font.FontWeight.Bold
-    val semi = androidx.compose.ui.text.font.FontWeight.SemiBold
-    copy(
-        displayLarge = displayLarge.copy(fontWeight = bold), displayMedium = displayMedium.copy(fontWeight = bold), displaySmall = displaySmall.copy(fontWeight = bold),
-        headlineLarge = headlineLarge.copy(fontWeight = bold), headlineMedium = headlineMedium.copy(fontWeight = bold), headlineSmall = headlineSmall.copy(fontWeight = bold),
-        titleLarge = titleLarge.copy(fontWeight = bold), titleMedium = titleMedium.copy(fontWeight = semi), titleSmall = titleSmall.copy(fontWeight = semi),
-        labelLarge = labelLarge.copy(fontWeight = semi), labelMedium = labelMedium.copy(fontWeight = semi),
+/** Bundled typefaces, so the look is the same on every phone. Roboto Flex is the default. */
+object AppFonts {
+    val RobotoFlex = FontFamily(
+        Font(R.font.roboto_flex_regular, FontWeight.Normal), Font(R.font.roboto_flex_medium, FontWeight.Medium),
+        Font(R.font.roboto_flex_semibold, FontWeight.SemiBold), Font(R.font.roboto_flex_bold, FontWeight.Bold),
     )
+    val Roboto = FontFamily(
+        Font(R.font.roboto_regular, FontWeight.Normal), Font(R.font.roboto_medium, FontWeight.Medium),
+        Font(R.font.roboto_medium, FontWeight.SemiBold), Font(R.font.roboto_bold, FontWeight.Bold),
+    )
+    val Inter = FontFamily(
+        Font(R.font.inter_regular, FontWeight.Normal), Font(R.font.inter_medium, FontWeight.Medium),
+        Font(R.font.inter_semibold, FontWeight.SemiBold), Font(R.font.inter_bold, FontWeight.Bold),
+    )
+    /** Google Sans Flex is the typeface of Material 3 Expressive. */
+    val GoogleSansFlex = FontFamily(
+        Font(R.font.google_sans_flex_regular, FontWeight.Normal), Font(R.font.google_sans_flex_medium, FontWeight.Medium),
+        Font(R.font.google_sans_flex_semibold, FontWeight.SemiBold), Font(R.font.google_sans_flex_bold, FontWeight.Bold),
+    )
+
+    fun of(key: String): FontFamily = when (key) { "roboto" -> Roboto; "inter" -> Inter; "googlesansflex" -> GoogleSansFlex; else -> RobotoFlex }
+}
+
+private fun TextStyle.w(weight: FontWeight, family: FontFamily) = copy(fontFamily = family, fontWeight = weight)
+
+/** M3 Expressive type: the baseline scale with heavier "emphasized" weights on headlines, titles and labels. */
+private fun expressiveTypography(family: FontFamily): Typography = with(Typography()) {
+    val bold = FontWeight.Bold
+    val semi = FontWeight.SemiBold
+    copy(
+        displayLarge = displayLarge.w(bold, family), displayMedium = displayMedium.w(bold, family), displaySmall = displaySmall.w(bold, family),
+        headlineLarge = headlineLarge.w(bold, family), headlineMedium = headlineMedium.w(bold, family), headlineSmall = headlineSmall.w(bold, family),
+        titleLarge = titleLarge.w(bold, family), titleMedium = titleMedium.w(semi, family), titleSmall = titleSmall.w(semi, family),
+        bodyLarge = bodyLarge.copy(fontFamily = family), bodyMedium = bodyMedium.copy(fontFamily = family), bodySmall = bodySmall.copy(fontFamily = family),
+        labelLarge = labelLarge.w(semi, family), labelMedium = labelMedium.w(semi, family), labelSmall = labelSmall.copy(fontFamily = family),
+    )
+}
+
+private val typographies = HashMap<String, Typography>()
+private fun typographyFor(key: String): Typography = typographies.getOrPut(key) { expressiveTypography(AppFonts.of(key)) }
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable
@@ -143,7 +191,7 @@ fun ExpenserTheme(settings: AppSettings, content: @Composable () -> Unit) {
         settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         settings.accent.isNotBlank() -> schemeFromSeed(
-            runCatching { Color(android.graphics.Color.parseColor(settings.accent)) }.getOrDefault(Color(0xFF4CAF50)), dark,
+            runCatching { Color(android.graphics.Color.parseColor(settings.accent)) }.getOrDefault(Color(0xFF0061A4)), dark,
         )
         dark -> DefaultDark
         else -> DefaultLight
@@ -151,30 +199,29 @@ fun ExpenserTheme(settings: AppSettings, content: @Composable () -> Unit) {
     val income = if (dark) IncomeColors(c(0x1E9E4A), c(0x00210D), c(0x005229), c(0x8DF9AC), c(0xD7363B))
     else IncomeColors(c(0x0B7A3B), Color.White, c(0x8DF9AC), c(0x00210D), c(0xC62828))
 
-    val scale = when (settings.fontSize) { "sm" -> 0.92f; "lg" -> 1.1f; else -> 1f }
+    // System bar icons follow the app theme (not only the phone's), so they stay readable when the two differ.
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = view.context.findActivity()?.window ?: return@SideEffect
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !dark
+            controller.isAppearanceLightNavigationBars = !dark
+        }
+    }
+
+    val scale = when (settings.fontSize) { "sm" -> 0.92f; "lg" -> 1.12f; else -> 1f }
     val base = LocalDensity.current
+    val density = remember(base.density, base.fontScale, scale) { Density(base.density, base.fontScale * scale) }
     CompositionLocalProvider(
         LocalIncomeColors provides income,
-        LocalDensity provides Density(base.density, base.fontScale * scale),
+        LocalDensity provides density,
+        LocalGlassEnabled provides settings.glass,
     ) {
-        MaterialTheme(colorScheme = scheme, shapes = ExpenserShapes, typography = ExpressiveTypography, content = content)
+        MaterialTheme(
+            colorScheme = scheme, shapes = ExpenserShapes,
+            typography = typographyFor(settings.font),
+            content = content,
+        )
     }
-}
-
-/** Cross-fades every colour role when the theme / accent changes. */
-@Composable
-private fun ColorScheme.animated(): ColorScheme {
-    val spec = androidx.compose.animation.core.tween<Color>(350)
-    @Composable fun a(c: Color) = androidx.compose.animation.animateColorAsState(c, spec, label = "scheme").value
-    return copy(
-        primary = a(primary), onPrimary = a(onPrimary), primaryContainer = a(primaryContainer), onPrimaryContainer = a(onPrimaryContainer),
-        secondary = a(secondary), onSecondary = a(onSecondary), secondaryContainer = a(secondaryContainer), onSecondaryContainer = a(onSecondaryContainer),
-        tertiary = a(tertiary), onTertiary = a(onTertiary), tertiaryContainer = a(tertiaryContainer), onTertiaryContainer = a(onTertiaryContainer),
-        error = a(error), errorContainer = a(errorContainer), onErrorContainer = a(onErrorContainer),
-        background = a(background), onBackground = a(onBackground), surface = a(surface), onSurface = a(onSurface),
-        surfaceVariant = a(surfaceVariant), onSurfaceVariant = a(onSurfaceVariant), outline = a(outline), outlineVariant = a(outlineVariant),
-        surfaceContainerLowest = a(surfaceContainerLowest), surfaceContainerLow = a(surfaceContainerLow), surfaceContainer = a(surfaceContainer),
-        surfaceContainerHigh = a(surfaceContainerHigh), surfaceContainerHighest = a(surfaceContainerHighest),
-        inverseSurface = a(inverseSurface), inverseOnSurface = a(inverseOnSurface), inversePrimary = a(inversePrimary),
-    )
 }

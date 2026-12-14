@@ -3,11 +3,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Single source of truth. versionCode = MAJOR*10000 + MINOR*100 + PATCH (1.6.0 -> 10600).
-val appVersion = "1.6.0"
+// Single source of truth. versionCode = MAJOR*10000 + MINOR*100 + PATCH (1.6.1 -> 10601).
+val appVersion = "1.6.1"
 val versionParts = appVersion.split(".").map { it.toInt() }
 
-base { archivesName.set("ThemeWall") }
+base { archivesName.set("theme-wall") }
 
 android {
     namespace = "com.gnort67.wallpaperswitcher"
@@ -32,13 +32,13 @@ android {
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
 }
 
-// Deliverable named after the app: build/outputs/apk/<buildType>/ThemeWall.apk
+// Deliverable named after the app, kebab-case: build/outputs/apk/<buildType>/theme-wall.apk
 afterEvaluate {
     listOf("Debug", "Release").forEach { variant ->
         tasks.findByName("assemble$variant")?.doLast {
             val dir = layout.buildDirectory.dir("outputs/apk/${variant.lowercase()}").get().asFile
-            dir.listFiles { f -> f.extension == "apk" && f.name != "ThemeWall.apk" }
-                ?.firstOrNull()?.copyTo(File(dir, "ThemeWall.apk"), overwrite = true)
+            dir.listFiles { f -> f.extension == "apk" && f.name != "theme-wall.apk" }
+                ?.firstOrNull()?.copyTo(File(dir, "theme-wall.apk"), overwrite = true)
         }
     }
 }

@@ -24,8 +24,9 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 
 /**
- * Daily reminder driven by AlarmManager (set-and-allow-while-idle: fires near the chosen time even in Doze, needs no special
- * permission). The alarm re-arms itself every time it fires, after a reboot / app update / time-zone change.
+ * Daily reminder driven by AlarmManager. It fires on the exact minute (even in Doze) when the phone allows exact alarms, and
+ * otherwise as close as Android permits. The alarm re-arms itself every time it fires, after a reboot / app update / time or
+ * time-zone change, and every time the app starts.
  */
 object ReminderScheduler {
     const val CHANNEL_ID = "daily_reminder"
@@ -34,7 +35,6 @@ object ReminderScheduler {
     const val REPORT_CHANNEL_ID = "report_reminder"
     const val WEEKLY = 1
     const val MONTHLY = 2
-    private const val REPORT_HOUR = 8
     private const val NOTIFICATION_ID = 1001
     private const val ALARM_CODE = 7001
 
@@ -60,12 +60,19 @@ object ReminderScheduler {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    /** Next report time: weekly = next Monday 08:00, monthly = next 1st 08:00. */
-    private fun nextReport(kind: Int): Long {
+    /** Parses "HH:mm" into (hour, minute), falling back to [defH]:00. */
+    private fun hm(time: String, defH: Int): Pair<Int, Int> {
+        val p = time.split(":").map { it.toIntOrNull() }
+        return (p.getOrNull(0) ?: defH).coerceIn(0, 23) to (p.getOrNull(1) ?: 0).coerceIn(0, 59)
+    }
+
+    /** Next report time: weekly = next Monday, monthly = next 1st, both at the user's chosen [time]. */
+    private fun nextReport(kind: Int, time: String): Long {
         val now = System.currentTimeMillis()
+        val (h, m) = hm(time, 8)
         val c = Calendar.getInstance().apply {
             timeInMillis = now
-            set(Calendar.HOUR_OF_DAY, REPORT_HOUR); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
         }
         if (kind == WEEKLY) {
             c.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
@@ -77,18 +84,28 @@ object ReminderScheduler {
         return c.timeInMillis
     }
 
-    fun scheduleReport(context: Context, kind: Int) {
-        context.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextReport(kind), reportIntent(context, kind))
+    /** Exact alarm when allowed (Android 12+ lets the user revoke it), otherwise the closest the system permits. */
+    private fun arm(context: Context, at: Long, pi: PendingIntent) {
+        val am = context.getSystemService(AlarmManager::class.java)
+        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+        try {
+            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        } catch (e: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        }
     }
+
+    fun scheduleReport(context: Context, kind: Int, time: String) = arm(context, nextReport(kind, time), reportIntent(context, kind))
 
     fun cancelReport(context: Context, kind: Int) {
         context.getSystemService(AlarmManager::class.java).cancel(reportIntent(context, kind))
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID + kind)
     }
 
-    fun restoreReports(context: Context, weekly: Boolean, monthly: Boolean) {
-        if (weekly) scheduleReport(context, WEEKLY) else cancelReport(context, WEEKLY)
-        if (monthly) scheduleReport(context, MONTHLY) else cancelReport(context, MONTHLY)
+    fun restoreReports(context: Context, s: com.expenser.app.data.AppSettings) {
+        if (s.reportWeekly) scheduleReport(context, WEEKLY, s.reportWeeklyTime) else cancelReport(context, WEEKLY)
+        if (s.reportMonthly) scheduleReport(context, MONTHLY, s.reportMonthlyTime) else cancelReport(context, MONTHLY)
     }
 
     /** Posts a report reminder. Tapping it opens the Statistics tab. */
@@ -123,17 +140,14 @@ object ReminderScheduler {
 
     /** Arms the next alarm at [time] ("HH:mm"), today if still ahead, otherwise tomorrow. Replaces any earlier alarm. */
     fun schedule(context: Context, time: String) {
-        val parts = time.split(":").map { it.toIntOrNull() }
-        val h = (parts.getOrNull(0) ?: 6).coerceIn(0, 23)
-        val m = (parts.getOrNull(1) ?: 0).coerceIn(0, 59)
+        val (h, m) = hm(time, 6)
         val now = System.currentTimeMillis()
         val next = Calendar.getInstance().apply {
             timeInMillis = now
             set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
             if (timeInMillis <= now + 1000) add(Calendar.DAY_OF_MONTH, 1)
         }.timeInMillis
-        val am = context.getSystemService(AlarmManager::class.java)
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, alarmIntent(context))
+        arm(context, next, alarmIntent(context))
     }
 
     fun cancel(context: Context) {
@@ -177,7 +191,7 @@ object ReminderScheduler {
     suspend fun restore(context: Context) {
         val s = (context.applicationContext as ExpenserApp).settingsStore.flow.first()
         if (s.reminderEnabled) schedule(context, s.reminderTime) else cancel(context)
-        restoreReports(context, s.reportWeekly, s.reportMonthly)
+        restoreReports(context, s)
     }
 }
 
@@ -208,7 +222,7 @@ class ReportReceiver : BroadcastReceiver() {
                 val on = if (kind == ReminderScheduler.WEEKLY) s.reportWeekly else s.reportMonthly
                 if (on) {
                     ReminderScheduler.showReport(context, kind)
-                    ReminderScheduler.scheduleReport(context, kind)
+                    ReminderScheduler.scheduleReport(context, kind, if (kind == ReminderScheduler.WEEKLY) s.reportWeeklyTime else s.reportMonthlyTime)
                 }
             } finally { pending.finish() }
         }

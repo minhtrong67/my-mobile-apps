@@ -31,16 +31,25 @@ if (googleServicesFile.exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
-val appVersionName = "1.13.0"
-val appVersionCode = 21
-// APK naming convention: expenser-<versionName>-<versionCode>-<buildType>.apk (e.g. expenser-1.10.0-15-release.apk)
-base.archivesName.set("expenser-$appVersionName-$appVersionCode")
+val appVersionName = "2.0.0"
+val appVersionCode = 22
+// APK naming: release = expenser.apk, debug = expenser-debug.apk
+base.archivesName.set("expenser")
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 android {
     namespace = "com.expenser.app"
     compileSdk = 36
+
+    // Release APK is simply "expenser.apk"; other build types get a suffix so they never overwrite it.
+    applicationVariants.all {
+        val type = buildType.name
+        outputs.all {
+            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
+                if (type == "release") "expenser.apk" else "expenser-$type.apk"
+        }
+    }
 
     defaultConfig {
         applicationId = "com.expenser.app"
@@ -106,6 +115,5 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1")
 
     implementation("androidx.datastore:datastore-preferences:1.1.1")
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
 }

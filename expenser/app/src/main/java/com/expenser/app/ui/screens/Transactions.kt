@@ -1,5 +1,7 @@
 package com.expenser.app.ui.screens
 
+import com.expenser.app.ui.theme.withBars
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -83,7 +85,7 @@ fun TransactionsScreen(vm: MainViewModel, onEdit: (Tx) -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
         val inc = LocalIncomeColors.current
-        LazyColumn(Modifier.fillMaxSize(), state = listState0, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState0, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp).withBars(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item(key = "stats") {
                 Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatTile(Icons.Rounded.ArrowUpward, stringResource(R.string.tx_month_income), Format.money(monthStats.first), inc.container, inc.onContainer, Modifier.weight(1f).fillMaxHeight())
@@ -257,7 +259,6 @@ private fun CalendarView(transactions: List<Tx>, catById: Map<String, Category>,
                         ) {
                             Column(Modifier.padding(2.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 Text("$dayNum", style = MaterialTheme.typography.labelLarge, fontWeight = if (tinted || dayStart == today) FontWeight.Bold else FontWeight.Normal)
-                                if (tinted) Text(Format.compactMoney(net), style = MaterialTheme.typography.labelSmall, maxLines = 1)
                             }
                         }
                     }

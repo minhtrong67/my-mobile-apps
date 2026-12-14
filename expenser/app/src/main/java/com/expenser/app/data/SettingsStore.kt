@@ -16,10 +16,14 @@ data class AppSettings(
     val accent: String = "", // "" = default Material 3 blue, otherwise #RRGGBB
     val dynamicColor: Boolean = false, // Material You wallpaper colours (Android 12+)
     val fontSize: String = "md", // sm | md | lg
+    val font: String = "robotoflex", // roboto | inter | robotoflex | googlesansflex
+    val glass: Boolean = false, // frosted glass (translucent blur) on bars, drawer, dialogs
     val reminderEnabled: Boolean = false,
     val reminderTime: String = "06:00",
     val reportWeekly: Boolean = false,
     val reportMonthly: Boolean = false,
+    val reportWeeklyTime: String = "08:00", // Mondays
+    val reportMonthlyTime: String = "08:00", // 1st of the month
     val seeded: Boolean = false,
 )
 
@@ -29,10 +33,14 @@ class SettingsStore(private val context: Context) {
         val accent = stringPreferencesKey("accent")
         val dynamic = booleanPreferencesKey("dynamicColor")
         val fontSize = stringPreferencesKey("fontSize")
+        val font = stringPreferencesKey("font")
+        val glass = booleanPreferencesKey("glass")
         val reminderEnabled = booleanPreferencesKey("reminderEnabled")
         val reminderTime = stringPreferencesKey("reminderTime")
         val reportWeekly = booleanPreferencesKey("reportWeekly")
         val reportMonthly = booleanPreferencesKey("reportMonthly")
+        val reportWeeklyTime = stringPreferencesKey("reportWeeklyTime")
+        val reportMonthlyTime = stringPreferencesKey("reportMonthlyTime")
         val seeded = booleanPreferencesKey("seeded")
     }
 
@@ -43,10 +51,14 @@ class SettingsStore(private val context: Context) {
             accent = p[K.accent] ?: d.accent,
             dynamicColor = p[K.dynamic] ?: d.dynamicColor,
             fontSize = p[K.fontSize] ?: d.fontSize,
+            font = p[K.font] ?: d.font,
+            glass = p[K.glass] ?: d.glass,
             reminderEnabled = p[K.reminderEnabled] ?: d.reminderEnabled,
             reminderTime = p[K.reminderTime] ?: d.reminderTime,
             reportWeekly = p[K.reportWeekly] ?: d.reportWeekly,
             reportMonthly = p[K.reportMonthly] ?: d.reportMonthly,
+            reportWeeklyTime = p[K.reportWeeklyTime] ?: d.reportWeeklyTime,
+            reportMonthlyTime = p[K.reportMonthlyTime] ?: d.reportMonthlyTime,
             seeded = p[K.seeded] ?: d.seeded,
         )
     }
@@ -59,6 +71,8 @@ class SettingsStore(private val context: Context) {
     suspend fun setAccent(v: String) = edit { it[K.accent] = v }
     suspend fun setDynamicColor(v: Boolean) = edit { it[K.dynamic] = v }
     suspend fun setFontSize(v: String) = edit { it[K.fontSize] = v }
+    suspend fun setFont(v: String) = edit { it[K.font] = v }
+    suspend fun setGlass(v: Boolean) = edit { it[K.glass] = v }
     suspend fun setReminder(enabled: Boolean, time: String) = edit {
         it[K.reminderEnabled] = enabled
         it[K.reminderTime] = time
@@ -67,10 +81,14 @@ class SettingsStore(private val context: Context) {
         it[K.reportWeekly] = weekly
         it[K.reportMonthly] = monthly
     }
+    suspend fun setReportTimes(weekly: String, monthly: String) = edit {
+        it[K.reportWeeklyTime] = weekly
+        it[K.reportMonthlyTime] = monthly
+    }
     suspend fun markSeeded() = edit { it[K.seeded] = true }
 
-    /** Resets appearance only (data and language are kept), like the web app's "Restore settings". */
+    /** Resets appearance only (data, language and reminders are kept), like the web app's "Restore settings". */
     suspend fun resetAppearance() = edit {
-        it.remove(K.themeMode); it.remove(K.accent); it.remove(K.dynamic); it.remove(K.fontSize)
+        it.remove(K.themeMode); it.remove(K.accent); it.remove(K.dynamic); it.remove(K.fontSize); it.remove(K.font); it.remove(K.glass)
     }
 }

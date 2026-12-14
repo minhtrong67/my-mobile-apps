@@ -2,6 +2,7 @@
 
 package com.minhtrong67.moody.ui.screens
 
+import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -85,6 +86,8 @@ import com.minhtrong67.moody.data.Entry
 import com.minhtrong67.moody.ui.LocalActivities
 import com.minhtrong67.moody.ui.LocalLocale
 import com.minhtrong67.moody.ui.LocalMoods
+import com.minhtrong67.moody.ui.components.AccordionEnter
+import com.minhtrong67.moody.ui.components.AccordionExit
 import com.minhtrong67.moody.ui.components.ActionButton
 import com.minhtrong67.moody.ui.components.ConfirmDialog
 import com.minhtrong67.moody.ui.components.DropdownField
@@ -172,8 +175,13 @@ fun HistoryScreen(
     }
 
     val ins = LocalContentInsets.current
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val showTop by remember { androidx.compose.runtime.derivedStateOf { listState.firstVisibleItemIndex > 3 } }
+    Box(modifier.fillMaxSize()) {
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
+        state = listState,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = ins.calculateTopPadding(), bottom = 96.dp + ins.calculateBottomPadding()),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -216,7 +224,7 @@ fun HistoryScreen(
                                 Icon(if (filtersOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
                             }
                         }
-                        AnimatedVisibility(filtersOpen) {
+                        AnimatedVisibility(filtersOpen, enter = AccordionEnter, exit = AccordionExit) {
                             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 DropdownField(
                                     stringResource(R.string.history_period),
@@ -263,6 +271,12 @@ fun HistoryScreen(
                 }
             }
         }
+    }
+    // above the "new check-in" button (56 dp + 16 dp margin) so the two never overlap
+    com.minhtrong67.moody.ui.components.ScrollToTopButton(
+        showTop, { scope.launch { listState.animateScrollToItem(0) } },
+        Modifier.align(Alignment.BottomEnd).padding(bottom = ins.calculateBottomPadding() + 72.dp).padding(16.dp),
+    )
     }
 }
 

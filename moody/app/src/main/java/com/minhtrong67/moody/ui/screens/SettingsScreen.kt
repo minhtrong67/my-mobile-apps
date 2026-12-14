@@ -51,6 +51,8 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CalendarViewWeek
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.FormatSize
@@ -108,6 +110,9 @@ import com.minhtrong67.moody.ui.MainViewModel
 import com.minhtrong67.moody.ui.components.ActionButton
 import com.minhtrong67.moody.ui.components.DropdownField
 import com.minhtrong67.moody.ui.components.DynamicPreview
+import com.minhtrong67.moody.ui.components.AccordionEnter
+import com.minhtrong67.moody.ui.components.AccordionExit
+import com.minhtrong67.moody.ui.components.FrostSupported
 import com.minhtrong67.moody.ui.components.GroupTitle
 import com.minhtrong67.moody.ui.components.LocalContentInsets
 import com.minhtrong67.moody.ui.components.LogoutDialog
@@ -151,10 +156,19 @@ fun SettingsScreen(
     var dataOpen by rememberSaveable { mutableStateOf(false) }
     var format by rememberSaveable { mutableStateOf("json") }
     var busy by remember { mutableStateOf(false) }
-    var showTime by remember { mutableStateOf(false) }
+    var timeFor by remember { mutableStateOf<String?>(null) }   // "daily" | "weekly" | "monthly"
     var helpOpen by rememberSaveable { mutableStateOf(false) }
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
     val ins = LocalContentInsets.current
+    val locale = com.minhtrong67.moody.ui.LocalLocale.current
+    val weekdayOptions = remember(locale) {
+        (1..7).map { it.toString() to java.time.DayOfWeek.of(it).getDisplayName(java.time.format.TextStyle.FULL, locale).replaceFirstChar { c -> c.titlecase(locale) } }
+    }
+    val monthDayOptions = remember(locale) { (1..28).map { it.toString() to ctx.getString(R.string.settings_dayOfMonth, it) } }
+    val fontOptions = listOf(
+        "roboto_flex" to "Roboto Flex", "google_sans_flex" to "Google Sans Flex", "inter" to "Inter", "roboto" to "Roboto",
+        "system" to stringResource(R.string.settings_fontSystem),
+    )
 
     // ---------------- reminders: permission state (refreshed whenever we come back from system settings) ----------------
     var notifOk by remember { mutableStateOf(Notifications.canPost(ctx)) }
@@ -280,9 +294,15 @@ fun SettingsScreen(
     fun pickImport() { picker.launch(arrayOf("*/*")) }
 
     // ---------------- UI ----------------
-    if (showTime) {
-        val (h, m) = settings.dailyTime.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 20) to (it.getOrNull(1)?.toIntOrNull() ?: 0) }
-        TimePickerDialog(h, m, onConfirm = { hh, mm -> vm.setDailyTime("%02d:%02d".format(hh, mm)); showTime = false }, onDismiss = { showTime = false })
+    timeFor?.let { which ->
+        val cur = when (which) { "weekly" -> settings.weeklyTime; "monthly" -> settings.monthlyTime; else -> settings.dailyTime }
+        val fallback = if (which == "daily") 20 else 9
+        val (h, m) = cur.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: fallback) to (it.getOrNull(1)?.toIntOrNull() ?: 0) }
+        TimePickerDialog(h, m, onConfirm = { hh, mm ->
+            val v = "%02d:%02d".format(hh, mm)
+            when (which) { "weekly" -> vm.setWeeklyTime(v); "monthly" -> vm.setMonthlyTime(v); else -> vm.setDailyTime(v) }
+            timeFor = null
+        }, onDismiss = { timeFor = null })
     }
 
     if (confirmLogout) LogoutDialog(onConfirm = { confirmLogout = false; vm.logout() }, onDismiss = { confirmLogout = false })
@@ -357,7 +377,7 @@ fun SettingsScreen(
                         Icon(Icons.Rounded.ExpandMore, null, Modifier.rotate(rot), tint = if (dyn) cs.outlineVariant else cs.onSurfaceVariant)
                     },
                 )
-                AnimatedVisibility(colorsOpen && !dyn) {
+                AnimatedVisibility(colorsOpen && !dyn, enter = AccordionEnter, exit = AccordionExit) {
                     Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Palettes.all.forEach { p ->
@@ -378,13 +398,21 @@ fun SettingsScreen(
                     },
                 )
                 Divider()
-                SwitchItem(
-                    title = stringResource(R.string.settings_systemFont),
-                    subtitle = stringResource(if (settings.systemFont) R.string.settings_systemFontOn else R.string.settings_systemFontOff),
-                    checked = settings.systemFont,
+                SettingItem(
+                    title = stringResource(R.string.settings_font),
                     leading = { Icon(Icons.Rounded.TextFields, null, tint = cs.primary) },
-                ) { vm.setSystemFont(it) }
+                    trailing = { ValueMenu(fontOptions, settings.fontFamily, { vm.setFontFamily(it) }) },
+                )
                 Divider()
+                if (FrostSupported) {
+                    SwitchItem(
+                        title = stringResource(R.string.settings_frost),
+                        subtitle = stringResource(R.string.settings_frostHint),
+                        checked = settings.frost,
+                        leading = { Icon(Icons.Rounded.BlurOn, null, tint = cs.primary) },
+                    ) { vm.setFrost(it) }
+                    Divider()
+                }
                 SettingItem(
                     title = stringResource(R.string.settings_language),
                     leading = { Icon(Icons.Rounded.Language, null, tint = cs.primary) },
@@ -416,18 +444,25 @@ fun SettingsScreen(
             // ---------- Reminders ----------
             Section(stringResource(R.string.settings_reminders)) {
                 SwitchItem(stringResource(R.string.settings_remindDaily), settings.dailyEnabled,
-                    subtitle = if (settings.dailyEnabled) settings.dailyTime else null,
-                    onSubtitleClick = { showTime = true },
                     leading = { Icon(Icons.Rounded.Notifications, null, tint = cs.primary) }) { on ->
                     if (on) withNotifPermission { vm.setDailyEnabled(true) } else vm.setDailyEnabled(false)
                 }
+                ReminderOptions(settings.dailyEnabled) { TimeChip(settings.dailyTime) { timeFor = "daily" } }
                 Divider()
-                SwitchItem(stringResource(R.string.settings_remindWeekly), settings.weeklyEnabled, subtitle = stringResource(R.string.settings_remindWeeklyWhen), leading = { Icon(Icons.Rounded.CalendarViewWeek, null, tint = cs.primary) }) { on ->
+                SwitchItem(stringResource(R.string.settings_remindWeekly), settings.weeklyEnabled, leading = { Icon(Icons.Rounded.DateRange, null, tint = cs.primary) }) { on ->
                     if (on) withNotifPermission { vm.setWeeklyEnabled(true) } else vm.setWeeklyEnabled(false)
                 }
+                ReminderOptions(settings.weeklyEnabled) {
+                    ValueMenu(weekdayOptions, settings.weeklyDay.toString(), { vm.setWeeklyDay(it.toInt()) })
+                    TimeChip(settings.weeklyTime) { timeFor = "weekly" }
+                }
                 Divider()
-                SwitchItem(stringResource(R.string.settings_remindMonthly), settings.monthlyEnabled, subtitle = stringResource(R.string.settings_remindMonthlyWhen), leading = { Icon(Icons.Rounded.CalendarMonth, null, tint = cs.primary) }) { on ->
+                SwitchItem(stringResource(R.string.settings_remindMonthly), settings.monthlyEnabled, leading = { Icon(Icons.Rounded.CalendarMonth, null, tint = cs.primary) }) { on ->
                     if (on) withNotifPermission { vm.setMonthlyEnabled(true) } else vm.setMonthlyEnabled(false)
+                }
+                ReminderOptions(settings.monthlyEnabled) {
+                    ValueMenu(monthDayOptions, settings.monthlyDay.toString(), { vm.setMonthlyDay(it.toInt()) })
+                    TimeChip(settings.monthlyTime) { timeFor = "monthly" }
                 }
                 Divider()
                 SettingItem(
@@ -441,7 +476,7 @@ fun SettingsScreen(
                         Icon(Icons.Rounded.ExpandMore, null, Modifier.rotate(rot), tint = cs.onSurfaceVariant)
                     },
                 )
-                AnimatedVisibility(helpOpen || needsAttention) {
+                AnimatedVisibility(helpOpen || needsAttention, enter = AccordionEnter, exit = AccordionExit) {
                     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (!notifOk) {
                             ActionButton(
@@ -533,7 +568,7 @@ fun SettingsScreen(
 private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column {
         GroupTitle(title)
-        MoodyCard(Modifier.fillMaxWidth().animateContentSize(), contentPadding = 0.dp, content = content)
+        MoodyCard(Modifier.fillMaxWidth(), contentPadding = 0.dp, content = content)
     }
 }
 
@@ -619,6 +654,27 @@ private fun startPageLabel(key: String): Int = when (key) {
 private fun colorName(ctx: Context, id: String): String {
     val res = ctx.resources.getIdentifier("themeColor_" + id.replace('-', '_'), "string", ctx.packageName)
     return if (res != 0) ctx.getString(res) else id
+}
+
+/** Day / time chips tucked under a reminder switch, aligned with the title text. */
+@Composable
+private fun ReminderOptions(visible: Boolean, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    AnimatedVisibility(visible, enter = AccordionEnter, exit = AccordionExit) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 68.dp, end = 16.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = content,
+        )
+    }
+}
+
+@Composable
+private fun TimeChip(time: String, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    androidx.compose.material3.Surface(onClick = onClick, shape = CircleShape, color = cs.secondaryContainer, contentColor = cs.onSecondaryContainer) {
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Text(time, style = MaterialTheme.typography.labelLarge)
+        }
+    }
 }
 
 @Composable

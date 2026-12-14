@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.minhtrong67.moody.data.ActivitiesState
@@ -25,14 +26,19 @@ data class Settings(
     val themeColor: String = Palettes.DEFAULT_ID,  // palette id (teal, blue, ...)
     val dynamicColor: Boolean = false,             // Material You: follow the wallpaper (Android 12+)
     val fontScale: Float = 1f,                     // 0.9 | 1 | 1.15
-    val systemFont: Boolean = true,                // true: phone font · false: Material 3 Expressive font (Roboto Flex)
+    val fontFamily: String = "roboto_flex",        // roboto_flex | google_sans_flex | inter | roboto | system
+    val frost: Boolean = true,                     // frosted glass (translucent blur) on bars, drawer, dialogs
     val language: String = "auto",                 // auto | vi | en
     val startPage: String = "today",
     val guest: Boolean = false,
     val dailyEnabled: Boolean = false,
     val dailyTime: String = "20:00",
     val weeklyEnabled: Boolean = false,
+    val weeklyDay: Int = 1,                        // 1 = Monday … 7 = Sunday
+    val weeklyTime: String = "09:00",
     val monthlyEnabled: Boolean = false,
+    val monthlyDay: Int = 1,                       // 1..28
+    val monthlyTime: String = "09:00",
     val checkedInDate: String = "",                // yyyy-MM-dd of the last known check-in "today" (skips the daily nudge)
 )
 
@@ -46,14 +52,19 @@ class SettingsStore(private val context: Context) {
         val themeColor = stringPreferencesKey("theme_color")
         val dynamicColor = booleanPreferencesKey("dynamic_color")
         val fontScale = stringPreferencesKey("font_scale")
-        val systemFont = booleanPreferencesKey("system_font")
+        val fontFamily = stringPreferencesKey("font_family")
+        val frost = booleanPreferencesKey("frost_glass")
         val language = stringPreferencesKey("language")
         val startPage = stringPreferencesKey("start_page")
         val guest = booleanPreferencesKey("guest")
         val dailyEnabled = booleanPreferencesKey("notif_daily_enabled")
         val dailyTime = stringPreferencesKey("notif_daily_time")
         val weeklyEnabled = booleanPreferencesKey("notif_weekly_enabled")
+        val weeklyDay = intPreferencesKey("notif_weekly_day")
+        val weeklyTime = stringPreferencesKey("notif_weekly_time")
         val monthlyEnabled = booleanPreferencesKey("notif_monthly_enabled")
+        val monthlyDay = intPreferencesKey("notif_monthly_day")
+        val monthlyTime = stringPreferencesKey("notif_monthly_time")
         val checkedInDate = stringPreferencesKey("checked_in_date")
         val localActivities = stringPreferencesKey("local_activities")
         val localMoods = stringPreferencesKey("local_moods")
@@ -65,14 +76,19 @@ class SettingsStore(private val context: Context) {
             themeColor = p[K.themeColor] ?: Palettes.DEFAULT_ID,
             dynamicColor = p[K.dynamicColor] ?: false,
             fontScale = p[K.fontScale]?.toFloatOrNull() ?: 1f,
-            systemFont = p[K.systemFont] ?: true,
+            fontFamily = p[K.fontFamily] ?: "roboto_flex",
+            frost = p[K.frost] ?: true,
             language = p[K.language] ?: "auto",
             startPage = p[K.startPage]?.takeIf { it in START_PAGES } ?: "today",
             guest = p[K.guest] ?: false,
             dailyEnabled = p[K.dailyEnabled] ?: false,
             dailyTime = p[K.dailyTime] ?: "20:00",
             weeklyEnabled = p[K.weeklyEnabled] ?: false,
+            weeklyDay = (p[K.weeklyDay] ?: 1).coerceIn(1, 7),
+            weeklyTime = p[K.weeklyTime] ?: "09:00",
             monthlyEnabled = p[K.monthlyEnabled] ?: false,
+            monthlyDay = (p[K.monthlyDay] ?: 1).coerceIn(1, 28),
+            monthlyTime = p[K.monthlyTime] ?: "09:00",
             checkedInDate = p[K.checkedInDate] ?: "",
         )
     }
@@ -81,7 +97,12 @@ class SettingsStore(private val context: Context) {
     suspend fun setThemeColor(v: String) { ds.edit { it[K.themeColor] = v } }
     suspend fun setDynamicColor(v: Boolean) { ds.edit { it[K.dynamicColor] = v } }
     suspend fun setFontScale(v: Float) { ds.edit { it[K.fontScale] = v.toString() } }
-    suspend fun setSystemFont(v: Boolean) { ds.edit { it[K.systemFont] = v } }
+    suspend fun setFontFamily(v: String) { ds.edit { it[K.fontFamily] = v } }
+    suspend fun setFrost(v: Boolean) { ds.edit { it[K.frost] = v } }
+    suspend fun setWeeklyDay(v: Int) { ds.edit { it[K.weeklyDay] = v } }
+    suspend fun setWeeklyTime(v: String) { ds.edit { it[K.weeklyTime] = v } }
+    suspend fun setMonthlyDay(v: Int) { ds.edit { it[K.monthlyDay] = v } }
+    suspend fun setMonthlyTime(v: String) { ds.edit { it[K.monthlyTime] = v } }
     suspend fun setLanguage(v: String) { ds.edit { it[K.language] = v } }
     suspend fun setStartPage(v: String) { ds.edit { it[K.startPage] = v } }
     suspend fun setGuest(v: Boolean) { ds.edit { it[K.guest] = v } }

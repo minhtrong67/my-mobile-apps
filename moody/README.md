@@ -25,9 +25,9 @@ Check in once a day, look back, understand yourself.
 | 🌤️ | **Today** | Greeting, today's check-in, streak, weekly average, week strip, recent entries |
 | ✍️ | **Check-in** | Five moods, activity chips, note, date & time picker. Saving or updating never asks to confirm |
 | 🗓️ | **History** | Search, filters, sorting, swipe to edit / delete, month calendar |
-| 📊 | **Statistics** | Day · week · month · year views, mood & activity charts, wavy progress bars |
-| 🖼️ | **Report image** | One-tap 1080 × 1920 PNG saved to *Pictures/Moody* |
-| 🔔 | **Reminders** | Daily check-in, weekly and monthly reports — work with the app closed |
+| 📊 | **Statistics** | Week · month · year views, mood & activity charts, average mood by weekday, animated wavy progress bars — tap one to list its entries |
+| 🖼️ | **Report image** | One-tap 1080 × 1920 PNG saved to *Pictures/Moody*, colored to match your light / dark theme |
+| 🔔 | **Reminders** | Daily check-in, weekly and monthly reports — you choose the day and time of each; they work with the app closed |
 | ☁️ | **Sync** | Guest mode (on-device) or Google sign-in with Firestore sync |
 | 📦 | **Data** | Export / import everything as JSON or CSV |
 
@@ -36,10 +36,10 @@ Check in once a day, look back, understand yourself.
 | | |
 |---|---|
 | **Material 3 Expressive** | Expressive shapes, springs and typography, tonal surfaces, wavy progress |
-| **Frosted glass** | Translucent blur on the top bar, navigation bar and dialogs (Android 12+); a solid tint on older versions |
+| **Frosted glass** | Translucent blur on the top bar, navigation bar, side menu, dialogs and sheets (Android 12+). Can be switched off in Settings |
 | **Color** | 19 Material palettes or **Material You** (follows your wallpaper) |
 | **Theme** | Light · Dark · System |
-| **Font** | Your phone's font, or the Material 3 Expressive font (Roboto Flex) |
+| **Font** | Roboto Flex (default) · Google Sans Flex · Inter · Roboto · system default |
 | **Text size** | Small · Medium · Large |
 | **Language** | English · Tiếng Việt · System — switches instantly |
 
@@ -62,8 +62,8 @@ Min SDK **26** (Android 8.0) · Target / compile SDK **35**
 **Requirements:** Android Studio Ladybug (2024.2)+ · JDK 17 · a device or emulator (API 26+)
 
 ```bash
-git clone <your-repo-url> Moody
-cd Moody
+git clone <repo-url> moody
+cd moody
 ./gradlew installDebug        # Windows: .\gradlew.bat installDebug
 ```
 
@@ -96,7 +96,7 @@ Firebase settings live in a git-ignored `.env` file (no `google-services.json`).
 ./gradlew assembleRelease
 ```
 
-Output: `app/build/outputs/apk/release/Moody.apk`
+Output: `app/build/outputs/apk/release/moody.apk`
 
 - **Signing** — copy `keystore.properties.example` to `keystore.properties` and fill it in. Without it the APK is signed with the debug key (fine for sideloading).
 - **Version** — change `appVersionName` / `appVersionCode` at the top of `app/build.gradle.kts`.
@@ -155,7 +155,7 @@ Moody is **100% open source**. Issues and pull requests are welcome.
 
 | | |
 |---|---|
-| **Author** | `minhtrong67` |
+| **Author** | GitHub: `minhtrong67` |
 | **AI support** | `Claude Sonnet 5.5` by [Anthropic](https://www.anthropic.com) |
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE). Bundled fonts (Roboto, Roboto Flex, Inter, Google Sans Flex) are licensed under the [SIL Open Font License](https://openfontlicense.org).

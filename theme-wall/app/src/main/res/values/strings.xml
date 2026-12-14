@@ -85,7 +85,7 @@
     <string name="palette_pink">Pink</string>
     <string name="palette_red">Red</string>
     <string name="palette_orange">Orange</string>
-    <string name="palette_amber">Amber</string>
+    <string name="palette_amber">Yellow</string>
     <string name="palette_green">Green</string>
     <string name="palette_teal">Teal</string>
     <string name="palette_cyan">Cyan</string>
@@ -97,7 +97,11 @@
     <string name="size_medium">Medium</string>
     <string name="size_large">Large</string>
     <string name="font">Font</string>
-    <string name="font_material">Material</string>
+    <string name="font_default">Default</string>
+    <string name="font_roboto_flex">Roboto Flex</string>
+    <string name="font_google_sans_flex">Google Sans Flex</string>
+    <string name="font_inter">Inter</string>
+    <string name="font_roboto">Roboto</string>
     <string name="font_system">System</string>
 
     <string name="language">Language</string>

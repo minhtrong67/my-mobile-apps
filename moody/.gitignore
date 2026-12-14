@@ -46,3 +46,12 @@ Thumbs.db
 *.log
 *.tmp
 *.swp
+
+# ---- Misc ----
+*.zip
+*.bak
+*.orig
+.env.backup
+desktop.ini
+lint-results*.xml
+.claude/

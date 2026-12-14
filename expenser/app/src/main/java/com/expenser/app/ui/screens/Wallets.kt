@@ -1,5 +1,9 @@
 package com.expenser.app.ui.screens
 
+import com.expenser.app.ui.theme.LocalBarInsets
+
+import com.expenser.app.ui.theme.withBars
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.verticalScroll
@@ -39,7 +43,7 @@ fun WalletsScreen(vm: MainViewModel) {
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(state = listState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 104.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(state = listState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 104.dp).withBars(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 StatTile(Icons.Rounded.AccountBalanceWallet, stringResource(R.string.wallet_total_all), Format.money(wallets.sumOf { it.balance }),
                     MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, Modifier.fillMaxWidth(),
@@ -69,7 +73,7 @@ fun WalletsScreen(vm: MainViewModel) {
             }
         }
         ScrollToTop(listState)
-        ScreenFab({ editor = WalletEditorState(null) }, Modifier.align(Alignment.BottomEnd))
+        ScreenFab({ editor = WalletEditorState(null) }, Modifier.align(Alignment.BottomEnd).padding(bottom = LocalBarInsets.current.bottom), label = stringResource(R.string.wallet_add))
     }
 
     editor?.let { st -> WalletEditor(st, wallets, onDismiss = { editor = null }, vm = vm) }

@@ -10,7 +10,10 @@ import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 
 /** Tiny hand-rolled service locator — keeps the project free of DI-framework setup. */
 class ExpenserApp : Application(), ImageLoaderFactory {
@@ -32,5 +35,7 @@ class ExpenserApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         ReminderScheduler.createChannel(this)
+        // Re-arm saved reminders in the background (an alarm can be lost after a force-stop or a cleaner app).
+        CoroutineScope(Dispatchers.Default).launch { runCatching { ReminderScheduler.restore(this@ExpenserApp) } }
     }
 }

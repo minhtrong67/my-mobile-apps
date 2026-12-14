@@ -12,6 +12,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -214,7 +215,7 @@ fun MoodyDialog(
         Surface(
             modifier = modifier.padding(horizontal = 20.dp).fillMaxWidth().widthIn(max = 440.dp),
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (FrostSupported) 0.88f else 1f),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (frostOn()) 0.95f else 1f),   // blur is behind the window; keep the text area readable
             tonalElevation = 0.dp,
         ) {
             Column(Modifier.padding(24.dp), horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
@@ -257,6 +258,12 @@ fun ConfirmDialog(
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
+
+/** Open / close transitions for accordions: same duration and curve both ways (the system default closes much slower than it opens). */
+val AccordionEnter: androidx.compose.animation.EnterTransition =
+    androidx.compose.animation.expandVertically(tween(240, easing = FastOutSlowInEasing)) + fadeIn(tween(200))
+val AccordionExit: androidx.compose.animation.ExitTransition =
+    androidx.compose.animation.shrinkVertically(tween(240, easing = FastOutSlowInEasing)) + fadeOut(tween(160))
 
 /** Long-press tooltip for icon-only buttons. The system position provider flips / shifts it so it never leaves the screen. */
 @Composable
@@ -451,6 +458,12 @@ fun WavyProgress(progress: Float, color: Color, modifier: Modifier = Modifier, i
         anim.animateTo(progress.coerceIn(0f, 1f), tween(750, easing = FastOutSlowInEasing))
     }
     val track = color.copy(alpha = 0.28f)
+    // The wave travels along the bar (one full period every 1.6 s) — read in the draw phase only, so no recomposition.
+    val phase by androidx.compose.animation.core.rememberInfiniteTransition(label = "wave").animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(tween(1600, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "phase",
+    )
     Canvas(modifier.fillMaxWidth().height(14.dp)) {
         val stroke = 4.dp.toPx()
         val amp = 2.6.dp.toPx()
@@ -460,11 +473,11 @@ fun WavyProgress(progress: Float, color: Color, modifier: Modifier = Modifier, i
         if (anim.value > 0.001f) {
             val path = Path().apply {
                 var x = stroke / 2f
-                moveTo(x, cy + amp * sin(2.0 * PI * (x / wl)).toFloat())
+                moveTo(x, cy + amp * sin(2.0 * PI * (x / wl - phase)).toFloat())
                 val step = 3.dp.toPx()
                 while (x < endX) {
                     x = min(x + step, endX)
-                    lineTo(x, cy + amp * sin(2.0 * PI * (x / wl)).toFloat())
+                    lineTo(x, cy + amp * sin(2.0 * PI * (x / wl - phase)).toFloat())
                 }
             }
             drawPath(path, color, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
