@@ -42,7 +42,7 @@ Amounts are shown in one format everywhere: `10.000đ`. Only the quick-input chi
 - **Theme** – Light, Dark or System
 - **Colour** – 20 Material colours, or Material You dynamic colour
 - **Font size** – Small, Medium or Large
-- **Font** – Roboto Flex (default), Roboto, Inter or Google Sans Flex
+- **Font** – System (default), Roboto Flex, Roboto, Inter or Google Sans Flex
 - **Frosted glass** – translucent blur on bars, drawer, dialogs and sheets. Off by default. Real blur needs Android 12+; older phones get a more opaque tint.
 
 ## Tech stack

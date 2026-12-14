@@ -79,7 +79,7 @@ fun CategoriesScreen(vm: MainViewModel) {
             }
         }
         ScrollToTop(listState)
-        ScreenFab({ editor = CategoryEditorState(null, type) }, Modifier.align(Alignment.BottomEnd).padding(bottom = LocalBarInsets.current.bottom), label = stringResource(R.string.cat_add))
+        FabCorner({ editor = CategoryEditorState(null, type) }, label = stringResource(R.string.cat_add))
     }
 
     editor?.let { st ->

@@ -313,13 +313,22 @@ fun ScreenFab(onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVec
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.9f else 1f, com.expenser.app.ui.theme.Motion.spatialFast(), label = "fabPress")
-    AppTooltip(label, modifier.padding(16.dp)) {
+    AppTooltip(label, modifier) {
         FloatingActionButton(
             onClick = onClick, interactionSource = source,
             modifier = Modifier.size(64.dp).graphicsLayer { scaleX = scale; scaleY = scale },
             containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer, shape = RoundedCornerShape(22.dp),
         ) { Icon(icon, label, Modifier.size(28.dp)) }
     }
+}
+
+/**
+ * The add button, pinned to the bottom-end corner of the surrounding Box, above the bottom bar (when the bars float over the content)
+ * and clear of the screen edge. Placement lives on a plain Box so it never depends on the tooltip wrapper.
+ */
+@Composable
+fun BoxScope.FabCorner(onClick: () -> Unit, icon: ImageVector = Icons.Rounded.Add, label: String = stringResource(R.string.tx_add_title)) {
+    Box(Modifier.align(Alignment.BottomEnd).padding(bottom = LocalBarInsets.current.bottom).padding(16.dp)) { ScreenFab(onClick, Modifier, icon, label) }
 }
 
 data class Seg(val id: String, val label: String, val icon: ImageVector? = null, val container: Color? = null, val content: Color? = null)

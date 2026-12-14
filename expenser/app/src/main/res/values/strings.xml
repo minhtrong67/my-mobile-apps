@@ -234,6 +234,7 @@
     <string name="settings_dynamic">Màu theo hình nền</string>
     <string name="settings_dynamic_hint">Material You · Android 12+</string>
     <string name="settings_color">Màu nhấn</string>
+    <string name="settings_font_system">Font hệ thống</string>
     <string name="settings_font">Phông chữ</string>
     <string name="settings_glass">Hiệu ứng kính mờ</string>
     <string name="settings_glass_hint">Làm mờ thanh, menu và hộp thoại</string>

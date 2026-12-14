@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -181,12 +182,12 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
     var confirmSignOut by remember { mutableStateOf(false) }
     val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val title = DRAWER.firstOrNull { it.route == route }?.label ?: R.string.app_name
-    val showFab = route == ROUTE_DASHBOARD || route == ROUTE_TRANSACTIONS || (route == ROUTE_CAFE && cafeId != null)
+    val showFab = route == ROUTE_DASHBOARD || route == ROUTE_TRANSACTIONS || route == ROUTE_CAFE
 
     // Frosted glass: bars and drawer blur the content behind them (phones in landscape keep solid bars).
     val glass = settings.glass && !landscape
     val glassState = rememberGlassState()
-    val glassTint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (blurSupported) 0.72f else 0.94f)
+    val glassTint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (blurSupported) 0.8f else 0.95f)
     val glassBar = if (glass) Modifier.frosted(glassState, glassTint) else Modifier
 
     val formHost = remember { FormHostState() }
@@ -197,7 +198,7 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
         gesturesEnabled = drawer.isOpen || navRoute != ROUTE_TABS,
         drawerContent = {
             ModalDrawerSheet(
-                modifier = if (settings.glass) Modifier.frosted(glassState, MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = if (blurSupported) 0.78f else 0.96f)) else Modifier,
+                modifier = if (settings.glass) Modifier.frosted(glassState, MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = if (blurSupported) 0.9f else 0.97f), radius = 40.dp) else Modifier,
                 drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
                 drawerContainerColor = if (settings.glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
@@ -320,7 +321,7 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
             }
             }
             AnimatedVisibility(
-                showFab, modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = bars.bottom),
+                showFab, modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = bars.bottom).padding(16.dp),
                 enter = scaleIn(tween(220, delayMillis = 120), initialScale = 0.6f) + fadeIn(tween(200, delayMillis = 120)),
                 exit = scaleOut(tween(140), targetScale = 0.6f) + fadeOut(tween(100)),
             ) {

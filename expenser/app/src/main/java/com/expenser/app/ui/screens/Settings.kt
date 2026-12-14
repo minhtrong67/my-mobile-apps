@@ -65,7 +65,16 @@ private val ACCENTS = listOf(
 )
 
 @Composable
-private fun SettingCard(title: String, icon: ImageVector, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+private fun SettingCard(
+    title: String, icon: ImageVector, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null,
+    collapsible: Boolean = false, content: @Composable ColumnScope.() -> Unit,
+) {
+    if (collapsible) {
+        // Same accordion as the filters: the whole header is tappable and open/close share one animation profile.
+        var open by rememberSaveable(title) { mutableStateOf(true) }
+        AccordionCard(title, icon, open, { open = !open }, modifier, content = content)
+        return
+    }
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(Modifier.heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -231,20 +240,12 @@ fun SettingsScreen(vm: MainViewModel) {
             }
             Label(stringResource(R.string.settings_font_size))
             PillSegmented(listOf(Seg("sm", stringResource(R.string.settings_font_sm)), Seg("md", stringResource(R.string.settings_font_md)), Seg("lg", stringResource(R.string.settings_font_lg))), settings.fontSize, { vm.setFontSize(it) })
-            Label(stringResource(R.string.settings_font))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FONTS.forEach { (key, name) ->
-                    FilterChip(
-                        selected = settings.font == key, onClick = { vm.setFont(key) },
-                        label = { Text(name, fontFamily = AppFonts.of(key), maxLines = 1) },
-                    )
-                }
-            }
+            FontPicker(settings.font) { vm.setFont(it) }
             SwitchRow(stringResource(R.string.settings_glass), stringResource(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) R.string.settings_glass_hint else R.string.settings_glass_hint_old), settings.glass) { vm.setGlass(it) }
         }
 
         // ---- notifications ----
-        SettingCard(stringResource(R.string.reminder_title_setting), Icons.Rounded.Notifications) {
+        SettingCard(stringResource(R.string.reminder_title_setting), Icons.Rounded.Notifications, collapsible = true) {
             SwitchRow(stringResource(R.string.reminder_enable), stringResource(R.string.reminder_enable_hint), settings.reminderEnabled) { on ->
                 if (on) withNotifications { vm.setReminder(true, settings.reminderTime); vm.toast(R.string.reminder_on, settings.reminderTime) }
                 else { vm.setReminder(false, settings.reminderTime); vm.toast(R.string.reminder_off) }
@@ -260,12 +261,12 @@ fun SettingsScreen(vm: MainViewModel) {
                 if (on) withNotifications { vm.setReports(true, settings.reportMonthly); vm.toast(R.string.report_on) }
                 else { vm.setReports(false, settings.reportMonthly); vm.toast(R.string.report_off) }
             }
-            if (settings.reportWeekly) TimeButton(settings.reportWeeklyTime) { showTime = 2 }
+            if (settings.reportWeekly) TimeAndTest(settings.reportWeeklyTime, { showTime = 2 }) { vm.sendTestReport(ReminderScheduler.WEEKLY) }
             SwitchRow(stringResource(R.string.report_monthly), stringResource(R.string.report_monthly_hint), settings.reportMonthly) { on ->
                 if (on) withNotifications { vm.setReports(settings.reportWeekly, true); vm.toast(R.string.report_on) }
                 else { vm.setReports(settings.reportWeekly, false); vm.toast(R.string.report_off) }
             }
-            if (settings.reportMonthly) TimeButton(settings.reportMonthlyTime) { showTime = 3 }
+            if (settings.reportMonthly) TimeAndTest(settings.reportMonthlyTime, { showTime = 3 }) { vm.sendTestReport(ReminderScheduler.MONTHLY) }
         }
 
         // ---- data: one card for everything ----
@@ -328,11 +329,40 @@ fun SettingsScreen(vm: MainViewModel) {
     }
 }
 
-/** Outlined button showing a chosen time ("HH:mm"); opens the time picker. */
+/** Time button plus a "send test" button, side by side. */
 @Composable
-private fun TimeButton(time: String, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, Modifier.fillMaxWidth().height(48.dp)) {
-        Icon(Icons.Rounded.Schedule, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(time, maxLines = 1)
+private fun TimeAndTest(time: String, onTime: () -> Unit, onTest: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedButton(onClick = onTime, Modifier.weight(1f).height(48.dp)) { Icon(Icons.Rounded.Schedule, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(time, maxLines = 1) }
+        FilledTonalButton(onClick = onTest, Modifier.weight(1f).height(48.dp)) { Icon(Icons.Rounded.NotificationsActive, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.reminder_test), maxLines = 1) }
+    }
+}
+
+/** Font dropdown: each option is written in its own typeface. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FontPicker(selected: String, onSelect: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val systemName = stringResource(R.string.settings_font_system)
+    val name = { key: String -> if (key == "system") systemName else FONTS.firstOrNull { it.first == key }?.second ?: "Roboto Flex" }
+    ExposedDropdownMenuBox(open, { open = it }) {
+        OutlinedTextField(
+            value = name(selected), onValueChange = {}, readOnly = true, singleLine = true,
+            label = { Text(stringResource(R.string.settings_font)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = AppFonts.of(selected)),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+        )
+        ExposedDropdownMenu(open, { open = false }) {
+            (listOf("system") + FONTS.map { it.first }).forEach { key ->
+                DropdownMenuItem(
+                    text = { Text(name(key), fontFamily = AppFonts.of(key)) },
+                    onClick = { onSelect(key); open = false },
+                    trailingIcon = if (key == selected) ({ Icon(Icons.Rounded.Check, null) }) else null,
+                )
+            }
+        }
     }
 }
 

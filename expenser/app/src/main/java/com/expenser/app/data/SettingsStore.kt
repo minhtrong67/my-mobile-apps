@@ -16,7 +16,7 @@ data class AppSettings(
     val accent: String = "", // "" = default Material 3 blue, otherwise #RRGGBB
     val dynamicColor: Boolean = false, // Material You wallpaper colours (Android 12+)
     val fontSize: String = "md", // sm | md | lg
-    val font: String = "robotoflex", // roboto | inter | robotoflex | googlesansflex
+    val font: String = "system", // system | roboto | inter | robotoflex | googlesansflex
     val glass: Boolean = false, // frosted glass (translucent blur) on bars, drawer, dialogs
     val reminderEnabled: Boolean = false,
     val reminderTime: String = "06:00",

@@ -198,6 +198,8 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         ReminderScheduler.restoreReports(app, store.flow.first())
     }
 
+    fun sendTestReport(kind: Int) { if (!ReminderScheduler.showReport(app, kind)) toast(R.string.reminder_denied) }
+
     fun sendTestReminder() { if (!ReminderScheduler.show(app)) toast(R.string.reminder_denied) }
 
     // ---------- Import / export ----------

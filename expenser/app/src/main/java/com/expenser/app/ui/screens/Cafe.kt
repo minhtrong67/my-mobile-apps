@@ -439,7 +439,7 @@ fun CafeShopsScreen(vm: MainViewModel) {
         }
         }
         ScrollToTop(listState)
-        ScreenFab({ editor = ShopEditorState(null) }, Modifier.align(Alignment.BottomEnd).padding(bottom = LocalBarInsets.current.bottom), label = stringResource(R.string.cafe_shop_add))
+        FabCorner({ editor = ShopEditorState(null) }, label = stringResource(R.string.cafe_shop_add))
         }
     }
     viewer?.let { (l, i) -> ImageLightbox(l, i) { viewer = null } }
@@ -593,7 +593,7 @@ fun CafeDrinksScreen(vm: MainViewModel) {
             }
             }
             if (grid) ScrollToTop(gridState) else ScrollToTop(listState)
-            ScreenFab({ editor = DrinkEditorState(null) }, Modifier.align(Alignment.BottomEnd).padding(bottom = LocalBarInsets.current.bottom), label = stringResource(R.string.cafe_drink_add))
+            FabCorner({ editor = DrinkEditorState(null) }, label = stringResource(R.string.cafe_drink_add))
         }
     }
     viewer?.let { (l, i) -> ImageLightbox(l, i) { viewer = null } }

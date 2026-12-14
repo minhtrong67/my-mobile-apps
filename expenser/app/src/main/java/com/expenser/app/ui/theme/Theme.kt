@@ -152,7 +152,7 @@ object AppFonts {
         Font(R.font.google_sans_flex_semibold, FontWeight.SemiBold), Font(R.font.google_sans_flex_bold, FontWeight.Bold),
     )
 
-    fun of(key: String): FontFamily = when (key) { "roboto" -> Roboto; "inter" -> Inter; "googlesansflex" -> GoogleSansFlex; else -> RobotoFlex }
+    fun of(key: String): FontFamily = when (key) { "system" -> FontFamily.Default; "roboto" -> Roboto; "inter" -> Inter; "googlesansflex" -> GoogleSansFlex; else -> RobotoFlex }
 }
 
 private fun TextStyle.w(weight: FontWeight, family: FontFamily) = copy(fontFamily = family, fontWeight = weight)

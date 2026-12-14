@@ -234,6 +234,7 @@
     <string name="settings_dynamic">Wallpaper colors</string>
     <string name="settings_dynamic_hint">Material You · Android 12+</string>
     <string name="settings_color">Accent color</string>
+    <string name="settings_font_system">System font</string>
     <string name="settings_font">Font</string>
     <string name="settings_glass">Frosted glass</string>
     <string name="settings_glass_hint">Blur on bars, menu and dialogs</string>

@@ -73,7 +73,7 @@ fun WalletsScreen(vm: MainViewModel) {
             }
         }
         ScrollToTop(listState)
-        ScreenFab({ editor = WalletEditorState(null) }, Modifier.align(Alignment.BottomEnd).padding(bottom = LocalBarInsets.current.bottom), label = stringResource(R.string.wallet_add))
+        FabCorner({ editor = WalletEditorState(null) }, label = stringResource(R.string.wallet_add))
     }
 
     editor?.let { st -> WalletEditor(st, wallets, onDismiss = { editor = null }, vm = vm) }
