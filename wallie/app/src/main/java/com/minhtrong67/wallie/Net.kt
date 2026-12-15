@@ -1,7 +1,5 @@
 package com.minhtrong67.wallie
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.WallpaperManager
 import android.content.ContentValues
 import android.content.Context
@@ -13,21 +11,24 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
-import android.util.Base64
-import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
-import okhttp3.FormBody
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 object Net {
-    val client: OkHttpClient by lazy { OkHttpClient() }
+    /** Upload ảnh + tải ảnh gốc để đặt hình nền. Mặc định OkHttp chỉ đợi phản hồi 10s – imgbb xử lý ảnh lớn có thể lâu hơn nên hay báo lỗi mạng giả. */
+    val client: OkHttpClient by lazy {
+        OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).writeTimeout(60, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
+    }
 
     /**
      * Client riêng cho Coil tải ảnh. Mặc định OkHttp chỉ cho 5 request song song tới MỖI host; mọi ảnh imgbb đều ở i.ibb.co
@@ -57,10 +58,12 @@ object ImgBB {
      * Upload ảnh lên imgbb (https://api.imgbb.com/). Ảnh được thu nhỏ (cạnh dài tối đa [maxSide]) và nén JPEG
      * trước khi gửi → tải lên nhanh hơn và ảnh hiển thị nhanh hơn. Key lấy từ BuildConfig.IMGBB_API_KEY.
      */
-    suspend fun upload(ctx: Context, uri: Uri, maxSide: Int = 2560, quality: Int = 90): Result<Uploaded> = withContext(Dispatchers.IO) {
+    suspend fun upload(ctx: Context, uri: Uri, maxSide: Int = 2400, quality: Int = 90): Result<Uploaded> = withContext(Dispatchers.IO) {
         runCatching {
-            val (bytes, w, h) = Img.compress(ctx, uri, maxSide, quality)
-            val body = FormBody.Builder().add("image", Base64.encodeToString(bytes, Base64.NO_WRAP)).build()
+            val (bytes, w, h) = Img.prepare(ctx, uri, maxSide, quality)
+            // multipart gửi thẳng nhị phân: nhẹ hơn ~25% và không tốn CPU/RAM mã hoá base64 như trước
+            val body = MultipartBody.Builder().setType(MultipartBody.FORM)
+                .addFormDataPart("image", "wallie.jpg", bytes.toRequestBody("image/jpeg".toMediaType())).build()
             val req = Request.Builder().url("https://api.imgbb.com/1/upload?key=${BuildConfig.IMGBB_API_KEY}").post(body).build()
             Net.client.newCall(req).execute().use { r ->
                 val txt = r.body?.string().orEmpty()
@@ -89,8 +92,8 @@ object Img {
         else o.outWidth to o.outHeight
     }.getOrNull()
 
-    /** Trả về (jpeg bytes, width, height) đã thu nhỏ + xoay đúng hướng. */
-    fun compress(ctx: Context, uri: Uri, maxSide: Int, quality: Int): Triple<ByteArray, Int, Int> {
+    /** Giải mã ảnh, xoay đúng hướng EXIF, thu nhỏ để cạnh dài tối đa [maxSide]. */
+    fun decode(ctx: Context, uri: Uri, maxSide: Int): Bitmap {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         ctx.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, bounds) }
         var sample = 1
@@ -106,9 +109,37 @@ object Img {
         val longest = maxOf(bmp.width, bmp.height)
         if (longest > maxSide) { val k = maxSide.toFloat() / longest; m.postScale(k, k) }
         if (!m.isIdentity) bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+        return bmp
+    }
+
+    /** Trả về (jpeg bytes, width, height) đã thu nhỏ + xoay đúng hướng. */
+    fun compress(ctx: Context, uri: Uri, maxSide: Int, quality: Int): Triple<ByteArray, Int, Int> {
+        val bmp = decode(ctx, uri, maxSide)
         val out = java.io.ByteArrayOutputStream()
         bmp.compress(Bitmap.CompressFormat.JPEG, quality, out)
         return Triple(out.toByteArray(), bmp.width, bmp.height)
+    }
+
+    /**
+     * Chuẩn bị byte để upload. Ảnh vừa cắt xong (file trong cache của app, đã đúng kích thước + đã nén JPEG) gửi thẳng,
+     * không giải mã + nén lại lần nữa (nhanh hơn và không mất thêm chất lượng).
+     */
+    fun prepare(ctx: Context, uri: Uri, maxSide: Int, quality: Int): Triple<ByteArray, Int, Int> {
+        if (uri.scheme == "file") {
+            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            val bytes = java.io.File(uri.path!!).readBytes()
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+            if (o.outWidth > 0 && maxOf(o.outWidth, o.outHeight) <= maxSide) return Triple(bytes, o.outWidth, o.outHeight)
+        }
+        return compress(ctx, uri, maxSide, quality)
+    }
+
+    /** Lưu ảnh đã cắt vào cache của app (JPEG) và trả về Uri file. Xoá các ảnh cắt cũ. */
+    fun saveCrop(ctx: Context, bmp: Bitmap, quality: Int = 90): Uri {
+        ctx.cacheDir.listFiles { f -> f.name.startsWith("crop_") }?.forEach { it.delete() }
+        val f = java.io.File(ctx.cacheDir, "crop_${System.currentTimeMillis()}.jpg")
+        f.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, quality, it) }
+        return Uri.fromFile(f)
     }
 
     suspend fun bitmap(ctx: Context, src: String): Bitmap = withContext(Dispatchers.IO) {
@@ -139,15 +170,5 @@ object Img {
     fun share(ctx: Context, w: Wallpaper) {
         val i = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "${w.title}\n${w.url}") }
         ctx.startActivity(Intent.createChooser(i, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-}
-
-object Notifier {
-    fun post(ctx: Context, channelName: String, text: String) {
-        val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("wallie", channelName, NotificationManager.IMPORTANCE_DEFAULT))
-        val n = NotificationCompat.Builder(ctx, "wallie").setSmallIcon(android.R.drawable.ic_menu_gallery)
-            .setContentTitle("Wallie").setContentText(text).setAutoCancel(true).build()
-        runCatching { nm.notify(System.currentTimeMillis().toInt(), n) }
     }
 }

@@ -35,18 +35,13 @@ service cloud.firestore {
       allow delete: if isAdminEmail();
     }
 
+    // Ảnh: chỉ ADMIN được đăng / sửa / xoá. Mọi người đăng nhập chỉ đọc được ảnh đã duyệt (admin đọc được tất cả,
+    // gồm ảnh cũ ở trạng thái chờ duyệt / bị từ chối còn sót từ trước khi bỏ tính năng đăng ảnh của người dùng).
     match /wallpapers/{id} {
-      allow read: if signedIn() && (resource.data.status == 'approved' || resource.data.uploaderId == request.auth.uid || isAdminEmail());
-      // Người thường chỉ được tạo ảnh ở trạng thái chờ duyệt; admin đăng là duyệt luôn
-      allow create: if signedIn() && request.resource.data.uploaderId == request.auth.uid && validTitle()
-        && (request.resource.data.status == 'pending' || isAdminEmail());
-      // Admin sửa tất cả. Chủ ảnh chỉ sửa tiêu đề / danh mục / danh mục con, hoặc gửi duyệt lại (status → pending)
-      allow update: if validTitle() && (isAdminEmail() || (
-        resource.data.uploaderId == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'category', 'subCategory', 'status'])
-        && request.resource.data.status in [resource.data.status, 'pending']
-      ));
-      allow delete: if isAdminEmail() || resource.data.uploaderId == request.auth.uid;
+      allow read: if signedIn() && (resource.data.status == 'approved' || isAdminEmail());
+      allow create: if isAdminEmail() && request.resource.data.uploaderId == request.auth.uid && validTitle();
+      allow update: if isAdminEmail() && validTitle();
+      allow delete: if isAdminEmail();
     }
   }
 }

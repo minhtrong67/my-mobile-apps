@@ -23,8 +23,8 @@
 ## ✨ Overview
 
 Wallie lets a small group of friends share portrait wallpapers. Members sign in with Google, browse by category, favorite
-photos and set them as the **home / lock screen** in one tap. Anyone can upload; one administrator reviews submissions
-before they go live. There is **no custom backend** — Firebase handles identity and data, ImgBB hosts the images.
+photos and set them as the **home / lock screen** in one tap. Only the administrator posts wallpapers, cropping each photo
+to a phone aspect ratio before it goes live. There is **no custom backend** — Firebase handles identity and data, ImgBB hosts the images.
 
 > 100 % open source under the MIT license. Fork it, run your own gallery, and make it yours.
 
@@ -35,9 +35,9 @@ before they go live. There is **no custom backend** — Firebase handles identit
 | 🎨 **Material 3 Expressive** | Springy motion, cookie / burst shapes, floating pill dock, `LoadingIndicator`, Roboto Flex |
 | 🌗 **Personalization** | Light / dark / system · 12 M3 theme colors · Material You · Frosted Glass · seasonal themes · text size · language (EN / VI) |
 | 🗂️ **Categories** | Two-level categories with a searchable cover-photo grid and sub-category filters |
-| 🖼️ **Wallpapers** | Portrait-ratio validation, pinch-to-zoom preview, set as home / lock / both, download, share |
-| 🛡️ **Moderation** | Review queue with reasons, swipe-to-approve / reject, manage everything from one place |
-| ⚡ **Fast** | Thumbnail-first loading, pre-fetching, 256 MB disk cache, EXIF-aware resize + compression before upload |
+| 🖼️ **Wallpapers** | Built-in cropper with fixed phone ratios (this phone, 9:16, 9:18, 9:19.5, 9:21), pinch-to-zoom preview, set as home / lock / both, download, share |
+| 🛡️ **Admin-only posting** | Only the admin can post, edit and delete photos and categories — enforced by the Firestore rules, not just the UI |
+| ⚡ **Fast** | Thumbnail-first loading, pre-fetching, 256 MB disk cache, instant app start (no network wait), multipart upload without re-compressing cropped photos |
 
 ## 🏗️ Architecture
 
@@ -88,9 +88,12 @@ flowchart LR
 5. **Run**
 
    ```bash
+   ./gradlew assembleDebug       # → app/build/outputs/apk/debug/wallie-debug.apk
    ./gradlew installDebug        # debug build on a connected device
-   ./gradlew assembleRelease     # → app/build/outputs/apk/release/Wallie-release.apk  (copy: release/Wallie.apk)
+   ./gradlew assembleRelease     # → app/build/outputs/apk/release/wallie-release.apk
    ```
+
+Build tips: `gradle.properties` already sets a 4 GB daemon heap, parallel execution and the build cache. On Windows, excluding the project folder and `%USERPROFILE%\.gradle` from Windows Defender real-time scanning makes builds noticeably faster. Icons live in `AppIcons.kt` (only the ~60 icons used) instead of the huge `material-icons-extended` library.
 
 Without `google-services.json` the app starts in demo mode. Release builds are signed with the debug keystore unless a
 `keystore.properties` file exists (see `keystore.properties.example`).
@@ -99,8 +102,8 @@ Without `google-services.json` the app starts in demo mode. Release builds are s
 
 - **Exactly one administrator** — the verified Google e-mail equal to `ADMIN_EMAIL`. Firestore rules compute this from the auth
   token and force `isAdmin == isAdminEmail()` on every user document, so no other account can become admin.
-- Regular users can only create wallpapers in `pending` state and edit `title`, `category`, `subCategory` (or re-submit) on their own items.
-- Only the admin writes categories, moderates, and edits others' photos. Users can read only their own profile.
+- Only the admin can create, edit or delete wallpapers and categories. Everyone else can read approved wallpapers and their own profile.
+- Re-deploy `firestore.rules` after pulling this change, otherwise the server still accepts the old user uploads.
 - Field length limits (title ≤ 60, category name ≤ 30) are enforced both in the app and in the rules.
 - Secrets (`local.properties`, `google-services.json`, keystores) are git-ignored. The ImgBB key is compiled into the APK
   (client-side upload) — fine for a small private group, but don't distribute the APK publicly.
@@ -116,19 +119,18 @@ admin profile. Photos belong to their authors and are used under the [Unsplash L
 ```
 app/src/main/java/com/minhtrong67/wallie/
 ├── MainActivity.kt · WallieApp.kt       entry point, Coil image loader
-├── AppViewModel.kt                      state, use-cases, notifications
+├── AppViewModel.kt                      state, use-cases
 ├── Repo.kt                              Repo interface · FirebaseRepo · DemoRepo
 ├── Net.kt · SeedData.kt                 ImgBB, image processing · sample content
 ├── Models.kt · Strings.kt · Settings.kt data, EN/VI strings, preferences
 ├── Theme.kt · Kit.kt                    palettes, frosted glass, seasons · shared UI components
-└── App · Browse · Admin · Editor · DetailScreen · MyUploads · SettingsScreen · LoginScreen
+└── App · Browse · Admin · Editor · Crop · DetailScreen · SettingsScreen · LoginScreen
 firestore.rules                          security rules — deploy these
 docs/logo.png                            app logo
 ```
 
 ## 🗺️ Roadmap
 
-- [ ] Push notifications through FCM
 - [ ] Report / flag flow
 - [ ] Tablet and landscape layouts
 - [ ] Baseline profile for even faster cold starts

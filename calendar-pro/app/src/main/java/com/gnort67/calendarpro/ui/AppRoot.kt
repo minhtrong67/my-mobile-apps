@@ -34,7 +34,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -160,13 +163,23 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
         drawerState = drawer,
         gesturesEnabled = (pager.currentPage == 0 && !showSettings) || drawer.isOpen,
         drawerContent = {
+            val drawerShape = RoundedCornerShape(topEnd = 36.dp, bottomEnd = 36.dp)
+            val drawerGlass = drawer.targetValue == DrawerValue.Open || drawer.isAnimationRunning
             ModalDrawerSheet(
-                drawerShape = RoundedCornerShape(topEnd = 36.dp, bottomEnd = 36.dp),
+                modifier = if (drawerGlass) Modifier.frostedGlass(glass, drawerShape, cs.surfaceContainerLow.copy(alpha = 0.88f), blurRadius = 16.dp) else Modifier,
+                drawerShape = drawerShape,
+                drawerContainerColor = if (drawerGlass) Color.Transparent else cs.surfaceContainerLow,
+                drawerTonalElevation = 0.dp,
                 windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
             ) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
-                    Text(stringResource(R.string.app_name), Modifier.padding(start = 16.dp, top = 24.dp), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-                    Text(stringResource(R.string.app_tagline), Modifier.padding(start = 16.dp, bottom = 20.dp), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                    Row(Modifier.padding(start = 16.dp, top = 24.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Image(painterResource(R.drawable.ic_app_logo), null, Modifier.size(48.dp))
+                        Column(Modifier.padding(start = 14.dp)) {
+                            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                            Text(stringResource(R.string.app_tagline), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                        }
+                    }
                     TABS.forEachIndexed { i, t ->
                         NavigationDrawerItem(
                             label = { Text(stringResource(t.title)) },
@@ -181,7 +194,6 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
                         icon = { AppIcon("settings", filled = showSettings) },
                         onClick = { scope.launch { drawer.close() }; showSettings = true }, shape = CircleShape
                     )
-                    Text(stringResource(R.string.app_tip_text), Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                 }
             }
         }
@@ -233,9 +245,9 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
                                 }
                             ) {
                                 SettingsScreen(
-                                    s, lang, { block -> vm.update(block) }, { vm.resetSettings() }, bottomInset, ::message,
+                                    s, lang, catalog, { block -> vm.update(block) }, { vm.resetSettings() }, bottomInset, ::message,
                                     onTestNotify = {
-                                        if (Reminders.show(ctx, s.language, catalog, events, test = true)) message(testSent) else message(testDenied)
+                                        if (Reminders.show(ctx, s, catalog, events, test = true)) message(testSent) else message(testDenied)
                                     }
                                 )
                             }
@@ -294,7 +306,7 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text(stringResource(R.string.events_delete_title)) },
-            text = { Text(stringResource(R.string.events_delete_body, ev.name)) },
+            text = { FrostedDialogWindow(); Text(stringResource(R.string.events_delete_body, ev.name)) },
             confirmButton = {
                 TextButton(onClick = { vm.deleteEvent(ev.id); deleting = null; detail = null; message(done) }) {
                     Text(stringResource(R.string.holiday_detail_remove), color = cs.error)
@@ -327,10 +339,9 @@ private fun Header(
             }
         }
         Spacer(Modifier.width(6.dp))
-        val bg by animateColorAsState(if (settingsOpen) cs.primary else cs.primaryContainer, label = "settings-bg")
         Tip(stringResource(R.string.tip_settings)) {
-            Box(Modifier.size(56.dp).pressable(CircleShape, onClick = onSettings).background(bg), contentAlignment = Alignment.Center) {
-                AppIcon("settings", tint = if (settingsOpen) cs.onPrimary else cs.onPrimaryContainer, filled = settingsOpen)
+            Box(Modifier.size(48.dp).pressable(CircleShape, onClick = onSettings), contentAlignment = Alignment.Center) {
+                AppIcon("settings", tint = cs.onSurface)
             }
         }
     }
@@ -344,7 +355,7 @@ private fun BottomBar(glass: GlassSource, selected: Int, onSelect: (Int) -> Unit
     Box(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth()
-                .frostedGlass(glass, shape, cs.surfaceContainerHigh.copy(alpha = 0.72f))
+                .frostedGlass(glass, shape, cs.surfaceContainerHigh.copy(alpha = 0.84f), blurRadius = 24.dp)
                 .border(1.dp, cs.outlineVariant.copy(alpha = 0.4f), shape)
                 .padding(horizontal = 8.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceEvenly

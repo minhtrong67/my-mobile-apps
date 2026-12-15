@@ -58,7 +58,7 @@ fun YearProgressBody(lang: String, today: LocalDate, landscape: Boolean) {
                         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant, letterSpacing = 1.sp
                     )
                     Box(Modifier.padding(top = 16.dp).size(290.dp), contentAlignment = Alignment.Center) {
-                        WavyRing(anim, Modifier.fillMaxSize(), cs.primaryContainer, cs.surfaceContainerHighest, stroke = 16.dp, amplitude = 5.dp)
+                        WavyRing(anim, Modifier.fillMaxSize(), color = cs.primary, track = cs.secondaryContainer)
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             val txt = String.format(Locale.US, "%.2f", anim * 100.0)
                             val sep = if (lang == "en") "." else ","

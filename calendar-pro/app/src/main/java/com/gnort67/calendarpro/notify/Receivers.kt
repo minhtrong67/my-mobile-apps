@@ -20,7 +20,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 val store = SettingsStore(app)
                 val s = store.settings.first()
                 if (s.notifyEnabled) {
-                    Reminders.show(app, s.language, HolidayCatalog.load(app), store.events.first())
+                    Reminders.show(app, s, HolidayCatalog.load(app), store.events.first())
                     Reminders.schedule(app, s.notifyHour, s.notifyMinute)
                 }
             } finally {

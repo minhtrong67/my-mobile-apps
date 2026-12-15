@@ -9,8 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -64,7 +62,7 @@ fun LoginScreen(vm: AppViewModel) {
             Reveal(show, 0) {
                 Box(Modifier.fillMaxWidth().height(340.dp * k)) {
                     ShapeBubble(200.dp * k, ScallopShape(12, .07f), cs.secondaryContainer, ScallopShape(8, .24f), cs.primary, t, 0f, 1f, Modifier.align(Alignment.TopEnd).offset(x = 16.dp)) {
-                        Icon(Icons.Rounded.Wallpaper, null, Modifier.size(52.dp), tint = cs.onPrimary)
+                        Icon(AppIcons.Wallpaper, null, Modifier.size(52.dp), tint = cs.onPrimary)
                     }
                     ShapeBubble(128.dp * k, CircleShape, cs.primaryContainer, PolyShape(5, .55f), cs.tertiary, t, .3f, -1f, Modifier.align(Alignment.CenterStart).offset(y = 6.dp))
                     ShapeBubble(104.dp * k, ScallopShape(9, .08f), cs.tertiaryContainer, RoundedCornerShape(50), cs.primary, t, .6f, .6f, Modifier.align(Alignment.BottomCenter).offset(x = 28.dp), innerFraction = .5f)

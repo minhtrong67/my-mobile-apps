@@ -15,9 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -75,7 +72,7 @@ private fun InfoRow(k: String, v: String) {
 private fun SeasonTile(season: Int, label: String, selected: Boolean, dark: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val sc = remember(season, dark) { if (season in 2..5) seasonScheme(season, dark) else null }
-    val icon = when (season) { 2 -> Icons.Rounded.LocalFlorist; 3 -> Icons.Rounded.WbSunny; 4 -> Icons.Rounded.Eco; 5 -> Icons.Rounded.AcUnit; 1 -> Icons.Rounded.Schedule; else -> Icons.Rounded.Block }
+    val icon = when (season) { 2 -> AppIcons.LocalFlorist; 3 -> AppIcons.WbSunny; 4 -> AppIcons.Eco; 5 -> AppIcons.AcUnit; 1 -> AppIcons.Schedule; else -> AppIcons.Block }
     val fg = sc?.onPrimaryContainer ?: cs.onSurfaceVariant
     Surface(
         onClick = onClick, modifier = modifier.height(96.dp), shape = RoundedCornerShape(20.dp), color = cs.surfaceContainerHighest,
@@ -96,7 +93,7 @@ private fun SeasonTile(season: Int, label: String, selected: Boolean, dark: Bool
             }
             Icon(icon, null, Modifier.align(Alignment.TopEnd).padding(8.dp).size(22.dp), tint = fg)
             Text(label, Modifier.align(Alignment.BottomStart).padding(10.dp), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = fg)
-            if (selected) Icon(Icons.Rounded.CheckCircle, null, Modifier.align(Alignment.TopStart).padding(8.dp).size(20.dp), tint = if (sc != null) sc.primary else cs.primary)
+            if (selected) Icon(AppIcons.CheckCircle, null, Modifier.align(Alignment.TopStart).padding(8.dp).size(20.dp), tint = if (sc != null) sc.primary else cs.primary)
         }
     }
 }
@@ -108,7 +105,6 @@ fun SettingsScreen(vm: AppViewModel) {
     val ctx = LocalContext.current
     val p by vm.prefs.collectAsStateWithLifecycle()
     val me by vm.me.collectAsStateWithLifecycle()
-    val mine by vm.mine.collectAsStateWithLifecycle()
     val cs = MaterialTheme.colorScheme
     val dark = isDark(p)
     val seasonOn = resolveSeason(p.season) != 0
@@ -144,16 +140,8 @@ fun SettingsScreen(vm: AppViewModel) {
                                         Text(if (u.isAdmin) s.roleAdmin else s.roleUser, Modifier.padding(horizontal = 12.dp, vertical = 3.dp), style = MaterialTheme.typography.labelMedium)
                                     }
                                 }
-                                FilledTonalIconButton({ editProfile = true }) { Icon(Icons.Rounded.Edit, s.editProfile) }
+                                FilledTonalIconButton({ editProfile = true }) { Icon(AppIcons.Edit, s.editProfile) }
                             }
-                            HorizontalDivider(color = cs.onPrimaryContainer.copy(alpha = .12f))
-                            ListItem(
-                                headlineContent = { Text(s.myUploads) }, supportingContent = { Text(s.myUploadsSub) },
-                                leadingContent = { Icon(Icons.Rounded.Collections, null) },
-                                trailingContent = { Text(mine?.size?.toString() ?: "…", style = MaterialTheme.typography.titleMedium) },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent, headlineColor = cs.onPrimaryContainer, supportingColor = cs.onPrimaryContainer.copy(alpha = .8f), leadingIconColor = cs.onPrimaryContainer, trailingIconColor = cs.onPrimaryContainer),
-                                modifier = Modifier.clickable { vm.openMyUploads() },
-                            )
                         }
                     }
                 }
@@ -186,7 +174,7 @@ fun SettingsScreen(vm: AppViewModel) {
                                         if (p.season != 0) vm.setPref(K.SEASON, 0)
                                     },
                                 Alignment.Center,
-                            ) { if (picked) Icon(Icons.Rounded.Check, null, tint = Color.White) }
+                            ) { if (picked) Icon(AppIcons.Check, null, tint = Color.White) }
                         }
                     }
                     SwitchRow(s.amoled, null, p.amoled) { vm.setPref(K.AMOLED, it) }
@@ -209,7 +197,6 @@ fun SettingsScreen(vm: AppViewModel) {
             item {
                 Section(s.behavior) {
                     SwitchRow(s.hideNav, s.hideNavSub, p.hideNav) { vm.setPref(K.HIDE_NAV, it) }
-                    SwitchRow(s.notifications, s.notifSub, p.notif) { vm.setPref(K.NOTIF, it) }
                 }
             }
             item { Section(s.language) { Segmented(listOf("system" to s.system, "vi" to "Tiếng Việt", "en" to "English"), p.lang) { vm.setPref(K.LANG, it) } } }
@@ -217,7 +204,7 @@ fun SettingsScreen(vm: AppViewModel) {
                 Section(s.storage) {
                     ListItem(
                         headlineContent = { Text(s.clearCache) }, supportingContent = { Text(s.clearCacheSub) },
-                        leadingContent = { Icon(Icons.Rounded.CleaningServices, null) },
+                        leadingContent = { Icon(AppIcons.CleaningServices, null) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         modifier = Modifier.clickable {
                             val loader = SingletonImageLoader.get(ctx)
@@ -227,11 +214,11 @@ fun SettingsScreen(vm: AppViewModel) {
                     )
                 }
             }
-            if (me?.isAdmin == true && me?.demo != true && (me?.seedVersion ?: 0) < SEED_VERSION) item {
+            if (me?.isAdmin == true && me?.demo != true && me?.loaded == true && (me?.seedVersion ?: 0) < SEED_VERSION) item {
                 Section(s.manage) {
                     ListItem(
                         headlineContent = { Text(s.seedTitle) }, supportingContent = { Text(s.seedSub) },
-                        leadingContent = { Icon(Icons.Rounded.CloudDownload, null) },
+                        leadingContent = { Icon(AppIcons.CloudDownload, null) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         modifier = Modifier.clickable { confirmSeed = true },
                     )
@@ -250,14 +237,14 @@ fun SettingsScreen(vm: AppViewModel) {
                 FilledTonalButton(
                     { confirmSignOut = true }, Modifier.fillMaxWidth().height(56.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = cs.errorContainer, contentColor = cs.onErrorContainer),
-                ) { Icon(Icons.AutoMirrored.Rounded.Logout, null); Spacer(Modifier.width(8.dp)); Text(s.signOut) }
+                ) { Icon(AppIcons.Logout, null); Spacer(Modifier.width(8.dp)); Text(s.signOut) }
             }
         }
         FabStack { ScrollTopButton(showTop) { scope.launch { state.animateScrollToItem(0) } } }
     }
 
-    if (confirmSignOut) ConfirmDialog(s.signOutTitle, s.signOutBody, s.signOut, { confirmSignOut = false; vm.signOut() }, { confirmSignOut = false }, destructive = true, icon = Icons.AutoMirrored.Rounded.Logout)
-    if (confirmSeed) ConfirmDialog(s.seedTitle, s.seedBody, s.save, { confirmSeed = false; vm.seedSample() }, { confirmSeed = false }, icon = Icons.Rounded.CloudDownload)
+    if (confirmSignOut) ConfirmDialog(s.signOutTitle, s.signOutBody, s.signOut, { confirmSignOut = false; vm.signOut() }, { confirmSignOut = false }, destructive = true, icon = AppIcons.Logout)
+    if (confirmSeed) ConfirmDialog(s.seedTitle, s.seedBody, s.save, { confirmSeed = false; vm.seedSample() }, { confirmSeed = false }, icon = AppIcons.CloudDownload)
     if (editProfile) me?.let { u -> EditProfileDialog(u, vm) { editProfile = false } }
 }
 

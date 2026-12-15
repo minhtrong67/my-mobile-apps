@@ -24,6 +24,8 @@ data class UserProfile(
     val isAdmin: Boolean = false,
     val demo: Boolean = false,
     val seedVersion: Int = 0,
+    /** false = hồ sơ dựng tạm từ tài khoản Google để vào app ngay; hồ sơ Firestore sẽ nạp nền rồi thay thế. */
+    val loaded: Boolean = true,
 )
 
 /** Danh mục do admin quản lý (lưu ở Firestore: categories/{id}). */

@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -55,7 +52,7 @@ fun DetailScreen(vm: AppViewModel, d: DetailState) {
         list.getOrNull(pager.currentPage + 1)?.let { SingletonImageLoader.get(ctx).enqueue(ImageRequest.Builder(ctx).data(it.url).build()) }
     }
     val isAdmin = me?.isAdmin == true
-    val canManage = isAdmin || w.uploaderId == me?.uid
+    val canManage = isAdmin
     val fx = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val spatialInt = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
 
@@ -72,11 +69,11 @@ fun DetailScreen(vm: AppViewModel, d: DetailState) {
         }
         AnimatedVisibility(showUi, Modifier.align(Alignment.TopCenter), enter = fadeIn(fx) + slideInVertically(spatialInt) { -it / 2 }, exit = fadeOut(fx) + slideOutVertically(spatialInt) { -it / 2 }) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalIconButton({ vm.closeDetail() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, s.close) }
+                FilledTonalIconButton({ vm.closeDetail() }) { Icon(AppIcons.ArrowBack, s.close) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (w.status != Status.APPROVED) StatusPill(w.status)
-                    FilledTonalIconButton({ Img.share(ctx, w) }) { Icon(Icons.Rounded.Share, s.share) }
-                    FilledTonalIconToggleButton(isFav, { vm.toggleFav(w.id) }) { Icon(if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (isFav) s.unfavorite else s.favorite) }
+                    FilledTonalIconButton({ Img.share(ctx, w) }) { Icon(AppIcons.Share, s.share) }
+                    FilledTonalIconToggleButton(isFav, { vm.toggleFav(w.id) }) { Icon(if (isFav) AppIcons.Favorite else AppIcons.FavoriteBorder, if (isFav) s.unfavorite else s.favorite) }
                 }
             }
         }
@@ -99,25 +96,25 @@ fun DetailScreen(vm: AppViewModel, d: DetailState) {
                             Text("${s.rejectedNote}: ${w.note}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
                     }
                     if (isAdmin && w.status == Status.PENDING) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button({ vm.approve(w) }, Modifier.weight(1f)) { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(s.approve) }
-                        FilledTonalButton({ rejecting = true }, Modifier.weight(1f)) { Icon(Icons.Rounded.Close, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(s.reject) }
+                        Button({ vm.approve(w) }, Modifier.weight(1f)) { Icon(AppIcons.Check, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(s.approve) }
+                        FilledTonalButton({ rejecting = true }, Modifier.weight(1f)) { Icon(AppIcons.Close, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(s.reject) }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
-                            Button({ applyMenu = true }, Modifier.fillMaxWidth().height(56.dp), enabled = !busy) { Icon(Icons.Rounded.Wallpaper, null); Spacer(Modifier.width(8.dp)); Text(s.setWallpaper) }
+                            Button({ applyMenu = true }, Modifier.fillMaxWidth().height(56.dp), enabled = !busy) { Icon(AppIcons.Wallpaper, null); Spacer(Modifier.width(8.dp)); Text(s.setWallpaper) }
                             DropdownMenu(applyMenu, { applyMenu = false }, shape = RoundedCornerShape(24.dp)) {
-                                DropdownMenuItem({ Text(s.homeScreen) }, { run({ Img.setWallpaper(ctx, w.url, WallpaperManager.FLAG_SYSTEM) }, s.applied) }, leadingIcon = { Icon(Icons.Rounded.Home, null) })
-                                DropdownMenuItem({ Text(s.lockScreen) }, { run({ Img.setWallpaper(ctx, w.url, WallpaperManager.FLAG_LOCK) }, s.applied) }, leadingIcon = { Icon(Icons.Rounded.Lock, null) })
-                                DropdownMenuItem({ Text(s.both) }, { run({ Img.setWallpaper(ctx, w.url, WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK) }, s.applied) }, leadingIcon = { Icon(Icons.Rounded.PhoneAndroid, null) })
+                                DropdownMenuItem({ Text(s.homeScreen) }, { run({ Img.setWallpaper(ctx, w.url, WallpaperManager.FLAG_SYSTEM) }, s.applied) }, leadingIcon = { Icon(AppIcons.Home, null) })
+                                DropdownMenuItem({ Text(s.lockScreen) }, { run({ Img.setWallpaper(ctx, w.url, WallpaperManager.FLAG_LOCK) }, s.applied) }, leadingIcon = { Icon(AppIcons.Lock, null) })
+                                DropdownMenuItem({ Text(s.both) }, { run({ Img.setWallpaper(ctx, w.url, WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK) }, s.applied) }, leadingIcon = { Icon(AppIcons.PhoneAndroid, null) })
                             }
                         }
-                        FilledTonalIconButton({ run({ Img.saveToGallery(ctx, w.url) }, s.saved) }, Modifier.size(56.dp), enabled = !busy) { Icon(Icons.Rounded.Download, s.download) }
+                        FilledTonalIconButton({ run({ Img.saveToGallery(ctx, w.url) }, s.saved) }, Modifier.size(56.dp), enabled = !busy) { Icon(AppIcons.Download, s.download) }
                         if (canManage) Box {
-                            FilledTonalIconButton({ moreMenu = true }, Modifier.size(56.dp)) { Icon(Icons.Rounded.MoreVert, s.more) }
+                            FilledTonalIconButton({ moreMenu = true }, Modifier.size(56.dp)) { Icon(AppIcons.MoreVert, s.more) }
                             DropdownMenu(moreMenu, { moreMenu = false }, shape = RoundedCornerShape(20.dp)) {
-                                DropdownMenuItem({ Text(s.edit) }, { moreMenu = false; vm.openEditor(w) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) })
-                                if (isAdmin && w.status == Status.APPROVED) DropdownMenuItem({ Text(s.reject) }, { moreMenu = false; rejecting = true }, leadingIcon = { Icon(Icons.Rounded.Close, null) })
-                                DropdownMenuItem({ Text(s.delete, color = MaterialTheme.colorScheme.error) }, { moreMenu = false; confirmDelete = true }, leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = MaterialTheme.colorScheme.error) })
+                                DropdownMenuItem({ Text(s.edit) }, { moreMenu = false; vm.openEditor(w) }, leadingIcon = { Icon(AppIcons.Edit, null) })
+                                if (isAdmin && w.status == Status.APPROVED) DropdownMenuItem({ Text(s.reject) }, { moreMenu = false; rejecting = true }, leadingIcon = { Icon(AppIcons.Close, null) })
+                                DropdownMenuItem({ Text(s.delete, color = MaterialTheme.colorScheme.error) }, { moreMenu = false; confirmDelete = true }, leadingIcon = { Icon(AppIcons.Delete, null, tint = MaterialTheme.colorScheme.error) })
                             }
                         }
                     }
@@ -127,9 +124,9 @@ fun DetailScreen(vm: AppViewModel, d: DetailState) {
         if (busy) Box(Modifier.fillMaxSize().background(Color(0x66000000)).clickable(enabled = false) {}, Alignment.Center) { ContainedLoadingIndicator(Modifier.size(72.dp)) }
         AppSnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 220.dp))
     } }
-    if (confirmDelete) ConfirmDialog(s.deleteTitle, "${w.title}\n${s.deleteBody}", s.delete, { confirmDelete = false; vm.delete(w.id) }, { confirmDelete = false }, destructive = true, icon = Icons.Rounded.Delete)
+    if (confirmDelete) ConfirmDialog(s.deleteTitle, "${w.title}\n${s.deleteBody}", s.delete, { confirmDelete = false; vm.delete(w.id) }, { confirmDelete = false }, destructive = true, icon = AppIcons.Delete)
     if (rejecting) AppDialog(
-        onDismissRequest = { rejecting = false; rejectNote = "" }, icon = { Icon(Icons.Rounded.Close, null) }, title = { Text(s.rejectTitle) },
+        onDismissRequest = { rejecting = false; rejectNote = "" }, icon = { Icon(AppIcons.Close, null) }, title = { Text(s.rejectTitle) },
         text = { AppTextField(rejectNote, { rejectNote = it }, label = { Text(s.rejectReasonHint) }, supportingText = { Text(s.rejectReasonSupport) }, minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth()) },
         confirmButton = { TextButton({ vm.reject(w, rejectNote); rejecting = false; rejectNote = "" }) { Text(s.reject, color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton({ rejecting = false; rejectNote = "" }) { Text(s.cancel) } },

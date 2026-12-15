@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Calendar Pro</string>
-    <string name="app_tagline">Âm dương &amp; vạn niên</string>
-    <string name="app_tip_text">Chạm một ngày trong Lịch để xem chi tiết.</string>
+    <string name="app_tagline">Âm lịch &amp; vạn niên</string>
     <string name="nav_home">Trang chủ</string>
     <string name="nav_calendar">Lịch</string>
     <string name="nav_calendar_full">Lịch âm dương</string>
@@ -40,7 +39,7 @@
     <string name="calendar_legend_mine">Sự kiện của tôi</string>
     <string name="year_progress_tab_events">Sự kiện</string>
     <string name="year_progress_tab_year">Tiến độ năm</string>
-    <string name="year_progress_subtitle">Năm nay đã trôi qua bao nhiêu phần trăm?</string>
+    <string name="year_progress_subtitle">Năm nay đã trôi qua bao nhiêu?</string>
     <string name="year_progress_solar">Dương lịch</string>
     <string name="year_progress_lunar">Âm lịch</string>
     <string name="year_progress_year_label" formatted="true">Năm %1$s</string>
@@ -75,8 +74,7 @@
     <string name="events_delete_title">Xoá sự kiện?</string>
     <string name="events_delete_body" formatted="true">\"%1$s\" sẽ bị xoá khỏi thiết bị này.</string>
     <string name="events_lunar_note">Tự quy đổi sang dương lịch mỗi năm.</string>
-    <string name="van_nien_title">Lịch vạn niên</string>
-    <string name="van_nien_subtitle">Tra cứu &amp; quy đổi ngày</string>
+    <string name="van_nien_subtitle">Tra cứu và quy đổi ngày</string>
     <string name="van_nien_from_solar">Từ Dương lịch</string>
     <string name="van_nien_from_lunar">Từ Âm lịch</string>
     <string name="van_nien_day">Ngày</string>
@@ -87,8 +85,7 @@
     <string name="van_nien_invalid_lunar">Ngày âm lịch không hợp lệ.</string>
     <string name="van_nien_converted_to_lunar">Đã quy đổi sang âm lịch.</string>
     <string name="van_nien_converted_to_solar">Đã quy đổi sang dương lịch.</string>
-    <string name="countdown_title">Đếm ngược</string>
-    <string name="countdown_desc">Đếm ngược đến các ngày lễ và sự kiện của bạn.</string>
+    <string name="countdown_desc">Đếm ngược ngày lễ và sự kiện.</string>
     <string name="countdown_filter_all">Tất cả</string>
     <string name="countdown_empty">Không có sự kiện nào trong danh mục này.</string>
     <string name="countdown_occurs_today">Diễn ra hôm nay!</string>
@@ -133,15 +130,12 @@
     <string name="van_nien_detail_tai_than">Tài thần</string>
     <string name="van_nien_detail_direction_note">Theo quan niệm dân gian, chỉ để tham khảo.</string>
     <string name="van_nien_detail_my_events">Sự kiện của tôi</string>
-    <string name="settings_title">Cài đặt</string>
-    <string name="settings_subtitle_full">Tuỳ chỉnh ứng dụng</string>
     <string name="settings_theme_mode_title">Giao diện</string>
     <string name="settings_theme_mode_subtitle">Sáng, tối hoặc theo hệ thống</string>
     <string name="settings_light">Sáng</string>
     <string name="settings_dark">Tối</string>
     <string name="settings_system">Hệ thống</string>
     <string name="settings_color_title">Màu chủ đề</string>
-    <string name="settings_color_subtitle">Chọn màu nhấn cho ứng dụng</string>
     <string name="settings_daily_rotation_title">Đổi màu mỗi ngày</string>
     <string name="settings_daily_rotation_on" formatted="true">Hôm nay: %1$s</string>
     <string name="settings_daily_rotation_off">Tự đổi màu theo ngày</string>
@@ -155,17 +149,11 @@
     <string name="settings_font_size_preview_note">Chữ và khoảng cách đổi theo cỡ đã chọn.</string>
     <string name="settings_reset_btn">Khôi phục mặc định</string>
     <string name="settings_reset_confirm_title">Khôi phục mặc định?</string>
-    <string name="settings_reset_confirm_msg">Giao diện, màu sắc và cỡ chữ sẽ trở về mặc định.</string>
+    <string name="settings_reset_confirm_msg">Giao diện, màu và cỡ chữ về mặc định.</string>
     <string name="settings_reset_done">Đã khôi phục cài đặt mặc định.</string>
     <string name="settings_size_small">Nhỏ</string>
     <string name="settings_size_medium">Vừa</string>
     <string name="settings_size_large">Lớn</string>
-    <string name="settings_about_desc">Lịch âm dương, vạn niên và đếm ngược ngày lễ. Mã nguồn mở · v1.1.0</string>
-    <string name="settings_credits_heading">Đứng sau Calendar Pro</string>
-    <string name="settings_credits_author_role">Tác giả · Thiết kế &amp; phát triển</string>
-    <string name="settings_credits_ai_name">Claude Sonnet 5.5</string>
-    <string name="settings_credits_ai_role">Trợ lý AI · Đồng hành thiết kế và viết mã</string>
-    <string name="settings_credits_thanks">Kết hợp ý tưởng của con người và sức mạnh của AI.</string>
     <string name="category_quoc_le">Quốc lễ</string>
     <string name="category_truyen_thong">Truyền thống</string>
     <string name="category_ky_niem">Kỷ niệm</string>
@@ -176,8 +164,8 @@
     <string name="settings_material_you_title">Material You</string>
     <string name="settings_material_you_subtitle">Lấy màu theo hình nền của máy</string>
     <string name="settings_notif_title">Thông báo</string>
-    <string name="settings_notif_subtitle">Nhắc ngày âm lịch và sự kiện mỗi sáng</string>
-    <string name="settings_notif_daily">Nhắc hằng ngày</string>
+    <string name="settings_notif_subtitle">Nhắc theo giờ bạn chọn</string>
+    <string name="settings_notif_daily">Tóm tắt hằng ngày</string>
     <string name="settings_notif_on_at" formatted="true">Mỗi ngày lúc %1$s</string>
     <string name="settings_notif_off">Đang tắt</string>
     <string name="settings_notif_time">Giờ nhắc</string>
@@ -187,17 +175,33 @@
     <string name="settings_notif_open">Mở cài đặt</string>
     <string name="notif_channel_name">Nhắc hằng ngày</string>
     <string name="notif_channel_desc">Âm lịch, ngày lễ và sự kiện của hôm nay</string>
-    <string name="notif_title" formatted="true">Hôm nay %1$s/%2$s âm lịch</string>
     <string name="notif_star_good" formatted="true">Ngày hoàng đạo · sao %1$s</string>
     <string name="notif_star_bad" formatted="true">Ngày hắc đạo · sao %1$s</string>
-    <string name="notif_chay">Ngày chay</string>
     <string name="notif_tomorrow" formatted="true">Mai: %1$s</string>
     <string name="notif_test_title">Calendar Pro</string>
     <string name="notif_test_body">Thông báo hoạt động tốt.</string>
-    <string name="settings_font_title">Phông chữ</string>
-    <string name="settings_font_subtitle">Font máy hoặc font chuẩn M3E</string>
-    <string name="settings_font_system">Hệ thống</string>
     <string name="tip_menu">Menu</string>
     <string name="tip_theme">Đổi giao diện</string>
     <string name="tip_settings">Cài đặt</string>
+    <string name="settings_font_system_title">Font hệ thống</string>
+    <string name="settings_font_system_sub">Tắt để dùng font M3E</string>
+    <string name="settings_notif_daily_sub">Âm lịch và sao ngày</string>
+    <string name="settings_notif_chay">Ngày chay</string>
+    <string name="settings_notif_chay_sub">Mùng Một và Rằm</string>
+    <string name="settings_notif_mine">Sự kiện của tôi</string>
+    <string name="settings_notif_mine_sub">Vào đúng ngày</string>
+    <string name="settings_notif_holidays">Ngày lễ</string>
+    <string name="settings_notif_holidays_none">Chưa chọn</string>
+    <string name="settings_notif_holidays_count" formatted="true">Đã chọn %1$s</string>
+    <string name="settings_notif_pick_title">Chọn ngày lễ</string>
+    <string name="settings_notif_select_all">Chọn tất cả</string>
+    <string name="settings_notif_clear">Bỏ chọn</string>
+    <string name="notif_title_lunar" formatted="true">Hôm nay %1$s/%2$s âm lịch</string>
+    <string name="notif_chay_first">Mùng Một · Ngày chay</string>
+    <string name="notif_chay_full">Rằm · Ngày chay</string>
+    <string name="notif_lunar_suffix">âm</string>
+    <string name="about_intro">Âm lịch, vạn niên và đếm ngược ngày lễ.</string>
+    <string name="about_version" formatted="true">Phiên bản %1$s · Mã nguồn mở</string>
+    <string name="about_author">Tác giả</string>
+    <string name="about_ai">AI hỗ trợ</string>
 </resources>

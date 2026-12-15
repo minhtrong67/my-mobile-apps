@@ -46,8 +46,6 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     /** null = đang tải (hiện LoadingIndicator). */
     val approved = data<List<Wallpaper>?>(null, emptyList()) { r, _ -> r.approved() }
     val favIds = data(emptySet<String>()) { r, u -> r.favoriteIds(u.uid) }
-    val mine = data<List<Wallpaper>?>(null, emptyList()) { r, u -> r.mine(u.uid) }
-    val pending = data(emptyList<Wallpaper>()) { r, u -> if (u.isAdmin) r.pending() else flowOf(emptyList()) }
     val allWalls = data(emptyList<Wallpaper>()) { r, u -> if (u.isAdmin) r.all() else flowOf(emptyList()) }
     private val rawCats = data<List<Cat>?>(null, emptyList()) { r, _ -> r.categories() }
     val cats: StateFlow<List<Cat>> = rawCats.map { it?.takeIf { l -> l.isNotEmpty() } ?: DEFAULT_CATS }
@@ -57,7 +55,6 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     val detail = MutableStateFlow<DetailState?>(null)
     val editor = MutableStateFlow<EditorTarget?>(null)
     val upload = MutableStateFlow<UploadState>(UploadState.Idle)
-    val myUploads = MutableStateFlow(false)
     val signingIn = MutableStateFlow(false)
 
     fun str() = S(prefs.value.lang == "vi" || (prefs.value.lang == "system" && Locale.getDefault().language == "vi"))
@@ -71,27 +68,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     init {
-        // Thông báo: kết quả duyệt ảnh của tôi / ảnh mới chờ duyệt (admin) khi app đang chạy
-        var prev: Map<String, String>? = null
-        viewModelScope.launch {
-            mine.collect { l ->
-                val now = l.orEmpty().associate { it.id to it.status }
-                if (l != null) prev?.let { p -> l.forEach { w ->
-                    if (p[w.id] == Status.PENDING && w.status != Status.PENDING && prefs.value.notif)
-                        Notifier.post(app, str().channel, str().notifResult(w.title, w.status == Status.APPROVED))
-                } }
-                prev = if (me.value == null || l == null) null else now
-            }
-        }
-        var prevCount: Int? = null
-        viewModelScope.launch {
-            pending.collect { l ->
-                prevCount?.let { if (l.size > it && prefs.value.notif && me.value?.isAdmin == true) Notifier.post(app, str().channel, str().notifPending) }
-                prevCount = if (me.value?.isAdmin == true) l.size else null
-            }
-        }
         // Admin đăng nhập: nạp dữ liệu mẫu (danh mục, danh mục con, ảnh Unsplash) nếu chưa nạp phiên bản này
-        viewModelScope.launch { me.collect { u -> if (u != null && u.isAdmin && !u.demo && u.seedVersion < SEED_VERSION) seedSample() } }
+        viewModelScope.launch { me.collect { u -> if (u != null && u.loaded && u.isAdmin && !u.demo && u.seedVersion < SEED_VERSION) seedSample() } }
         // Nạp trước thumbnail của màn hình đầu tiên (6 ảnh ≈ phần nhìn thấy). Trước đây nạp 36 ảnh cùng lúc → ảnh đang hiển thị bị xếp hàng phía sau.
         // distinctUntilChanged: Firestore phát lại danh sách khi có thay đổi bất kỳ, không nạp lại nếu 6 ảnh đầu không đổi.
         viewModelScope.launch {
@@ -122,7 +100,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         signingIn.value = false
     }
     fun signInDemo() = demo.signIn()
-    fun signOut() { detail.value = null; editor.value = null; myUploads.value = false; fb?.signOut(); demo.signOut() }
+    fun signOut() { detail.value = null; editor.value = null; fb?.signOut(); demo.signOut() }
 
     fun updateProfile(name: String, photo: Uri?, onDone: () -> Unit) = viewModelScope.launch {
         val u = me.value ?: return@launch
@@ -142,8 +120,6 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     // ───── điều hướng overlay ─────
     fun open(list: List<Wallpaper>, index: Int) { detail.value = DetailState(list, index) }
     fun closeDetail() { detail.value = null }
-    fun openMyUploads() { myUploads.value = true }
-    fun closeMyUploads() { myUploads.value = false }
     fun openEditor(w: Wallpaper?) { upload.value = UploadState.Idle; editor.value = EditorTarget(w) }
     fun closeEditor() { editor.value = null; upload.value = UploadState.Idle }
 
@@ -172,13 +148,10 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         val u = me.value ?: return@launch
         validateTitle(str(), title)?.let { toast(it); return@launch }
         val newTitle = title.trim().replace(Regex("\\s+"), " ")
-        val resubmit = w.status == Status.REJECTED && !u.isAdmin
-        val fields = buildMap<String, Any?> {
-            put("title", newTitle); put("category", category); put("subCategory", sub)
-            if (resubmit) put("status", Status.PENDING)
-        }
+        if (!u.isAdmin) { toast(str().adminOnly); return@launch }
+        val fields = mapOf<String, Any?>("title" to newTitle, "category" to category, "subCategory" to sub)
         runCatching { repo.value.update(w.id, fields) }.onSuccess {
-            patchDetail(w.id) { it.copy(title = newTitle, category = category, subCategory = sub, status = if (resubmit) Status.PENDING else it.status) }
+            patchDetail(w.id) { it.copy(title = newTitle, category = category, subCategory = sub) }
             closeEditor(); toast(str().savedOk)
         }.onFailure { toast(str().failed) }
     }
@@ -188,6 +161,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun submit(uri: Uri, title: String, category: String, sub: String) {
         val u = me.value ?: return
         val str = str()
+        if (!u.isAdmin) { upload.value = UploadState.Error(str.adminOnly); return }   // chỉ admin đăng ảnh (firestore.rules cũng chặn ở server)
         validateTitle(str, title)?.let { upload.value = UploadState.Error(it); return }
         val (w, h) = Img.size(app, uri) ?: run { upload.value = UploadState.Error(str.failed); return }
         if (w < MIN_WIDTH) { upload.value = UploadState.Error(str.errSmall); return }
@@ -198,10 +172,9 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             else if (BuildConfig.IMGBB_API_KEY.isBlank()) Result.failure(IllegalStateException(str.errKey))
             else ImgBB.upload(app, uri)
             up.onSuccess {
-                val status = if (u.isAdmin) Status.APPROVED else Status.PENDING
                 runCatching {
-                    repo.value.add(Wallpaper("", it.url, it.thumb, title.trim().ifEmpty { "Wallpaper" }, category, sub, u.uid, u.name, status, System.currentTimeMillis(), it.w, it.h))
-                }.onSuccess { upload.value = UploadState.Done(if (u.isAdmin) str.uploadedAdmin else str.uploadedPending) }
+                    repo.value.add(Wallpaper("", it.url, it.thumb, title.trim().ifEmpty { "Wallpaper" }, category, sub, u.uid, u.name, Status.APPROVED, System.currentTimeMillis(), it.w, it.h))
+                }.onSuccess { upload.value = UploadState.Done(str.uploadedAdmin) }
                  .onFailure { e -> upload.value = UploadState.Error(friendly(e, str)) }
             }.onFailure { upload.value = UploadState.Error(friendly(it, str)) }
         }

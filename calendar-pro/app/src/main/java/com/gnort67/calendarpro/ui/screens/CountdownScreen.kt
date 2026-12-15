@@ -80,7 +80,6 @@ fun CountdownScreen(
         ) {
             item(key = "head", span = full) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.countdown_title), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold)
                     Text(
                         stringResource(if (tab == 0) R.string.countdown_desc else R.string.year_progress_subtitle),
                         style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -260,7 +259,7 @@ private fun CountdownPills(u: Upcoming, now: State<LocalDateTime>, today: LocalD
     WavyLine(
         prog, Modifier.fillMaxWidth().height(16.dp),
         color = if (theme != null) Color.White else cs.primary,
-        track = if (theme != null) Color.White.copy(alpha = 0.3f) else cs.surfaceContainerHighest
+        track = if (theme != null) Color.White.copy(alpha = 0.3f) else cs.secondaryContainer
     )
 }
 

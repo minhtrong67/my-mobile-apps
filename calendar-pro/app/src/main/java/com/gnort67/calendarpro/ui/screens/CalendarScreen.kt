@@ -59,6 +59,7 @@ import com.gnort67.calendarpro.core.LunarCalendar
 import com.gnort67.calendarpro.core.PersonalEvent
 import com.gnort67.calendarpro.data.HolidayCatalog
 import com.gnort67.calendarpro.ui.components.AppIcon
+import com.gnort67.calendarpro.ui.components.FrostedDialogWindow
 import com.gnort67.calendarpro.ui.components.isLandscape
 import com.gnort67.calendarpro.ui.components.pressable
 import com.gnort67.calendarpro.ui.shapes.ExpressiveShapes
@@ -316,6 +317,7 @@ private fun MonthPicker(current: YearMonth, lang: String, onDismiss: () -> Unit,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.calendar_pick_month)) },
         text = {
+            FrostedDialogWindow()
             Column {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(44.dp).pressable(CircleShape) { if (year > BASE_YEAR) year-- }, contentAlignment = Alignment.Center) { AppIcon("chevron_left") }

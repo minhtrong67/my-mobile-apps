@@ -15,8 +15,6 @@ import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -69,14 +67,9 @@ private fun Root(vm: AppViewModel, prefs: Prefs) {
     val me by vm.me.collectAsStateWithLifecycle()
     val detail by vm.detail.collectAsStateWithLifecycle()
     val editor by vm.editor.collectAsStateWithLifecycle()
-    val myUploads by vm.myUploads.collectAsStateWithLifecycle()
     val snack = remember { SnackbarHostState() }
     // Toast mới thay toast cũ ngay (không xếp hàng chờ), tự tắt sau ~4 giây
     LaunchedEffect(Unit) { vm.messages.collect { msg -> snack.currentSnackbarData?.dismiss(); launch { snack.showSnackbar(msg) } } }
-
-    // Xin quyền thông báo (Android 13+) sau khi đăng nhập
-    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    LaunchedEffect(me) { if (me != null && Build.VERSION.SDK_INT >= 33) permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
 
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
@@ -92,10 +85,6 @@ private fun Root(vm: AppViewModel, prefs: Prefs) {
                 else -> MainScreen(vm, prefs)
             }
         }
-
-        // Ảnh của tôi (mở từ Cài đặt → Hồ sơ): trượt từ phải sang
-        AnimatedVisibility(myUploads, enter = fadeIn(fade) + slideInHorizontally(spatialOffset) { it / 4 }, exit = fadeOut(fade) + slideOutHorizontally(spatialOffset) { it / 4 }) { MyUploadsScreen(vm) }
-        BackHandler(enabled = myUploads) { vm.closeMyUploads() }
 
         // Chi tiết ảnh: phóng to + mờ dần
         var lastDetail by remember { mutableStateOf<DetailState?>(null) }
@@ -113,7 +102,7 @@ private fun Root(vm: AppViewModel, prefs: Prefs) {
         }
         BackHandler(enabled = editor != null) { vm.closeEditor() }
 
-        AppSnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (detail == null && editor == null && !myUploads && me != null) 88.dp else 8.dp))
+        AppSnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (detail == null && editor == null && me != null) 88.dp else 8.dp))
     }
 }
 
@@ -121,7 +110,6 @@ private fun Root(vm: AppViewModel, prefs: Prefs) {
 private fun MainScreen(vm: AppViewModel, prefs: Prefs) {
     val s = LocalS.current
     val me by vm.me.collectAsStateWithLifecycle()
-    val pending by vm.pending.collectAsStateWithLifecycle()
     val isAdmin = me?.isAdmin == true
     val dests = remember(isAdmin) { Dest.entries.filter { it != Dest.Manage || isAdmin } }
     val pager = rememberPagerState { dests.size }
@@ -143,11 +131,11 @@ private fun MainScreen(vm: AppViewModel, prefs: Prefs) {
 
     val items = dests.map {
         when (it) {
-            Dest.Explore -> NavItem(Icons.Rounded.Explore, s.explore)
-            Dest.Favorites -> NavItem(Icons.Rounded.Favorite, s.favorites)
-            Dest.Categories -> NavItem(Icons.Rounded.Category, s.categories)
-            Dest.Manage -> NavItem(Icons.Rounded.AdminPanelSettings, s.manage, pending.size)
-            Dest.Settings -> NavItem(Icons.Rounded.Settings, s.settings)
+            Dest.Explore -> NavItem(AppIcons.Explore, s.explore)
+            Dest.Favorites -> NavItem(AppIcons.Favorite, s.favorites)
+            Dest.Categories -> NavItem(AppIcons.Category, s.categories)
+            Dest.Manage -> NavItem(AppIcons.AdminPanelSettings, s.manage)
+            Dest.Settings -> NavItem(AppIcons.Settings, s.settings)
         }
     }
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()

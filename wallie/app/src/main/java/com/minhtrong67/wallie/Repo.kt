@@ -12,6 +12,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.*
@@ -47,14 +48,38 @@ class FirebaseRepo : Repo {
     override val user = _user.asStateFlow()
     val ready = MutableStateFlow(false)
 
+    private var profileJob: Job? = null
+
     init {
         auth.addAuthStateListener { fa ->
             val u = fa.currentUser
-            scope.launch {
-                _user.value = if (u == null) null else runCatching { loadProfile(u) }.getOrNull()
-                ready.value = true
+            profileJob?.cancel()
+            if (u == null) { _user.value = null; ready.value = true; return@addAuthStateListener }
+            // Vào app NGAY bằng dữ liệu tài khoản Google (không chờ mạng). Trước đây màn hình chờ đứng đến khi xong 2 lượt gọi Firestore
+            // (đọc hồ sơ + ghi lastLogin, đều chờ server xác nhận) nên mạng chậm là chờ hàng chục giây.
+            _user.value = quickProfile(u)
+            ready.value = true
+            profileJob = scope.launch {
+                // 1) bản lưu cục bộ (tức thì)  2) bản từ server (nền) – tên/ảnh tuỳ chỉnh, seedVersion
+                val ref = db.collection("users").document(u.uid)
+                runCatching { ref.get(Source.CACHE).await() }.getOrNull()?.takeIf { it.exists() }
+                    ?.let { _user.value = profileFrom(u, it) }
+                runCatching { loadProfile(u) }.getOrNull()?.let { _user.value = it }
             }
         }
+    }
+
+    private fun isAdminEmail(email: String) = email.equals(BuildConfig.ADMIN_EMAIL, ignoreCase = true)
+
+    private fun quickProfile(u: FirebaseUser): UserProfile {
+        val email = u.email ?: ""
+        return UserProfile(u.uid, u.displayName ?: email.substringBefore('@').ifEmpty { "User" }, email, u.photoUrl?.toString(), isAdminEmail(email), loaded = false)
+    }
+
+    private fun profileFrom(u: FirebaseUser, doc: com.google.firebase.firestore.DocumentSnapshot): UserProfile {
+        val email = u.email ?: ""
+        val gName = u.displayName ?: email.substringBefore('@').ifEmpty { "User" }
+        return UserProfile(u.uid, doc.getString("name") ?: gName, email, doc.getString("photo") ?: u.photoUrl?.toString(), isAdminEmail(email), seedVersion = doc.getLong("seedVersion")?.toInt() ?: 0)
     }
 
     /**
@@ -63,14 +88,14 @@ class FirebaseRepo : Repo {
      */
     private suspend fun loadProfile(u: FirebaseUser): UserProfile {
         val email = u.email ?: ""
-        val admin = email.equals(BuildConfig.ADMIN_EMAIL, ignoreCase = true)
+        val admin = isAdminEmail(email)
         val ref = db.collection("users").document(u.uid)
         val gName = u.displayName ?: email.substringBefore('@').ifEmpty { "User" }
         val gPhoto = u.photoUrl?.toString()
         val doc = runCatching { ref.get().await() }.getOrNull()
         if (doc != null && doc.exists()) {
-            runCatching { ref.update(mapOf("isAdmin" to admin, "lastLogin" to System.currentTimeMillis())).await() }
-            return UserProfile(u.uid, doc.getString("name") ?: gName, email, doc.getString("photo") ?: gPhoto, admin, seedVersion = doc.getLong("seedVersion")?.toInt() ?: 0)
+            ref.update(mapOf("isAdmin" to admin, "lastLogin" to System.currentTimeMillis()))   // không chờ server xác nhận
+            return profileFrom(u, doc)
         }
         runCatching { ref.set(mapOf("name" to gName, "email" to email, "photo" to gPhoto, "isAdmin" to admin, "createdAt" to System.currentTimeMillis(), "lastLogin" to System.currentTimeMillis())).await() }
         return UserProfile(u.uid, gName, email, gPhoto, admin)

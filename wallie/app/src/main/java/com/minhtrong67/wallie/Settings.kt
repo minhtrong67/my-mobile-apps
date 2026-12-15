@@ -20,7 +20,6 @@ data class Prefs(
     val systemFont: Boolean = false,
     val hideNav: Boolean = true,
     val lang: String = "system",
-    val notif: Boolean = true,
     val fontSize: Int = 1,   // 0 nhỏ · 1 vừa · 2 lớn
 )
 
@@ -36,14 +35,13 @@ object K {
     val SYSTEM_FONT = booleanPreferencesKey("system_font")
     val HIDE_NAV = booleanPreferencesKey("hide_nav")
     val LANG = stringPreferencesKey("lang")
-    val NOTIF = booleanPreferencesKey("notif")
     val FONT_SIZE = intPreferencesKey("font_size")
 }
 
 class PrefsStore(private val ctx: Context) {
     val flow = ctx.ds.data.map {
         Prefs(it[K.THEME] ?: 0, it[K.MATERIAL_YOU] ?: ((it[K.STYLE] ?: 0) == 0), it[K.FROSTED] ?: ((it[K.STYLE] ?: 0) == 3), it[K.ACCENT] ?: 0, it[K.SEASON] ?: 0, it[K.SEASON_FX] ?: true, it[K.AMOLED] ?: false,
-            it[K.SYSTEM_FONT] ?: false, it[K.HIDE_NAV] ?: true, it[K.LANG] ?: "system", it[K.NOTIF] ?: true, it[K.FONT_SIZE] ?: 1)
+            it[K.SYSTEM_FONT] ?: false, it[K.HIDE_NAV] ?: true, it[K.LANG] ?: "system", it[K.FONT_SIZE] ?: 1)
     }
     suspend fun <T> set(key: Preferences.Key<T>, value: T) { ctx.ds.edit { it[key] = value } }
 }

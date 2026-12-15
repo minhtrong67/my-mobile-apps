@@ -72,7 +72,6 @@ fun VanNienScreen(
     val leftItems: LazyListScope.() -> Unit = {
             item(key = "title") {
                 Column(Modifier.padding(top = 4.dp)) {
-                    Text(stringResource(R.string.van_nien_title), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold)
                     Text(stringResource(R.string.van_nien_subtitle), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

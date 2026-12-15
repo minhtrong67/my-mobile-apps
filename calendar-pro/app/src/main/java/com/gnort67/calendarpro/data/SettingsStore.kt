@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.gnort67.calendarpro.core.PersonalEvent
 import kotlinx.coroutines.flow.Flow
@@ -21,11 +22,15 @@ data class AppSettings(
     val dailyRotation: Boolean = false,
     val language: String = "system", // system | vi | en
     val fontSize: String = "vua", // nho | vua | lon
-    val fontMode: String = "system", // system | m3e (Google Sans Flex)
+    val useSystemFont: Boolean = false, // mặc định dùng font M3E (Google Sans Flex)
     val dynamicColor: Boolean = true, // Material You (Android 12+)
     val notifyEnabled: Boolean = false,
     val notifyHour: Int = 7,
-    val notifyMinute: Int = 0
+    val notifyMinute: Int = 0,
+    val notifyDaily: Boolean = true, // tóm tắt âm lịch hằng ngày
+    val notifyChay: Boolean = false, // mùng 1 / rằm
+    val notifyMine: Boolean = true, // sự kiện cá nhân
+    val notifyHolidays: Set<String> = emptySet() // id các ngày lễ người dùng chọn
 ) {
     val fontScale: Float get() = when (fontSize) { "nho" -> 0.9f; "lon" -> 1.1f; else -> 1f }
 }
@@ -37,11 +42,15 @@ class SettingsStore(private val ctx: Context) {
         val rotation = booleanPreferencesKey("daily_rotation")
         val lang = stringPreferencesKey("language")
         val size = stringPreferencesKey("font_size")
-        val fontMode = stringPreferencesKey("font_mode")
+        val systemFont = booleanPreferencesKey("system_font")
         val dynamic = booleanPreferencesKey("dynamic_color")
         val notify = booleanPreferencesKey("notify_enabled")
         val notifyHour = intPreferencesKey("notify_hour")
         val notifyMinute = intPreferencesKey("notify_minute")
+        val notifyDaily = booleanPreferencesKey("notify_daily")
+        val notifyChay = booleanPreferencesKey("notify_chay")
+        val notifyMine = booleanPreferencesKey("notify_mine")
+        val notifyHolidays = stringSetPreferencesKey("notify_holidays")
         val events = stringPreferencesKey("personal_events")
     }
 
@@ -50,9 +59,11 @@ class SettingsStore(private val ctx: Context) {
         return AppSettings(
             themeMode = this[K.mode] ?: d.themeMode, colorId = this[K.color] ?: d.colorId,
             dailyRotation = this[K.rotation] ?: d.dailyRotation, language = this[K.lang] ?: d.language,
-            fontSize = this[K.size] ?: d.fontSize, fontMode = this[K.fontMode] ?: d.fontMode, dynamicColor = this[K.dynamic] ?: d.dynamicColor,
+            fontSize = this[K.size] ?: d.fontSize, useSystemFont = this[K.systemFont] ?: d.useSystemFont, dynamicColor = this[K.dynamic] ?: d.dynamicColor,
             notifyEnabled = this[K.notify] ?: d.notifyEnabled, notifyHour = this[K.notifyHour] ?: d.notifyHour,
-            notifyMinute = this[K.notifyMinute] ?: d.notifyMinute
+            notifyMinute = this[K.notifyMinute] ?: d.notifyMinute,
+            notifyDaily = this[K.notifyDaily] ?: d.notifyDaily, notifyChay = this[K.notifyChay] ?: d.notifyChay,
+            notifyMine = this[K.notifyMine] ?: d.notifyMine, notifyHolidays = this[K.notifyHolidays] ?: d.notifyHolidays
         )
     }
 
@@ -63,14 +74,15 @@ class SettingsStore(private val ctx: Context) {
         ctx.store.edit { p ->
             val n = block(p.toSettings())
             p[K.mode] = n.themeMode; p[K.color] = n.colorId; p[K.rotation] = n.dailyRotation
-            p[K.lang] = n.language; p[K.size] = n.fontSize; p[K.fontMode] = n.fontMode; p[K.dynamic] = n.dynamicColor
+            p[K.lang] = n.language; p[K.size] = n.fontSize; p[K.systemFont] = n.useSystemFont; p[K.dynamic] = n.dynamicColor
             p[K.notify] = n.notifyEnabled; p[K.notifyHour] = n.notifyHour; p[K.notifyMinute] = n.notifyMinute
+            p[K.notifyDaily] = n.notifyDaily; p[K.notifyChay] = n.notifyChay; p[K.notifyMine] = n.notifyMine; p[K.notifyHolidays] = n.notifyHolidays
         }
     }
 
     suspend fun reset() {
         ctx.store.edit { p ->
-            p.remove(K.mode); p.remove(K.color); p.remove(K.size); p.remove(K.fontMode); p.remove(K.dynamic); p.remove(K.rotation)
+            p.remove(K.mode); p.remove(K.color); p.remove(K.size); p.remove(K.systemFont); p.remove(K.dynamic); p.remove(K.rotation)
         }
     }
 

@@ -14,6 +14,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -52,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -142,13 +144,18 @@ fun SegmentedControl(
 ) {
     val haptic = LocalHapticFeedback.current
     BoxWithConstraints(
-        modifier.fillMaxWidth().height(height).clip(CircleShape).background(container).padding(4.dp)
+        modifier.fillMaxWidth().height(height).clip(CircleShape).background(container)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), CircleShape).padding(4.dp)
     ) {
         val itemW = maxWidth / options.size
         val x by animateDpAsState(
             itemW * selected, spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow), label = "seg"
         )
-        Box(Modifier.offset(x = x).width(itemW).fillMaxHeight().clip(CircleShape).background(indicator))
+        Box(
+            Modifier.offset(x = x).width(itemW).fillMaxHeight().clip(CircleShape).background(indicator)
+                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent)))
+                .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+        )
         Row(Modifier.fillMaxHeight()) {
             options.forEachIndexed { i, o ->
                 val on = i == selected

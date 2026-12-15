@@ -16,12 +16,13 @@ import com.gnort67.calendarpro.core.DateUtils
 import com.gnort67.calendarpro.core.HolidayLogic
 import com.gnort67.calendarpro.core.LunarCalendar
 import com.gnort67.calendarpro.core.PersonalEvent
+import com.gnort67.calendarpro.data.AppSettings
 import com.gnort67.calendarpro.data.HolidayCatalog
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.util.Locale
 
-/** Thông báo nhắc hằng ngày: lên lịch bằng AlarmManager, tự đặt lại sau mỗi lần phát và sau khi khởi động máy. */
+/** Thông báo theo lịch: lên lịch bằng AlarmManager, tự đặt lại sau mỗi lần phát và sau khi khởi động máy. */
 object Reminders {
     const val ACTION = "com.gnort67.calendarpro.DAILY_REMINDER"
     private const val CHANNEL = "daily_reminder"
@@ -66,20 +67,23 @@ object Reminders {
         return ctx.createConfigurationContext(cfg)
     }
 
-    /** Trả về false nếu hệ thống đang chặn thông báo. */
+    /**
+     * Hiện thông báo hôm nay theo các lựa chọn trong [s]. Trả về false nếu hệ thống đang chặn thông báo.
+     * Không có gì để báo (không bật mục nào khớp hôm nay) thì bỏ qua và vẫn trả về true.
+     */
     @SuppressLint("MissingPermission")
-    fun show(ctx: Context, lang: String, catalog: HolidayCatalog, events: List<PersonalEvent>, test: Boolean = false): Boolean {
+    fun show(ctx: Context, s: AppSettings, catalog: HolidayCatalog, events: List<PersonalEvent>, test: Boolean = false): Boolean {
         if (!canNotify(ctx)) return false
         ensureChannel(ctx)
         // "system" -> theo ngôn ngữ của máy: tiếng Việt nếu máy dùng tiếng Việt, ngược lại tiếng Anh.
-        val code = when (lang) {
-            "vi", "en" -> lang
+        val code = when (s.language) {
+            "vi", "en" -> s.language
             else -> if (Locale.getDefault().language == "vi") "vi" else "en"
         }
         val lc = localized(ctx, code)
         val (title, body) = if (test) {
             lc.getString(R.string.notif_test_title) to lc.getString(R.string.notif_test_body)
-        } else compose(lc, code, catalog, events, LocalDate.now())
+        } else compose(lc, code, s, catalog, events, LocalDate.now()) ?: return true
 
         val open = PendingIntent.getActivity(
             ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
@@ -99,24 +103,37 @@ object Reminders {
         return true
     }
 
-    /** Nội dung ngắn: "Hôm nay 18/10 âm lịch" + (ngày lễ/sự kiện | sao ngày) + ngày chay + sự kiện ngày mai. */
-    private fun compose(lc: Context, lang: String, catalog: HolidayCatalog, events: List<PersonalEvent>, date: LocalDate): Pair<String, String> {
+    /**
+     * Ghép nội dung ngắn gọn. Tiêu đề lấy mục quan trọng nhất: ngày lễ đã chọn > sự kiện của tôi > ngày chay > âm lịch hôm nay.
+     * Phần thân gồm các mục còn lại, sao ngày và ngày lễ của ngày mai. Trả về null nếu hôm nay không có gì để báo.
+     */
+    private fun compose(lc: Context, lang: String, s: AppSettings, catalog: HolidayCatalog, events: List<PersonalEvent>, date: LocalDate): Pair<String, String>? {
         val l = DateUtils.getLunarInfo(date)
-        val names = HolidayLogic.getHolidaysOnDate(catalog.holidays, date, l).map { catalog.name(it, lang) } +
-            events.filter { it.isOn(date, l) }.map { it.name }
-        val parts = ArrayList<String>()
-        if (names.isNotEmpty()) {
-            parts += names.joinToString(", ")
-        } else {
-            val sao = LunarCalendar.saoNgay(date.dayOfMonth, date.monthValue, date.year, l.month)
-            parts += lc.getString(if (sao.good) R.string.notif_star_good else R.string.notif_star_bad, sao.name)
-        }
-        if (l.day in HolidayLogic.NGAY_CHAY_NHI_TRAI) parts += lc.getString(R.string.notif_chay)
+        val holidays = HolidayLogic.getHolidaysOnDate(catalog.holidays, date, l).filter { it.id in s.notifyHolidays }.map { catalog.name(it, lang) }
+        val mine = if (s.notifyMine) events.filter { it.isOn(date, l) }.map { it.name } else emptyList()
+        val chay = if (s.notifyChay && l.day in HolidayLogic.NGAY_CHAY_NHI_TRAI)
+            lc.getString(if (l.day == 1) R.string.notif_chay_first else R.string.notif_chay_full) else null
         val next = date.plusDays(1)
         val nl = DateUtils.getLunarInfo(next)
-        val tomorrow = HolidayLogic.getHolidaysOnDate(catalog.holidays, next, nl).map { catalog.name(it, lang) } +
-            events.filter { it.isOn(next, nl) }.map { it.name }
-        if (tomorrow.isNotEmpty()) parts += lc.getString(R.string.notif_tomorrow, tomorrow.first())
-        return lc.getString(R.string.notif_title, l.day, l.month) to parts.joinToString(" · ")
+        val tomorrow = HolidayLogic.getHolidaysOnDate(catalog.holidays, next, nl).filter { it.id in s.notifyHolidays }.map { catalog.name(it, lang) }
+        val lunarTitle = lc.getString(R.string.notif_title_lunar, l.day, l.month)
+        val tomorrowLine = tomorrow.firstOrNull()?.let { lc.getString(R.string.notif_tomorrow, it) }
+
+        val main = ArrayList<String>()
+        if (holidays.isNotEmpty()) main += holidays.joinToString(", ")
+        if (mine.isNotEmpty()) main += mine.joinToString(", ")
+        if (chay != null) main += chay
+        if (main.isEmpty() && !s.notifyDaily && tomorrowLine == null) return null
+
+        val title = main.firstOrNull() ?: if (s.notifyDaily) lunarTitle else tomorrowLine!!
+        val body = ArrayList<String>()
+        body += main.drop(1)
+        if (s.notifyDaily) {
+            if (title != lunarTitle) body += lunarTitle
+            val sao = LunarCalendar.saoNgay(date.dayOfMonth, date.monthValue, date.year, l.month)
+            body += lc.getString(if (sao.good) R.string.notif_star_good else R.string.notif_star_bad, sao.name)
+        }
+        if (tomorrowLine != null && title != tomorrowLine) body += tomorrowLine
+        return title to body.joinToString(" · ").ifBlank { lunarTitle }
     }
 }

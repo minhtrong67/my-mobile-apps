@@ -11,8 +11,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -188,7 +186,7 @@ fun ScrollTopButton(visible: Boolean, onClick: () -> Unit) {
     val s = LocalS.current
     AnimatedVisibility(visible, enter = scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), 0.4f) + fadeIn(), exit = scaleOut(targetScale = 0.4f) + fadeOut()) {
         SmallFloatingActionButton(onClick, containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
-            Icon(Icons.Rounded.KeyboardArrowUp, s.scrollTop)
+            Icon(AppIcons.KeyboardArrowUp, s.scrollTop)
         }
     }
 }
@@ -250,7 +248,7 @@ fun ZoomDialog(model: Any?, onDismiss: () -> Unit) {
                 .pointerInput(Unit) { detectTapGestures(onDoubleTap = { if (scale > 1f) { scale = 1f; off = Offset.Zero } else scale = 2.5f }) },
         ) {
             AsyncImage(model, null, Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale; translationX = off.x; translationY = off.y }, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-            FilledTonalIconButton(onDismiss, Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(12.dp)) { Icon(Icons.Rounded.Close, s.close) }
+            FilledTonalIconButton(onDismiss, Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(12.dp)) { Icon(AppIcons.Close, s.close) }
         }
     }
 }
@@ -313,18 +311,18 @@ class PolyShape(private val n: Int, private val round: Float = .6f, private val 
 
 // ───────── danh mục: biểu tượng & màu riêng ─────────
 fun catIcon(id: String): ImageVector = when {
-    id.startsWith("nature") -> Icons.Rounded.Park
-    id.startsWith("space") -> Icons.Rounded.Stars
-    id.startsWith("city") -> Icons.Rounded.LocationCity
-    id.startsWith("animals") -> Icons.Rounded.Pets
-    id.startsWith("abs") || id == "abstract" -> Icons.Rounded.Palette
-    id.startsWith("min") -> Icons.Rounded.Circle
-    id.startsWith("anime") -> Icons.Rounded.Face
-    id.startsWith("art") -> Icons.Rounded.Brush
-    id.startsWith("travel") -> Icons.Rounded.Flight
-    id.startsWith("food") -> Icons.Rounded.Restaurant
-    id.startsWith("cars") -> Icons.Rounded.DirectionsCar
-    else -> Icons.Rounded.Label
+    id.startsWith("nature") -> AppIcons.Park
+    id.startsWith("space") -> AppIcons.Stars
+    id.startsWith("city") -> AppIcons.LocationCity
+    id.startsWith("animals") -> AppIcons.Pets
+    id.startsWith("abs") || id == "abstract" -> AppIcons.Palette
+    id.startsWith("min") -> AppIcons.Circle
+    id.startsWith("anime") -> AppIcons.Face
+    id.startsWith("art") -> AppIcons.Brush
+    id.startsWith("travel") -> AppIcons.Flight
+    id.startsWith("food") -> AppIcons.Restaurant
+    id.startsWith("cars") -> AppIcons.DirectionsCar
+    else -> AppIcons.Label
 }
 
 private val CAT_COLORS = listOf(0xFF2E7D32, 0xFF283593, 0xFF00695C, 0xFFC2185B, 0xFFEF6C00, 0xFF6A1B9A, 0xFF0277BD, 0xFFD84315, 0xFF4E342E, 0xFF558B2F, 0xFF00838F, 0xFFAD1457)
@@ -365,7 +363,7 @@ fun WallImage(thumb: String, full: String, title: String?, modifier: Modifier = 
             onSuccess = { loading = false },
             onError = { if (full.isNotEmpty() && src != full) src = full else { loading = false; failed = true } },
         )
-        if (failed) Icon(Icons.Rounded.BrokenImage, null, Modifier.align(Alignment.Center).size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (failed) Icon(AppIcons.BrokenImage, null, Modifier.align(Alignment.Center).size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -387,7 +385,7 @@ fun ComboBox(
             value = cur?.text ?: placeholder, onValueChange = {}, readOnly = true, enabled = enabled, singleLine = true,
             modifier = Modifier.fillMaxWidth(), label = { Text(label) }, shape = RoundedCornerShape(16.dp),
             leadingIcon = (cur?.icon ?: leadingIcon)?.let { ic -> { Icon(ic, null) } },
-            trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null, Modifier.graphicsLayer { rotationZ = rot }) },
+            trailingIcon = { Icon(AppIcons.ArrowDropDown, null, Modifier.graphicsLayer { rotationZ = rot }) },
             supportingText = supporting?.let { sp -> { Text(sp) } },
         )
         if (enabled) Box(Modifier.matchParentSize().padding(bottom = if (supporting != null) 22.dp else 0.dp).clip(RoundedCornerShape(16.dp)).clickable { expanded = true })
@@ -396,7 +394,7 @@ fun ComboBox(
                 DropdownMenuItem(
                     text = { Text(o.text) }, onClick = { onSelect(o.key); expanded = false },
                     leadingIcon = o.icon?.let { ic -> { Icon(ic, null) } },
-                    trailingIcon = if (o.key == selectedKey) ({ Icon(Icons.Rounded.Check, null) }) else null,
+                    trailingIcon = if (o.key == selectedKey) ({ Icon(AppIcons.Check, null) }) else null,
                 )
             }
         }

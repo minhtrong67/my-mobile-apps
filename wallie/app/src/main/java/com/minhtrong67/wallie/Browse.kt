@@ -16,9 +16,6 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -69,7 +66,7 @@ fun WallCard(w: Wallpaper, fav: Boolean?, showStatus: Boolean, index: Int, onCli
                     checked = fav, onCheckedChange = { if (!fav) burst++; haptic.performHapticFeedback(HapticFeedbackType.LongPress); onFav() },
                     modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = sc; scaleY = sc },
                     colors = IconButtonDefaults.filledIconToggleButtonColors(containerColor = Color(0x66000000), contentColor = Color.White, checkedContainerColor = cs.primary, checkedContentColor = cs.onPrimary),
-                ) { Icon(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) s.unfavorite else s.favorite, Modifier.size(22.dp)) }
+                ) { Icon(if (fav) AppIcons.Favorite else AppIcons.FavoriteBorder, if (fav) s.unfavorite else s.favorite, Modifier.size(22.dp)) }
             }
         }
     }
@@ -110,7 +107,7 @@ fun CategoryChips(cats: List<Cat>, cat: String?, sub: String?, onCat: (String?) 
         }
         AnimatedVisibility(kids.isNotEmpty(), enter = fadeIn() + scaleIn(initialScale = 0.9f), exit = fadeOut()) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { FilterChip(sub == null, { onSub(null) }, { Text(s.all) }, leadingIcon = { Icon(Icons.Rounded.SubdirectoryArrowRight, null, Modifier.size(18.dp)) }) }
+                item { FilterChip(sub == null, { onSub(null) }, { Text(s.all) }, leadingIcon = { Icon(AppIcons.SubdirectoryArrowRight, null, Modifier.size(18.dp)) }) }
                 items(kids, key = { it.id }) { c -> FilterChip(sub == c.id, { onSub(if (sub == c.id) null else c.id) }, { Text(c.name(s.vi)) }) }
             }
         }
@@ -162,6 +159,7 @@ fun ExploreScreen(vm: AppViewModel) {
     val all by vm.approved.collectAsStateWithLifecycle()
     val favs by vm.favIds.collectAsStateWithLifecycle()
     val cats by vm.cats.collectAsStateWithLifecycle()
+    val isAdmin = vm.me.collectAsStateWithLifecycle().value?.isAdmin == true
     var q by rememberSaveable { mutableStateOf("") }
     var cat by rememberSaveable { mutableStateOf<String?>(null) }
     var sub by rememberSaveable { mutableStateOf<String?>(null) }
@@ -186,21 +184,21 @@ fun ExploreScreen(vm: AppViewModel) {
             Column(Modifier.padding(bottom = 12.dp)) {
                 PageHeader(s.explore, list?.size?.let { s.count(it) }) {
                     IconButton({ sheet = true }) {
-                        BadgedBox(badge = { if (activeCount > 0) Badge { Text("$activeCount") } }) { Icon(Icons.Rounded.Tune, s.filters) }
+                        BadgedBox(badge = { if (activeCount > 0) Badge { Text("$activeCount") } }) { Icon(AppIcons.Tune, s.filters) }
                     }
                 }
                 TextField(
                     q, { q = it }, Modifier.fillMaxWidth(), singleLine = true, shape = CircleShape, placeholder = { Text(s.search) },
-                    leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                    trailingIcon = { AnimatedVisibility(q.isNotEmpty()) { IconButton({ q = "" }) { Icon(Icons.Rounded.Close, s.clearSearch) } } },
+                    leadingIcon = { Icon(AppIcons.Search, null) },
+                    trailingIcon = { AnimatedVisibility(q.isNotEmpty()) { IconButton({ q = "" }) { Icon(AppIcons.Close, s.clearSearch) } } },
                     colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent),
                 )
                 CategoryChips(cats, cat, sub, { cat = it; sub = null }, { sub = it }, Modifier.padding(top = 12.dp))
             }
-        }) { Empty(Icons.Rounded.Wallpaper, if (q.isNotBlank() || cat != null) s.emptySearch else s.emptyExplore) }
+        }) { Empty(AppIcons.Wallpaper, if (q.isNotBlank() || cat != null) s.emptySearch else s.emptyExplore) }
         FabStack {
             ScrollTopButton(showTop) { scope.launch { state.animateScrollToItem(0) } }
-            AppExtendedFab({ vm.openEditor(null) }, expanded, Icons.Rounded.AddPhotoAlternate, s.upload)
+            if (isAdmin) AppExtendedFab({ vm.openEditor(null) }, expanded, AppIcons.AddPhotoAlternate, s.upload)   // chỉ admin đăng ảnh
         }
     }
     if (sheet) FilterSheet(cats, cat, sub, sort, list?.size ?: 0, { cat = it; sub = null }, { sub = it }, { sort = it }, { cat = null; sub = null; sort = 0 }, { sheet = false })
@@ -217,7 +215,7 @@ fun FavoritesScreen(vm: AppViewModel) {
     val showTop by remember { derivedStateOf { state.firstVisibleItemIndex > 3 } }
     Box(Modifier.fillMaxSize()) {
         WallGrid(list, favs, false, vm, state, header = { PageHeader(s.favorites, list?.size?.let { s.count(it) }) }) {
-            Empty(Icons.Rounded.FavoriteBorder, s.emptyFav, s.emptyFavHint)
+            Empty(AppIcons.FavoriteBorder, s.emptyFav, s.emptyFavHint)
         }
         FabStack { ScrollTopButton(showTop) { scope.launch { state.animateScrollToItem(0) } } }
     }
@@ -257,13 +255,13 @@ fun CategoriesScreen(vm: AppViewModel) {
                         PageHeader(s.categories, s.count(all?.size ?: 0))
                         TextField(
                             cq, { cq = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, shape = CircleShape, placeholder = { Text(s.searchCats) },
-                            leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                            trailingIcon = { AnimatedVisibility(cq.isNotEmpty()) { IconButton({ cq = "" }) { Icon(Icons.Rounded.Close, s.clearSearch) } } },
+                            leadingIcon = { Icon(AppIcons.Search, null) },
+                            trailingIcon = { AnimatedVisibility(cq.isNotEmpty()) { IconButton({ cq = "" }) { Icon(AppIcons.Close, s.clearSearch) } } },
                             colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent),
                         )
                     }
                 }
-                if (roots.isEmpty()) item(span = StaggeredGridItemSpan.FullLine) { Empty(Icons.Rounded.Search, s.emptyCatSearch, modifier = Modifier.padding(top = 24.dp)) }
+                if (roots.isEmpty()) item(span = StaggeredGridItemSpan.FullLine) { Empty(AppIcons.Search, s.emptyCatSearch, modifier = Modifier.padding(top = 24.dp)) }
                 itemsIndexed(roots, key = { _, r -> r.id }) { i, r ->
                     val n = all?.count { it.category == r.id } ?: 0
                     val kids = cats.childrenOf(r.id)
@@ -300,7 +298,7 @@ fun CategoriesScreen(vm: AppViewModel) {
                 WallGrid(list, favs, false, vm, state, header = {
                     Column(Modifier.padding(bottom = 12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton({ open = null; sub = null }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, s.backToCats) }
+                            IconButton({ open = null; sub = null }) { Icon(AppIcons.ArrowBack, s.backToCats) }
                             PageHeader(c.name(s.vi), list?.size?.let { s.count(it) }, Modifier.weight(1f))
                         }
                         if (kids.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

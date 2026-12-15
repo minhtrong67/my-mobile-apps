@@ -54,16 +54,16 @@ fun paletteOf(id: String) = PALETTES.firstOrNull { it.id == id } ?: PALETTES.fir
 /** Màu xoay vòng theo ngày (khi bật "Đổi màu mỗi ngày"). */
 fun dailyPalette(date: LocalDate = LocalDate.now()) = PALETTES[(date.toEpochDay() % PALETTES.size).toInt()]
 
-/** Font chuẩn Material 3 Expressive (Google Sans Flex). Chế độ "system" dùng font mặc định của máy. */
+/** Font chuẩn Material 3 Expressive (Google Sans Flex) — mặc định. Bật "font hệ thống" để dùng font của máy. */
 private val M3eFamily = FontFamily(
     Font(R.font.google_sans_flex_regular, FontWeight.Normal),
     Font(R.font.google_sans_flex_medium, FontWeight.Medium),
     Font(R.font.google_sans_flex_bold, FontWeight.Bold)
 )
 
-private fun typographyFor(mode: String): Typography {
+private fun typographyFor(useSystemFont: Boolean): Typography {
     val t = Typography()
-    if (mode != "m3e") return t
+    if (useSystemFont) return t
     fun TextStyle.f() = copy(fontFamily = M3eFamily)
     return Typography(
         displayLarge = t.displayLarge.f(), displayMedium = t.displayMedium.f(), displaySmall = t.displaySmall.f(),
@@ -156,7 +156,7 @@ fun CalendarProTheme(settings: AppSettings, content: @Composable () -> Unit) {
         LocalIsDark provides dark,
         LocalDensity provides Density(base.density, base.fontScale * settings.fontScale)
     ) {
-        MaterialTheme(colorScheme = scheme, typography = remember(settings.fontMode) { typographyFor(settings.fontMode) }, shapes = AppShapes) {
+        MaterialTheme(colorScheme = scheme, typography = remember(settings.useSystemFont) { typographyFor(settings.useSystemFont) }, shapes = AppShapes) {
             // Surface cung cấp contentColor đúng (onBackground) — nếu thiếu, Text mặc định sẽ là màu đen.
             Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground, content = content)
         }

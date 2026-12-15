@@ -30,10 +30,10 @@ Built with Kotlin, Jetpack Compose and Material 3 Expressive. 100% open source, 
 | 📅 | **Calendar** | Swipeable month grid with lunar dates, holidays, vegetarian days and your own events |
 | 📖 | **Almanac** | Convert solar ⇄ lunar dates and read the full almanac for any day (1900–2100) |
 | ⏳ | **Countdown** | Live countdown to holidays and personal events, plus year-progress (solar / lunar) |
-| 🔔 | **Daily reminder** | One short notification per day at the time you choose |
+| 🔔 | **Reminders** | One short notification at your chosen time: daily summary, vegetarian days, holidays you pick, your own events |
 | 🎨 | **Material You** | Dynamic color from your wallpaper, or pick one of 19 Material accent colors |
-| 🧊 | **Frosted glass** | Blurred, translucent bottom bar and sheets, with solid fallbacks |
-| 🌗 | **Appearance** | Light / dark / system, 3 text sizes, system font or Google Sans Flex |
+| 🧊 | **Frosted glass** | Blurred, translucent bottom bar, side drawer and sheets, with solid fallbacks |
+| 🌗 | **Appearance** | Light / dark / system, 3 text sizes, Google Sans Flex by default (switch to the system font anytime) |
 | 🌐 | **Languages** | Tiếng Việt, English or follow the system |
 | 📲 | **Adaptive** | Portrait and landscape layouts, edge-to-edge, predictive back |
 
@@ -71,8 +71,8 @@ Open the folder in Android Studio, set **Settings → Build Tools → Gradle →
 
 | Variant | File |
 |---|---|
-| Debug | `app/build/outputs/apk/debug/calendar-pro-1.1.0-debug.apk` |
-| Release | `app/build/outputs/apk/release/calendar-pro-1.1.0-release.apk` |
+| Debug | `app/build/outputs/apk/debug/calendar-pro-1.2.0-debug.apk` |
+| Release | `app/build/outputs/apk/release/calendar-pro-1.2.0-release.apk` |
 
 > The release build is signed with the debug key so it installs right away. Use your own keystore before publishing to Google Play.
 
@@ -82,10 +82,10 @@ Open the folder in Android Studio, set **Settings → Build Tools → Gradle →
 |---|---|
 | Appearance | Light · Dark · System |
 | Language | Tiếng Việt · English · System |
-| Theme color | Material You (Android 12+) · 19 accent colors · daily rotation |
-| Font | System · Google Sans Flex (M3E) |
+| System font | Off = Google Sans Flex (M3E, default) · On = your device font |
 | Text size | Small · Medium · Large |
-| Notifications | Daily reminder on/off · time · test button |
+| Theme color *(accordion)* | Material You (Android 12+) · 19 accent colors · daily rotation · random |
+| Notifications | On/off · time · daily summary · vegetarian days · my events · pick holidays · test |
 
 ## 🗂️ Project structure
 
@@ -95,7 +95,7 @@ calendar-pro/
 │   ├── java/com/gnort67/calendarpro/
 │   │   ├── core/      Lunar calendar, holidays, year progress (pure Kotlin)
 │   │   ├── data/      Asset loader, DataStore settings & events
-│   │   ├── notify/    Daily reminder (alarm + receivers)
+│   │   ├── notify/    Reminders (alarm + receivers)
 │   │   ├── ui/        Theme, components, screens, sheets
 │   │   └── util/      Add-to-calendar, share image
 │   ├── assets/data/   Holiday data (JSON)

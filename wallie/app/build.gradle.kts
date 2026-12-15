@@ -63,19 +63,12 @@ kotlin {
     }
 }
 
-// APK release: app/build/outputs/apk/release/Wallie-release.apk (+ bản sao tên gọn release/Wallie.apk)
-base { archivesName.set("Wallie") }
-tasks.register<Copy>("copyReleaseApk") {
-    from(layout.buildDirectory.dir("outputs/apk/release")) { include("*.apk") }
-    rename { "Wallie.apk" }
-    into(rootProject.layout.projectDirectory.dir("release"))
-}
-tasks.matching { it.name == "assembleRelease" }.configureEach { finalizedBy("copyReleaseApk") }
+// Tên file APK (viết thường, kebab-case): app/build/outputs/apk/debug/wallie-debug.apk · app/build/outputs/apk/release/wallie-release.apk
+base { archivesName.set("wallie") }
 
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.10.00"))
     implementation("androidx.compose.material3:material3:1.5.0-alpha04")
-    implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.activity:activity-compose:1.11.0")
