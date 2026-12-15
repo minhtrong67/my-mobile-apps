@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.map
 
 private val Context.ds by preferencesDataStore("wallie_settings")
 
-/** Giao diện gốc luôn là M3 Expressive. materialYou: lấy màu từ hình nền hệ thống; frosted: kính mờ.
+/** Giao diện gốc luôn là M3 Expressive. materialYou: lấy màu từ hình nền hệ thống; frosted: kính mờ chỉ cho các lớp nổi (thanh điều hướng, bảng thao tác ảnh).
  *  season: 0 tắt · 1 tự động theo tháng · 2 Xuân · 3 Hạ · 4 Thu · 5 Đông */
 data class Prefs(
     val theme: Int = 0,

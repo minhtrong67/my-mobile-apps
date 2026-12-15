@@ -97,7 +97,7 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
                 Panel(Modifier.fillMaxWidth(), RoundedCornerShape(28.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text(s.infoSection, style = MaterialTheme.typography.titleSmall, color = cs.primary)
-                        GlassTextField(
+                        AppTextField(
                             title, { v -> titleError = false; val clean = v.replace('\n', ' '); if (clean.length > MAX_TITLE) { title = clean.take(MAX_TITLE); vm.toast(s.titleTooLong) } else title = clean }, Modifier.fillMaxWidth(), isError = titleError, label = { Text(s.titleHint) },
                             leadingIcon = { Icon(Icons.Rounded.Title, null) }, singleLine = true, enabled = !busy, shape = RoundedCornerShape(16.dp),
                             supportingText = { Row(Modifier.fillMaxWidth()) { Text(s.titleSupport, Modifier.weight(1f)); Text("${title.length}/$MAX_TITLE") } },
@@ -134,11 +134,7 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
                 Spacer(Modifier.height(8.dp))
             }
             // Thanh hành động cố định – luôn nằm trên bàn phím
-            val glass = LocalGlass.current != null
-            Surface(
-                Modifier.glassPanel(RoundedCornerShape(0.dp), cs.surfaceContainerHigh.copy(alpha = .55f)),
-                tonalElevation = if (glass) 0.dp else 2.dp, color = if (glass) androidx.compose.ui.graphics.Color.Transparent else cs.surfaceContainer,
-            ) {
+            Surface(tonalElevation = 2.dp, color = cs.surfaceContainer) {
                 Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), Alignment.Center) {
                     if (busy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         LoadingIndicator(Modifier.size(40.dp)); Text(s.uploading)

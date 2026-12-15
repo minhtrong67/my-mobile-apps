@@ -22,6 +22,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -42,13 +45,14 @@ fun DetailScreen(vm: AppViewModel, d: DetailState) {
     var rejecting by remember { mutableStateOf(false) }
     var rejectNote by remember { mutableStateOf("") }
     val snack = remember { SnackbarHostState() }
+    val haze = rememberHazeState()
     val w = list.getOrNull(pager.currentPage) ?: return
     val isFav = w.id in favs
-    // Nạp trước ảnh kế tiếp / trước đó để vuốt qua là thấy ngay
+    // Nạp trước ảnh kế tiếp, nhưng chỉ khi người dùng đã dừng ở trang này ~1,2 giây (vuốt nhanh sẽ huỷ) → không giành băng thông với ảnh đang xem.
+    // Thumbnail của ảnh kế bên đã có sẵn trong cache từ lưới nên vuốt qua vẫn thấy ngay.
     LaunchedEffect(pager.currentPage) {
-        listOf(pager.currentPage - 1, pager.currentPage + 1).mapNotNull { list.getOrNull(it) }.forEach {
-            SingletonImageLoader.get(ctx).enqueue(ImageRequest.Builder(ctx).data(it.url).build())
-        }
+        delay(1200)
+        list.getOrNull(pager.currentPage + 1)?.let { SingletonImageLoader.get(ctx).enqueue(ImageRequest.Builder(ctx).data(it.url).build()) }
     }
     val isAdmin = me?.isAdmin == true
     val canManage = isAdmin || w.uploaderId == me?.uid
@@ -61,8 +65,9 @@ fun DetailScreen(vm: AppViewModel, d: DetailState) {
         busy = false
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { i ->
+    CompositionLocalProvider(LocalHazeState provides haze) { Box(Modifier.fillMaxSize().background(Color.Black)) {
+        // beyondViewportPageCount = 0: chỉ trang đang xem tải ảnh gốc (trước đây 3 ảnh gốc ~MB tải cùng lúc trên một host)
+        HorizontalPager(pager, Modifier.fillMaxSize().hazeSource(haze), beyondViewportPageCount = 0) { i ->
             ProgressivePic(list[i].url, list[i].thumbUrl, list[i].title, Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { showUi = !showUi })
         }
         AnimatedVisibility(showUi, Modifier.align(Alignment.TopCenter), enter = fadeIn(fx) + slideInVertically(spatialInt) { -it / 2 }, exit = fadeOut(fx) + slideOutVertically(spatialInt) { -it / 2 }) {
@@ -76,11 +81,12 @@ fun DetailScreen(vm: AppViewModel, d: DetailState) {
             }
         }
         AnimatedVisibility(showUi, Modifier.align(Alignment.BottomCenter), enter = fadeIn(fx) + slideInVertically(spatialInt) { it / 2 }, exit = fadeOut(fx) + slideOutVertically(spatialInt) { it / 2 }) {
-            val glass = LocalGlass.current != null
             val panelShape = RoundedCornerShape(32.dp)
+            val panelBase = MaterialTheme.colorScheme.surfaceContainerHigh
+            // Kính mờ chỉ ở đây: bảng thao tác nổi trên ảnh (blur ảnh phía sau, tint đậm hơn để chữ luôn dễ đọc)
             Surface(
-                Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp).glassPanel(panelShape, MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .62f)),
-                shape = panelShape, color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp).frosted(panelShape, panelBase, tintAlpha = .72f),
+                shape = panelShape, color = frostedFill(panelBase.copy(alpha = 0.95f)),
             ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Column {
@@ -120,11 +126,11 @@ fun DetailScreen(vm: AppViewModel, d: DetailState) {
         }
         if (busy) Box(Modifier.fillMaxSize().background(Color(0x66000000)).clickable(enabled = false) {}, Alignment.Center) { ContainedLoadingIndicator(Modifier.size(72.dp)) }
         AppSnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 220.dp))
-    }
+    } }
     if (confirmDelete) ConfirmDialog(s.deleteTitle, "${w.title}\n${s.deleteBody}", s.delete, { confirmDelete = false; vm.delete(w.id) }, { confirmDelete = false }, destructive = true, icon = Icons.Rounded.Delete)
     if (rejecting) AppDialog(
         onDismissRequest = { rejecting = false; rejectNote = "" }, icon = { Icon(Icons.Rounded.Close, null) }, title = { Text(s.rejectTitle) },
-        text = { GlassTextField(rejectNote, { rejectNote = it }, label = { Text(s.rejectReasonHint) }, supportingText = { Text(s.rejectReasonSupport) }, minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth()) },
+        text = { AppTextField(rejectNote, { rejectNote = it }, label = { Text(s.rejectReasonHint) }, supportingText = { Text(s.rejectReasonSupport) }, minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth()) },
         confirmButton = { TextButton({ vm.reject(w, rejectNote); rejecting = false; rejectNote = "" }) { Text(s.reject, color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton({ rejecting = false; rejectNote = "" }) { Text(s.cancel) } },
     )

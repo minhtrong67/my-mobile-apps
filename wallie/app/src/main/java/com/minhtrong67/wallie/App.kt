@@ -28,6 +28,8 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
@@ -53,7 +55,6 @@ fun App(vm: AppViewModel) {
         WallTheme(prefs) {
             ProvideShimmer {
                 Box(Modifier.fillMaxSize()) {
-                    AppBackground()                                  // chỉ vẽ khi dùng kính mờ
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Root(vm, prefs) }
                     if (prefs.seasonFx) SeasonFx(resolveSeason(prefs.season), dark)   // hạt theo mùa, không chặn cảm ứng
                 }
@@ -152,10 +153,11 @@ private fun MainScreen(vm: AppViewModel, prefs: Prefs) {
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val spatialOffset = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
 
-    CompositionLocalProvider(LocalNavVisible provides showNav) {
+    val haze = rememberHazeState()   // nguồn làm mờ cho thanh điều hướng nổi (lớp kính duy nhất ở màn hình chính)
+    CompositionLocalProvider(LocalNavVisible provides showNav, LocalHazeState provides haze) {
         Box(Modifier.fillMaxSize()) {
             // Vuốt ngang để chuyển màn hình; dock đồng bộ với trang đang xem
-            HorizontalPager(pager, Modifier.fillMaxSize().nestedScroll(connection), beyondViewportPageCount = 1, key = { dests[it] }) { i ->
+            HorizontalPager(pager, Modifier.fillMaxSize().nestedScroll(connection).hazeSource(haze), beyondViewportPageCount = 1, key = { dests[it] }) { i ->
                 CompositionLocalProvider(LocalPageActive provides (pager.currentPage == i)) {
                     Box(Modifier.fillMaxSize().graphicsLayer {
                         val o = abs((pager.currentPage - i) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)

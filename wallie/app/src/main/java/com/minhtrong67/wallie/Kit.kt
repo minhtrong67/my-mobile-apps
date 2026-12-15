@@ -134,10 +134,10 @@ fun FloatingNavBar(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit,
     val fx = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val spatialInt = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>()
     val fxFloat = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    val glass = LocalGlass.current != null
+    val frosted = frostedActive()
     Surface(
-        modifier.glassPanel(CircleShape, cs.surfaceContainerHigh.copy(alpha = .55f)), shape = CircleShape,
-        color = if (glass) Color.Transparent else cs.surfaceContainerHigh, tonalElevation = if (glass) 0.dp else 3.dp, shadowElevation = 8.dp,
+        modifier.frosted(CircleShape, cs.surfaceContainerHigh), shape = CircleShape,
+        color = frostedFill(cs.surfaceContainerHigh), tonalElevation = if (frosted) 0.dp else 3.dp, shadowElevation = if (frosted) 0.dp else 8.dp,
     ) {
         Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             items.forEachIndexed { i, it ->
@@ -187,11 +187,7 @@ fun BoxScope.FabStack(content: @Composable ColumnScope.() -> Unit) {
 fun ScrollTopButton(visible: Boolean, onClick: () -> Unit) {
     val s = LocalS.current
     AnimatedVisibility(visible, enter = scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), 0.4f) + fadeIn(), exit = scaleOut(targetScale = 0.4f) + fadeOut()) {
-        val glass = LocalGlass.current != null
-        SmallFloatingActionButton(
-            onClick, containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (glass) .85f else 1f), contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = if (glass) Modifier.border(glassBorder()!!, RoundedCornerShape(12.dp)) else Modifier,
-        ) {
+        SmallFloatingActionButton(onClick, containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
             Icon(Icons.Rounded.KeyboardArrowUp, s.scrollTop)
         }
     }
@@ -387,7 +383,7 @@ fun ComboBox(
     val rot by animateFloatAsState(if (expanded) 180f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "comboArrow")
     val cur = options.firstOrNull { it.key == selectedKey }
     Box(modifier.onSizeChanged { width = with(density) { it.width.toDp() } }) {
-        GlassTextField(
+        AppTextField(
             value = cur?.text ?: placeholder, onValueChange = {}, readOnly = true, enabled = enabled, singleLine = true,
             modifier = Modifier.fillMaxWidth(), label = { Text(label) }, shape = RoundedCornerShape(16.dp),
             leadingIcon = (cur?.icon ?: leadingIcon)?.let { ic -> { Icon(ic, null) } },
@@ -408,18 +404,17 @@ fun ComboBox(
 }
 
 // ───────── thành phần dùng chung, tự thích ứng với kiểu kính ─────────
-/** Hộp thoại M3: cách mép màn hình 28dp, đệm trong 24dp, nút căn phải; viền sáng khi ở kiểu kính. */
+/** Hộp thoại M3: cách mép màn hình 28dp, đệm trong 24dp, nút căn phải. */
 @Composable
 fun AppDialog(
     onDismissRequest: () -> Unit, confirmButton: @Composable () -> Unit, dismissButton: @Composable (() -> Unit)? = null,
     icon: @Composable (() -> Unit)? = null, title: @Composable (() -> Unit)? = null, text: @Composable (() -> Unit)? = null,
 ) {
-    val glass = LocalGlass.current != null
     val cs = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(28.dp)
     BasicAlertDialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
-            Modifier.padding(horizontal = 28.dp).widthIn(max = 440.dp).fillMaxWidth().then(if (glass) Modifier.border(glassBorder()!!, shape) else Modifier),
+            Modifier.padding(horizontal = 28.dp).widthIn(max = 440.dp).fillMaxWidth(),
             shape = shape, color = cs.surfaceContainerHigh, tonalElevation = 6.dp,
         ) {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp)) {
@@ -440,58 +435,46 @@ fun AppDialog(
     }
 }
 
-/** Thông báo (toast): bo tròn, kính khi cần. */
+/** Thông báo (toast): bo tròn, nền đặc M3. */
 @Composable
 fun AppSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
-    val glass = LocalGlass.current != null
     val cs = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(20.dp)
     SnackbarHost(state, modifier) { data ->
-        Snackbar(
-            data, Modifier.padding(horizontal = 12.dp).then(if (glass) Modifier.border(glassBorder()!!, shape) else Modifier), shape = shape,
-            containerColor = if (glass) cs.surfaceContainerHigh else cs.inverseSurface, contentColor = if (glass) cs.onSurface else cs.inverseOnSurface, actionColor = cs.primary,
-        )
+        Snackbar(data, Modifier.padding(horizontal = 12.dp), shape = shape, containerColor = cs.inverseSurface, contentColor = cs.inverseOnSurface, actionColor = cs.primary)
     }
 }
 
-/** Nút nổi mở rộng: kính (primary trong suốt + viền sáng) hoặc tonal thường. */
+/** Nút nổi mở rộng (Material, nền đặc). */
 @Composable
 fun AppExtendedFab(onClick: () -> Unit, expanded: Boolean, icon: ImageVector, text: String, modifier: Modifier = Modifier) {
-    val glass = LocalGlass.current != null
     val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(20.dp)
     ExtendedFloatingActionButton(
-        onClick = onClick, expanded = expanded, icon = { Icon(icon, null) }, text = { Text(text) }, shape = shape,
-        containerColor = if (glass) cs.primary.copy(alpha = .82f) else cs.primaryContainer, contentColor = if (glass) cs.onPrimary else cs.onPrimaryContainer,
-        modifier = modifier.then(if (glass) Modifier.border(glassBorder()!!, shape) else Modifier),
+        onClick = onClick, expanded = expanded, icon = { Icon(icon, null) }, text = { Text(text) }, shape = RoundedCornerShape(20.dp),
+        containerColor = cs.primaryContainer, contentColor = cs.onPrimaryContainer, modifier = modifier,
     )
 }
 
-/** Ô nhập viền: nền hơi sáng khi ở kiểu kính. */
+/** Ô nhập viền Material 3 chuẩn. */
 @Composable
-fun GlassTextField(
+fun AppTextField(
     value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, readOnly: Boolean = false,
     label: @Composable (() -> Unit)? = null, placeholder: @Composable (() -> Unit)? = null, leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null, supportingText: @Composable (() -> Unit)? = null, isError: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = false, minLines: Int = 1, maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE, shape: Shape = RoundedCornerShape(16.dp),
 ) {
-    val fill = if (LocalGlass.current != null) Color.White.copy(alpha = .10f) else Color.Transparent
     OutlinedTextField(
         value = value, onValueChange = onValueChange, modifier = modifier, enabled = enabled, readOnly = readOnly, label = label, placeholder = placeholder,
         leadingIcon = leadingIcon, trailingIcon = trailingIcon, supportingText = supportingText, isError = isError, keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions, singleLine = singleLine, minLines = minLines, maxLines = maxLines, shape = shape,
-        colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = fill, unfocusedContainerColor = fill, errorContainerColor = fill, disabledContainerColor = fill),
     )
 }
 
-/** Nền cho màn hình phủ toàn bộ (đăng ảnh, ảnh của tôi): ở kiểu kính vẽ lại nền động để không lộ màn hình phía sau. */
+/** Nền cho màn hình phủ toàn bộ (đăng ảnh, ảnh của tôi): che kín màn hình phía sau. */
 @Composable
 fun OverlaySurface(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize()) {
-        AppBackground()
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
-    }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
 }
 
 /** Kiểm tra tiêu đề: trả về thông báo lỗi hoặc null nếu hợp lệ. */

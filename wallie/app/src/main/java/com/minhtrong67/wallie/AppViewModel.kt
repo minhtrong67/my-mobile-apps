@@ -92,11 +92,12 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         }
         // Admin đăng nhập: nạp dữ liệu mẫu (danh mục, danh mục con, ảnh Unsplash) nếu chưa nạp phiên bản này
         viewModelScope.launch { me.collect { u -> if (u != null && u.isAdmin && !u.demo && u.seedVersion < SEED_VERSION) seedSample() } }
-        // Nạp trước thumbnail để mở app là có ảnh ngay
+        // Nạp trước thumbnail của màn hình đầu tiên (6 ảnh ≈ phần nhìn thấy). Trước đây nạp 36 ảnh cùng lúc → ảnh đang hiển thị bị xếp hàng phía sau.
+        // distinctUntilChanged: Firestore phát lại danh sách khi có thay đổi bất kỳ, không nạp lại nếu 6 ảnh đầu không đổi.
         viewModelScope.launch {
-            approved.collect { l ->
+            approved.map { l -> l?.take(6)?.map { w -> w.thumbUrl.ifEmpty { w.url } } }.distinctUntilChanged().collect { urls ->
                 val loader = SingletonImageLoader.get(app)
-                l?.take(36)?.forEach { w -> loader.enqueue(ImageRequest.Builder(app).data(w.thumbUrl.ifEmpty { w.url }).build()) }
+                urls?.forEach { u -> loader.enqueue(ImageRequest.Builder(app).data(u).build()) }
             }
         }
     }

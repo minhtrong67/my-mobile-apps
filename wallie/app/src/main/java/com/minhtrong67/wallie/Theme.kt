@@ -13,6 +13,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,9 +35,10 @@ import java.util.Calendar
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** Kiểu kính (Liquid / Frosted). null = giao diện Material thường. */
-data class Glass(val kind: Int, val dark: Boolean)
-val LocalGlass = staticCompositionLocalOf<Glass?> { null }
+/** Bật kính mờ (Frosted Glass). Chỉ các lớp NỔI phía trên nội dung cuộn mới dùng (xem Modifier.frosted), phần còn lại của app giữ nguyên Material 3. */
+val LocalFrosted = staticCompositionLocalOf { false }
+/** Nguồn làm mờ (nội dung nằm phía sau lớp nổi). null = màn hình này không có lớp kính. */
+val LocalHazeState = compositionLocalOf<HazeState?> { null }
 
 // ───────── màu: sinh ColorScheme M3 từ 3 màu hạt giống ─────────
 private fun Color.hsl(): FloatArray { val o = FloatArray(3); ColorUtils.colorToHSL(toArgb(), o); return o }
@@ -89,41 +94,39 @@ fun resolveSeason(pref: Int): Int = when (pref) {
     else -> pref
 }
 
-/** Bề mặt trong suốt cho kính mờ. surfaceContainer/High giữ gần đặc để menu & hộp thoại vẫn dễ đọc. */
-private fun ColorScheme.glass(): ColorScheme {
-    fun a(c: Color, v: Float) = c.copy(alpha = v)
-    return copy(
-        background = Color.Transparent, surface = a(surface, .70f),
-        surfaceContainerLowest = a(surfaceContainerLowest, .55f), surfaceContainerLow = a(surfaceContainerLow, .66f),
-        surfaceContainer = a(surfaceContainer, .94f), surfaceContainerHigh = a(surfaceContainerHigh, .94f), surfaceContainerHighest = a(surfaceContainerHighest, .75f),
-    )
-}
-
 /** Màu nền của "tấm kính" khi không ở chế độ kính. */
 @Composable fun panelColor(): Color = MaterialTheme.colorScheme.surfaceContainer
 
+/** Lớp nổi có đang dùng kính mờ thật không (đã bật trong Cài đặt VÀ màn hình này có nguồn làm mờ). */
+@Composable fun frostedActive(): Boolean = LocalFrosted.current && LocalHazeState.current != null
+
+/** Màu nền cho Surface của lớp nổi: trong suốt khi đã có kính mờ vẽ phía sau, ngược lại là màu đặc Material. */
+@Composable fun frostedFill(solid: Color): Color = if (frostedActive()) Color.Transparent else solid
+
+/**
+ * Kính mờ kiểu Android 17: làm mờ phần nội dung nằm PHÍA SAU lớp nổi (blur thật bằng Haze) + phủ màu surface để chữ vẫn dễ đọc + viền sáng mảnh.
+ * Chỉ dùng cho thanh điều hướng nổi và bảng thao tác trên ảnh. Không bật kính / không có nguồn → không làm gì (Surface giữ màu đặc).
+ * Android 12+ blur bằng RenderEffect; Android 10-11 tự rơi về nền gần đặc (fallbackTint).
+ */
 @Composable
-fun glassBorder(): BorderStroke? {
-    val g = LocalGlass.current ?: return null
-    return BorderStroke(1.dp, Color.White.copy(if (g.dark) .20f else .70f))
+fun Modifier.frosted(shape: Shape, base: Color, tintAlpha: Float = .62f): Modifier {
+    val hz = LocalHazeState.current
+    if (!LocalFrosted.current || hz == null) return this
+    val dark = base.luminance() < .5f
+    return this.clip(shape)
+        .hazeEffect(hz) {
+            blurRadius = 28.dp
+            tints = listOf(HazeTint(base.copy(alpha = tintAlpha)))
+            noiseFactor = .03f
+            fallbackTint = HazeTint(base.copy(alpha = .94f))
+        }
+        .border(1.dp, Color.White.copy(alpha = if (dark) .16f else .55f), shape)
 }
 
-/** Tấm kính mờ: nền gradient trắng trong suốt + viền sáng. Ngoài chế độ kính thì không làm gì. */
-@Composable
-fun Modifier.glassPanel(shape: Shape, tint: Color = Color.Transparent): Modifier {
-    val g = LocalGlass.current ?: return this
-    val a1 = if (g.dark) .14f else .66f
-    val a2 = if (g.dark) .07f else .42f
-    val border = glassBorder()
-    return this.clip(shape).background(tint).background(Brush.linearGradient(listOf(Color.White.copy(alpha = a1), Color.White.copy(alpha = a2))))
-        .then(if (border != null) Modifier.border(border, shape) else Modifier)
-}
-
-/** Khung nội dung dùng chung: kính khi bật kiểu kính, thẻ Material thường khi không. */
+/** Khung nội dung dùng chung: thẻ Material thường (không còn trong suốt theo kiểu kính). */
 @Composable
 fun Panel(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(28.dp), content: @Composable () -> Unit) {
-    val glass = LocalGlass.current != null
-    Surface(modifier.glassPanel(shape), shape = shape, color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer, content = content)
+    Surface(modifier, shape = shape, color = MaterialTheme.colorScheme.surfaceContainer, content = content)
 }
 
 // ───────── chữ: Roboto Flex (font M3E, đã rút gọn ~100KB) hoặc font hệ thống ─────────
@@ -155,33 +158,11 @@ fun WallTheme(p: Prefs, content: @Composable () -> Unit) {
             else -> accentScheme(p.accent, dark)
         }
     }
-    if (p.frosted) scheme = remember(scheme) { scheme.glass() }
-    else if (dark && p.amoled) scheme = scheme.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black,
+    if (dark && p.amoled) scheme = scheme.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black,
         surfaceContainerLow = Color(0xFF0B0B0B), surfaceContainer = Color(0xFF121212), surfaceContainerHigh = Color(0xFF1A1A1A), surfaceContainerHighest = Color(0xFF222222))
     val typo = remember(p.systemFont) { if (p.systemFont) Typography() else Typography().withFamily(robotoFlex) }
-    CompositionLocalProvider(LocalGlass provides if (p.frosted) Glass(3, dark) else null) {
+    CompositionLocalProvider(LocalFrosted provides p.frosted) {
         MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), typography = typo, content = content)
-    }
-}
-
-// ───────── nền cho kính mờ: vài vệt màu trôi chậm (gradient mềm, không blur → nhẹ GPU) ─────────
-@Composable
-fun AppBackground(modifier: Modifier = Modifier) {
-    val g = LocalGlass.current ?: return
-    val cs = MaterialTheme.colorScheme
-    val t by rememberInfiniteTransition(label = "bg").animateFloat(0f, 1f, infiniteRepeatable(tween(60000, easing = LinearEasing)), label = "t")
-    val base = if (g.dark) Color(0xFF07070D) else Color(0xFFF1EEFA)
-    Canvas(modifier.fillMaxSize()) {
-        drawRect(base)
-        fun blob(color: Color, cx: Float, cy: Float, r: Float, phase: Float, alpha: Float) {
-            val ang = (t + phase) * 2f * PI.toFloat()
-            val c = Offset(size.width * (cx + .12f * sin(ang)), size.height * (cy + .08f * sin(ang * 2f + phase)))
-            drawCircle(Brush.radialGradient(listOf(color.copy(alpha = alpha), Color.Transparent), c, r), r, c)
-        }
-        val big = size.maxDimension
-        blob(cs.primary, .12f, .16f, big * .60f, 0f, if (g.dark) .45f else .40f)
-        blob(cs.tertiary, .92f, .40f, big * .54f, .33f, if (g.dark) .40f else .36f)
-        blob(cs.secondary, .28f, .88f, big * .60f, .66f, if (g.dark) .40f else .34f)
     }
 }
 

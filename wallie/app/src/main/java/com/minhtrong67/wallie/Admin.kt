@@ -254,8 +254,8 @@ private fun CategoryDialog(existing: Cat?, presetParent: String, cats: List<Cat>
         title = { Text(if (existing != null) s.editCategory else if (presetParent.isNotBlank()) s.addSub else s.addCategory) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 4.dp)) {
-                GlassTextField(vi, { vi = it.take(30); error = false }, label = { Text(s.catNameVi) }, singleLine = true, isError = error, modifier = Modifier.fillMaxWidth())
-                GlassTextField(en, { en = it.take(30); error = false }, label = { Text(s.catNameEn) }, singleLine = true, isError = error,
+                AppTextField(vi, { vi = it.take(30); error = false }, label = { Text(s.catNameVi) }, singleLine = true, isError = error, modifier = Modifier.fillMaxWidth())
+                AppTextField(en, { en = it.take(30); error = false }, label = { Text(s.catNameEn) }, singleLine = true, isError = error,
                     supportingText = { if (error) Text(s.catNeedName) }, modifier = Modifier.fillMaxWidth())
                 if (canHaveParent && parents.isNotEmpty()) ComboBox(
                     s.parentCat, listOf(ComboOption("", s.parentNone, Icons.Rounded.Remove)) + parents.map { ComboOption(it.id, it.name(s.vi), catIcon(it.id)) },
@@ -278,7 +278,7 @@ private fun RejectDialog(w: Wallpaper, onDismiss: () -> Unit, onConfirm: (String
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(w.title, style = MaterialTheme.typography.bodyMedium)
-                GlassTextField(note, { note = it }, label = { Text(s.rejectReasonHint) }, supportingText = { Text(s.rejectReasonSupport) }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4)
+                AppTextField(note, { note = it }, label = { Text(s.rejectReasonHint) }, supportingText = { Text(s.rejectReasonSupport) }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4)
             }
         },
         confirmButton = { TextButton({ onConfirm(note) }) { Text(s.reject, color = MaterialTheme.colorScheme.error) } },

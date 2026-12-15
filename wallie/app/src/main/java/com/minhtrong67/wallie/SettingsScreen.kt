@@ -130,7 +130,7 @@ fun SettingsScreen(vm: AppViewModel) {
             // ───── Hồ sơ ─────
             item {
                 me?.let { u ->
-                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(32.dp), color = cs.primaryContainer, contentColor = cs.onPrimaryContainer, border = glassBorder()) {
+                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(32.dp), color = cs.primaryContainer, contentColor = cs.onPrimaryContainer) {
                         Column {
                             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                 Box(Modifier.size(72.dp).clip(MaterialShapes.Cookie12Sided.toShape()).background(cs.primary), Alignment.Center) {
@@ -189,7 +189,7 @@ fun SettingsScreen(vm: AppViewModel) {
                             ) { if (picked) Icon(Icons.Rounded.Check, null, tint = Color.White) }
                         }
                     }
-                    if (!p.frosted) SwitchRow(s.amoled, null, p.amoled) { vm.setPref(K.AMOLED, it) }
+                    SwitchRow(s.amoled, null, p.amoled) { vm.setPref(K.AMOLED, it) }
                 }
             }
             item {
@@ -282,7 +282,7 @@ private fun EditProfileDialog(u: UserProfile, vm: AppViewModel, onDismiss: () ->
                     else Text(name.take(1).uppercase(), style = MaterialTheme.typography.headlineMedium, color = cs.onPrimaryContainer)
                 }
                 TextButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !busy) { Text(s.changePhoto) }
-                GlassTextField(name, { if (it.length > 30) { name = it.take(30); vm.toast(s.nameTooLong) } else name = it }, Modifier.fillMaxWidth(), label = { Text(s.displayName) }, singleLine = true, enabled = !busy, isError = name.isBlank(),
+                AppTextField(name, { if (it.length > 30) { name = it.take(30); vm.toast(s.nameTooLong) } else name = it }, Modifier.fillMaxWidth(), label = { Text(s.displayName) }, singleLine = true, enabled = !busy, isError = name.isBlank(),
                     supportingText = { if (name.isBlank()) Text(s.nameRequired) })
                 if (busy) LoadingIndicator(Modifier.size(40.dp))
             }

@@ -17,12 +17,38 @@ import android.util.Base64
 import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.Request
 import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 
-object Net { val client: OkHttpClient by lazy { OkHttpClient() } }
+object Net {
+    val client: OkHttpClient by lazy { OkHttpClient() }
+
+    /**
+     * Client riêng cho Coil tải ảnh. Mặc định OkHttp chỉ cho 5 request song song tới MỖI host; mọi ảnh imgbb đều ở i.ibb.co
+     * nên các ảnh đang hiển thị phải xếp hàng sau cả chục ảnh nạp trước → hơn 10 giây mới thấy ảnh. Ở đây nâng lên 16 (HTTP/2 ghép kênh trên 1 kết nối).
+     * Ảnh imgbb có URL cố định cho từng ảnh nên ép cache dài hạn để không phải hỏi lại server.
+     */
+    val imageClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .dispatcher(Dispatcher().apply { maxRequests = 64; maxRequestsPerHost = 16 })
+            .connectionPool(ConnectionPool(8, 5, TimeUnit.MINUTES))
+            .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
+            .connectTimeout(10, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS)
+            .addNetworkInterceptor { chain ->
+                val res = chain.proceed(chain.request())
+                if (res.isSuccessful && chain.request().url.host.endsWith("ibb.co"))
+                    res.newBuilder().removeHeader("Pragma").removeHeader("Expires").header("Cache-Control", "public, max-age=31536000, immutable").build()
+                else res
+            }
+            .build()
+    }
+}
 
 data class Uploaded(val url: String, val thumb: String, val w: Int, val h: Int)
 

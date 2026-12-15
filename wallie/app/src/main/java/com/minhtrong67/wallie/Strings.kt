@@ -163,7 +163,7 @@ class S(val vi: Boolean) {
     val styleYou = "Material You"
     val styleFrosted = "Frosted Glass"
     val styleHintYou = t("Lấy màu theo hình nền hệ thống", "Colors from your system wallpaper")
-    val styleHintFrosted = t("Bề mặt kính mờ trên nền màu dịu", "Frosted-glass surfaces over a soft backdrop")
+    val styleHintFrosted = t("Làm mờ kính cho thanh điều hướng và bảng thao tác nổi (Android 12+ mờ thật)", "Frosted glass on the floating nav bar and action panel (true blur on Android 12+)")
     val youUnsupported = t("Cần Android 12 trở lên", "Requires Android 12 or newer")
     val season = t("Theo mùa", "Seasonal theme")
     val seasonOff = t("Tắt", "Off")
