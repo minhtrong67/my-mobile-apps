@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.gnort67.calendarpro.R
+import kotlinx.coroutines.launch
 import com.gnort67.calendarpro.core.HolidayLogic
 import com.gnort67.calendarpro.data.AppSettings
 import com.gnort67.calendarpro.data.HolidayCatalog
@@ -438,8 +439,11 @@ private fun HolidayPickerSheet(catalog: HolidayCatalog, lang: String, selected: 
     }
     val all = remember(catalog) { catalog.holidays.map { it.id }.toSet() }
     val lunarWord = stringResource(R.string.notif_lunar_suffix)
+    val pinned = rememberPinnedSheet()
+    val scope = rememberCoroutineScope()
+    val close: () -> Unit = { scope.launch { pinned.close(onDismiss) } }
     ModalBottomSheet(
-        onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        onDismissRequest = onDismiss, sheetState = pinned.state,
         containerColor = cs.surfaceContainerLow, shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
         contentWindowInsets = { sheetInsets }
     ) {
@@ -474,7 +478,7 @@ private fun HolidayPickerSheet(catalog: HolidayCatalog, lang: String, selected: 
                     }
                 }
             }
-            Button(onClick = onDismiss, Modifier.fillMaxWidth().padding(vertical = 16.dp).height(52.dp), shape = CircleShape) {
+            Button(onClick = close, Modifier.fillMaxWidth().padding(vertical = 16.dp).height(52.dp), shape = CircleShape) {
                 Text(stringResource(R.string.common_confirm))
             }
         }

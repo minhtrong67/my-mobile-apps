@@ -71,8 +71,8 @@ Open the folder in Android Studio, set **Settings → Build Tools → Gradle →
 
 | Variant | File |
 |---|---|
-| Debug | `app/build/outputs/apk/debug/calendar-pro-1.2.2-debug.apk` |
-| Release | `app/build/outputs/apk/release/calendar-pro-1.2.2-release.apk` |
+| Debug | `app/build/outputs/apk/debug/calendar-pro-1.2.3-debug.apk` |
+| Release | `app/build/outputs/apk/release/calendar-pro-1.2.3-release.apk` |
 
 > The release build is signed with the debug key so it installs right away. Use your own keystore before publishing to Google Play.
 

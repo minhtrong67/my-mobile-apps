@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Dọn Cache</string>
+    <string name="app_name">Cache Cleaner</string>
     <string name="subtitle_apps">%1$d ứng dụng có cache</string>
     <string name="refresh">Quét lại</string>
     <string name="app_info">Thông tin ứng dụng</string>
@@ -19,7 +19,9 @@
     <string name="scanning">Đang quét ứng dụng…</string>
 
     <string name="perm_title">Cần quyền truy cập dữ liệu sử dụng</string>
-    <string name="perm_body">Android chỉ cho phép đọc dung lượng cache của ứng dụng khác khi bạn bật “Truy cập dữ liệu sử dụng” cho Dọn Cache. Dữ liệu được xử lý hoàn toàn trên máy, không gửi đi đâu cả.</string>
+    <string name="perm_body">Android chỉ cho phép đọc dung lượng cache của ứng dụng khác khi bạn bật “Truy cập dữ liệu sử dụng” cho Cache Cleaner. Dữ liệu được xử lý hoàn toàn trên máy, không gửi đi đâu cả.</string>
+    <string name="perm_restricted_hint">Nếu công tắc bị mờ và ghi “Do chế độ Cài đặt hạn chế kiểm soát” (APK cài ngoài Play Store): bấm “Mở thông tin ứng dụng” → nhấn ⋮ ở góc trên bên phải → chọn “Cho phép cài đặt hạn chế” → quay lại và bật công tắc.</string>
+    <string name="perm_open_app_info">Mở thông tin ứng dụng</string>
     <string name="perm_button">Mở cài đặt quyền</string>
 
     <string name="empty_title">Sạch bóng!</string>
@@ -46,7 +48,7 @@
     <string name="auto_stop">Dừng</string>
 
     <string name="setup_title">Bật chế độ tự động</string>
-    <string name="setup_body">Để app tự bấm xóa cache, cần 2 thiết lập một lần:\n\n1. Bật dịch vụ trợ năng “Dọn Cache” (Cài đặt → Trợ năng → Ứng dụng đã cài đặt). Nếu máy báo “Cài đặt bị hạn chế”, vào Thông tin ứng dụng của Dọn Cache → ⋮ → Cho phép cài đặt bị hạn chế, rồi bật lại.\n\n2. Cho phép “Hiển thị trên ứng dụng khác” để app mở được Cài đặt khi chạy nền.</string>
+    <string name="setup_body">Để app tự bấm xóa cache, cần 2 thiết lập một lần:\n\n1. Bật dịch vụ trợ năng “Cache Cleaner” (Cài đặt → Trợ năng → Ứng dụng đã cài đặt). Nếu công tắc bị mờ vì “Cài đặt hạn chế”, vào Thông tin ứng dụng của Cache Cleaner → ⋮ → Cho phép cài đặt hạn chế, rồi bật lại.\n\n2. Cho phép “Hiển thị trên ứng dụng khác” để app mở được Cài đặt khi chạy nền.</string>
     <string name="setup_accessibility">Mở cài đặt Trợ năng</string>
     <string name="setup_overlay">Cấp quyền hiển thị trên ứng dụng khác</string>
     <string name="setup_restricted">Mở thông tin ứng dụng này</string>

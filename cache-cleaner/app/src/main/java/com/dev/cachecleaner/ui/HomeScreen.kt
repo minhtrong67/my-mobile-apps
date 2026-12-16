@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -38,7 +40,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -162,7 +163,7 @@ fun HomeScreen(
     ) { padding ->
         when (state.phase) {
             Phase.Checking, Phase.Scanning -> ScanningContent(padding)
-            Phase.NeedsPermission -> PermissionContent(padding, onOpenUsageSettings)
+            Phase.NeedsPermission -> PermissionContent(padding, onOpenUsageSettings, onOpenOwnAppInfo)
             Phase.Ready -> ResultsContent(
                 padding = padding,
                 state = state,
@@ -207,10 +208,15 @@ private fun ScanningContent(padding: PaddingValues) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PermissionContent(padding: PaddingValues, onOpenUsageSettings: () -> Unit) {
+private fun PermissionContent(
+    padding: PaddingValues,
+    onOpenUsageSettings: () -> Unit,
+    onOpenOwnAppInfo: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(padding)
             .padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -250,6 +256,16 @@ private fun PermissionContent(padding: PaddingValues, onOpenUsageSettings: () ->
                 text = stringResource(R.string.perm_button),
                 style = ButtonDefaults.textStyleFor(ButtonDefaults.LargeContainerHeight),
             )
+        }
+        Spacer(Modifier.height(20.dp))
+        Text(
+            text = stringResource(R.string.perm_restricted_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        TextButton(onClick = onOpenOwnAppInfo) {
+            Text(stringResource(R.string.perm_open_app_info))
         }
     }
 }
@@ -304,7 +320,6 @@ private fun ResultsContent(
                         checked = state.filter == filter,
                         onCheckedChange = { onFilter(filter) },
                         modifier = Modifier.weight(1f),
-                        shapes = ToggleButtonDefaults.shapes(),
                     ) {
                         Text(stringResource(filter.labelRes))
                     }

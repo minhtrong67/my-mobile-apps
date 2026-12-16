@@ -61,6 +61,7 @@ import com.gnort67.calendarpro.data.AppSettings
 import com.gnort67.calendarpro.data.HolidayCatalog
 import com.gnort67.calendarpro.notify.Reminders
 import com.gnort67.calendarpro.ui.components.FrostedDialogWindow
+import com.gnort67.calendarpro.ui.components.LocalShowDock
 import com.gnort67.calendarpro.ui.components.GlassSource
 import com.gnort67.calendarpro.ui.components.frostedGlass
 import com.gnort67.calendarpro.ui.components.glassSource
@@ -182,6 +183,7 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
     val testSent = stringResource(R.string.settings_notif_sent)
     val testDenied = stringResource(R.string.settings_notif_denied)
 
+    CompositionLocalProvider(LocalShowDock provides { barShown = true }) {
     ModalNavigationDrawer(
         drawerState = drawer,
         gesturesEnabled = (pager.currentPage == 0 && !showSettings) || drawer.isOpen,
@@ -296,19 +298,26 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
         }
     }
 
+    }
+
     // ---- Sheets & dialogs ----
     daySheet?.let { d ->
         val info = remember(d, events, lang) { buildDayInfo(d, catalog, events, lang) }
+        val pinned = rememberPinnedSheet()
+        val close: () -> Unit = { scope.launch { pinned.close { daySheet = null } } }
         ModalBottomSheet(
-            onDismissRequest = { daySheet = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            onDismissRequest = { daySheet = null }, sheetState = pinned.state,
             containerColor = cs.surfaceContainerLow, shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
             contentWindowInsets = { sheetInsets }
         ) {
             FrostedDialogWindow()
-            DayDetailContent(
-                info, catalog, lang, { h -> daySheet = null; detail = h },
-                Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 24.dp)
-            )
+            Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+                SheetCloseBar(close)
+                DayDetailContent(
+                    info, catalog, lang, { h -> daySheet = null; detail = h },
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)
+                )
+            }
         }
     }
     detail?.let { h ->
@@ -350,7 +359,7 @@ private fun Header(
     val cs = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Tip(stringResource(R.string.tip_menu)) {
-            Box(Modifier.size(52.dp).pressable(CircleShape, onClick = onMenu).background(cs.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp).pressable(CircleShape, onClick = onMenu), contentAlignment = Alignment.Center) {
                 AppIcon("menu", tint = cs.onSurface)
             }
         }

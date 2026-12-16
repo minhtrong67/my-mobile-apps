@@ -57,5 +57,6 @@ internal fun iconRes(name: String, filled: Boolean): Int =
         "skull" -> if (filled) R.drawable.ic_skull_fill else R.drawable.ic_skull
         "volunteer_activism" -> if (filled) R.drawable.ic_volunteer_activism_fill else R.drawable.ic_volunteer_activism
         "wb_sunny" -> if (filled) R.drawable.ic_wb_sunny_fill else R.drawable.ic_wb_sunny
+        "close" -> if (filled) R.drawable.ic_close_fill else R.drawable.ic_close
         else -> if (filled) R.drawable.ic_celebration_fill else R.drawable.ic_celebration
     }

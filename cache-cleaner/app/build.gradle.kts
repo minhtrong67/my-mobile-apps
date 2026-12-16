@@ -1,8 +1,6 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
+// AGP 9 đã tích hợp sẵn Kotlin, không khai báo plugin org.jetbrains.kotlin.android nữa.
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -14,7 +12,9 @@ base.archivesName.set("cache-cleaner-$appVersionName")
 
 android {
     namespace = "com.dev.cachecleaner"
-    compileSdk = 36
+    // material3 1.5.0 / Compose 1.12 yêu cầu compile với Android API 37
+    // (cài "Android SDK Platform 37" trong SDK Manager). targetSdk giữ ở 36 cho ổn định.
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.dev.cachecleaner"
@@ -57,14 +57,11 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
-    }
-}
-
+// Các API Material 3 Expressive (MaterialExpressiveTheme, LargeFlexibleTopAppBar, ToggleButton,
+// LinearWavyProgressIndicator, MaterialShapes...) chỉ công khai từ material3 1.5.0.
+// Bản 1.4.0 vẫn để chúng ở dạng internal nên không biên dịch được.
+// Không dùng Compose BOM ở đây để tránh BOM cũ kéo material3 xuống bản thấp hơn.
 dependencies {
-    implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.icons.core)
 

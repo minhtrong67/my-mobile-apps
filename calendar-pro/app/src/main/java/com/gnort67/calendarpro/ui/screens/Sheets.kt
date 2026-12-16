@@ -30,6 +30,36 @@ import com.gnort67.calendarpro.ui.shapes.ExpressiveShapes
 import com.gnort67.calendarpro.ui.theme.extra
 import com.gnort67.calendarpro.util.Sharing
 import java.time.LocalDateTime
+import kotlinx.coroutines.launch
+
+/**
+ * Trạng thái sheet chỉ đóng bằng nút, chạm nền hoặc Back — vuốt xuống KHÔNG đóng.
+ * Tránh đóng nhầm khi người dùng cuộn lên lại để đọc nội dung dài.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+class PinnedSheet internal constructor(val state: SheetState, private val allowHide: MutableState<Boolean>) {
+    suspend fun close(onDone: () -> Unit) {
+        allowHide.value = true
+        state.hide()
+        onDone()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun rememberPinnedSheet(): PinnedSheet {
+    val allow = remember { mutableStateOf(false) }
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { it != SheetValue.Hidden || allow.value })
+    return remember(state) { PinnedSheet(state, allow) }
+}
+
+/** Thanh cố định phía trên sheet với nút đóng — luôn thấy được dù nội dung đang cuộn. */
+@Composable
+fun SheetCloseBar(onClose: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
+        FilledTonalIconButton(onClick = onClose, Modifier.size(44.dp)) { AppIcon("close") }
+    }
+}
 
 /** Bottom sheet chi tiết ngày lễ / sự kiện. Vuốt xuống hoặc chạm nền để đóng. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -51,17 +81,22 @@ fun HolidayDetailSheet(
     val todayText = stringResource(R.string.holiday_detail_share_today)
     val unitText = stringResource(R.string.holiday_detail_share_unit)
     val imageFailed = stringResource(R.string.holiday_detail_image_failed)
+    val pinned = rememberPinnedSheet()
+    val scope = rememberCoroutineScope()
+    val close: () -> Unit = { scope.launch { pinned.close(onDismiss) } }
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        onDismissRequest = onDismiss, sheetState = pinned.state,
         containerColor = cs.surfaceContainerLow, shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
         contentWindowInsets = { sheetInsets }
     ) {
+        FrostedDialogWindow()
+        Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+        SheetCloseBar(close)
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            FrostedDialogWindow()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val bg = theme?.strong ?: cs.primaryContainer
                 ShapeBadge(holidayIconName(holiday.icon), ExpressiveShapes.Scallop, bg, if (theme != null) Color.White else cs.onPrimaryContainer, size = 68.dp, iconSize = 34.dp, filled = true)
@@ -162,6 +197,8 @@ fun HolidayDetailSheet(
                     ) { AppIcon("delete", size = 18.dp); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.holiday_detail_remove)) }
                 }
             }
+            FilledTonalButton(onClick = close, Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.common_close)) }
+        }
         }
     }
 }
@@ -191,9 +228,12 @@ fun EventFormSheet(initial: PersonalEvent?, onDismiss: () -> Unit, onSave: (Pers
     val badLunar = stringResource(R.string.van_nien_invalid_lunar)
     val id = remember { initial?.id ?: java.util.UUID.randomUUID().toString().take(8) }
     var error by remember { mutableStateOf<String?>(null) }
+    val pinned = rememberPinnedSheet()
+    val scope = rememberCoroutineScope()
+    val close: () -> Unit = { scope.launch { pinned.close(onDismiss) } }
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        onDismissRequest = onDismiss, sheetState = pinned.state,
         containerColor = cs.surfaceContainerLow, shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
         contentWindowInsets = { sheetInsets }
     ) {
@@ -202,7 +242,13 @@ fun EventFormSheet(initial: PersonalEvent?, onDismiss: () -> Unit, onSave: (Pers
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             FrostedDialogWindow()
-            Text(stringResource(if (initial == null) R.string.events_new_title else R.string.events_edit_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(if (initial == null) R.string.events_new_title else R.string.events_edit_title),
+                    Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold
+                )
+                FilledTonalIconButton(onClick = close, Modifier.size(44.dp)) { AppIcon("close") }
+            }
             OutlinedTextField(
                 name, { name = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(20.dp),
                 label = { Text(stringResource(R.string.events_name)) }, placeholder = { Text(stringResource(R.string.events_name_placeholder)) }

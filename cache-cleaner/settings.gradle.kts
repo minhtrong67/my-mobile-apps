@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CacheCleaner"
+rootProject.name = "cache-cleaner"
 include(":app")

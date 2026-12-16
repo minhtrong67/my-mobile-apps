@@ -1,15 +1,16 @@
-# Dọn Cache (Cache Cleaner)
+# Cache Cleaner
 
 App Android native: Kotlin + Jetpack Compose + **Material 3 Expressive**.
 
 ## Yêu cầu build
-- Android Studio **Meerkat (2024.3.1) trở lên** (cần để dùng AGP 8.9.1; material3 1.4.0 bắt buộc compileSdk 36)
-- Gradle 8.11.1 (wrapper có sẵn), AGP 8.9.1, Kotlin 2.2.0, **JDK 17** (như calendar-pro)
+- material3 **1.5.0** (bản đầu tiên công khai API Material 3 Expressive) → bắt buộc **AGP 9.1.0+** và **compileSdk 37**
+- AGP 9.1.1, Gradle 9.3.1 (wrapper có sẵn, tự tải), Kotlin tích hợp sẵn trong AGP, **JDK 17+**
+- Android Studio bản hỗ trợ AGP 9.1; cài **Android SDK Platform 37** trong SDK Manager
 - `gradle.properties` lấy theo project calendar-pro
-- compileSdk 36, minSdk 26
+- compileSdk 37, targetSdk 36, minSdk 26
 - APK release: `gradlew.bat assembleRelease` → `app/build/outputs/apk/release/cache-cleaner-1.1.0-release.apk`
 
-Mở thư mục `CacheCleaner` trong Android Studio → Sync → Run.
+Mở thư mục `cache-cleaner` trong Android Studio → Sync → Run.
 Nếu Studio báo gợi ý nâng AGP/Gradle, bấm đồng ý; phiên bản nằm ở `gradle/libs.versions.toml`.
 
 ## Cách hoạt động
@@ -20,8 +21,10 @@ Nếu Studio báo gợi ý nâng AGP/Gradle, bấm đồng ý; phiên bản nằ
 
 ## Chế độ tự động (không root, không Shizuku)
 Dùng Accessibility Service tự bấm **Lưu trữ → Xóa bộ nhớ đệm** cho từng app đã chọn. Thiết lập một lần:
-1. Cài Android 13+ báo "Cài đặt bị hạn chế" với APK cài ngoài Play: vào *Thông tin ứng dụng* của Dọn Cache → ⋮ → **Cho phép cài đặt bị hạn chế**.
-2. Cài đặt → Trợ năng → Ứng dụng đã cài đặt → **Dọn Cache** → Bật.
+1. APK cài ngoài Play bị Android 13+ chặn bằng "Cài đặt hạn chế" (công tắc bị mờ, báo "Ứng dụng đã bị từ chối cấp quyền").
+   Cách mở: Cài đặt → Ứng dụng → **Cache Cleaner** → ⋮ (góc trên phải) → **Cho phép cài đặt hạn chế**
+   (mục này chỉ hiện sau khi bạn đã thử bật công tắc một lần). Áp dụng cho cả "Truy cập dữ liệu sử dụng" và Trợ năng.
+2. Cài đặt → Trợ năng → Ứng dụng đã cài đặt → **Cache Cleaner** → Bật.
 3. Cấp **Hiển thị trên ứng dụng khác** (để service mở được Cài đặt khi chạy nền).
 Service chỉ nhấn nút có chữ "xóa/clear" + "cache/bộ nhớ đệm", không bao giờ nhấn "Xóa dữ liệu".
 Nếu One UI đổi nhãn nút, sửa danh sách `STORAGE_LABELS`/`CLEAR_LABELS` trong `auto/CacheCleanService.kt`.

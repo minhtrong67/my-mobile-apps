@@ -179,17 +179,21 @@ fun SegmentedControl(
     }
 }
 
+/** Hiện lại thanh dock (khi đang ẩn do cuộn). Cuộn bằng lệnh (animateScrollBy) không đi qua nested scroll nên cần gọi tay. */
+val LocalShowDock = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
+
 /** Nút "lên đầu trang": nảy vào bằng lò xo, to 56dp dễ chạm. */
 @Composable
 fun ScrollTopButton(visible: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val haptic = LocalHapticFeedback.current
+    val showDock = LocalShowDock.current
     AnimatedVisibility(
         visible, modifier = modifier,
         enter = scaleIn(spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
         exit = scaleOut(tween(180)) + fadeOut(tween(180))
     ) {
         FloatingActionButton(
-            onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() },
+            onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); showDock(); onClick() },
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             shape = RoundedCornerShape(20.dp)

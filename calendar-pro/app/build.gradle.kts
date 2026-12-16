@@ -4,8 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val appVersionName = "1.2.2"
-val appVersionCode = 5
+val appVersionName = "1.2.3"
+val appVersionCode = 6
 
 // Tên file APK: <tên-app>-<phiên-bản>-<loại-build>.apk  →  calendar-pro-1.1.0-release.apk
 base.archivesName.set("calendar-pro-$appVersionName")
