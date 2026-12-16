@@ -43,10 +43,9 @@ private sealed interface CatDialog {
 @Composable
 fun ManageScreen(vm: AppViewModel) {
     val s = LocalS.current
-    val all by vm.allWalls.collectAsStateWithLifecycle()
+    val all = vm.approved.collectAsStateWithLifecycle().value.orEmpty()
     val cats by vm.cats.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var rejectTarget by remember { mutableStateOf<Wallpaper?>(null) }
     var deleteTarget by remember { mutableStateOf<Wallpaper?>(null) }
     var catDialog by remember { mutableStateOf<CatDialog?>(null) }
     var catDelete by remember { mutableStateOf<Cat?>(null) }
@@ -63,14 +62,13 @@ fun ManageScreen(vm: AppViewModel) {
             }
             AnimatedContent(tab, transitionSpec = { fadeIn(fx) togetherWith fadeOut(fx) }, label = "manage") { t ->
                 when (t) {
-                    0 -> AllList(all, cats, vm, { rejectTarget = it }, { deleteTarget = it })
+                    0 -> AllList(all, cats, vm) { deleteTarget = it }
                     else -> CatList(cats, all, { catDialog = CatDialog.Edit(it) }, { catDelete = it }, { catDialog = CatDialog.New }, { catDialog = CatDialog.NewSub(it.id) })
                 }
             }
         }
     }
 
-    rejectTarget?.let { w -> RejectDialog(w, { rejectTarget = null }) { note -> vm.reject(w, note); rejectTarget = null } }
     deleteTarget?.let { w ->
         ConfirmDialog(s.deleteTitle, "${w.title}\n${s.deleteBody}", s.delete, { vm.delete(w.id); deleteTarget = null }, { deleteTarget = null }, destructive = true, icon = AppIcons.Delete)
     }
@@ -88,10 +86,11 @@ fun ManageScreen(vm: AppViewModel) {
 }
 
 @Composable
-private fun AllList(all: List<Wallpaper>, cats: List<Cat>, vm: AppViewModel, onReject: (Wallpaper) -> Unit, onDelete: (Wallpaper) -> Unit) {
+private fun AllList(all: List<Wallpaper>, cats: List<Cat>, vm: AppViewModel, onDelete: (Wallpaper) -> Unit) {
     val s = LocalS.current
-    var status by rememberSaveable { mutableStateOf<String?>(null) }
-    val list = remember(all, status) { all.filter { status == null || it.status == status } }
+    var cat by rememberSaveable { mutableStateOf<String?>(null) }
+    var sub by rememberSaveable { mutableStateOf<String?>(null) }
+    val list = remember(all, cat, sub) { all.filter { (cat == null || it.category == cat) && (sub == null || it.subCategory == sub) } }
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val showTop by remember { derivedStateOf { state.firstVisibleItemIndex > 4 } }
@@ -99,10 +98,7 @@ private fun AllList(all: List<Wallpaper>, cats: List<Cat>, vm: AppViewModel, onR
         LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = listBottomPadding()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        item { FilterChip(status == null, { status = null }, { Text(s.all) }) }
-                        items(listOf(Status.PENDING, Status.APPROVED, Status.REJECTED)) { st -> FilterChip(status == st, { status = if (status == st) null else st }, { Text(s.statusName(st)) }) }
-                    }
+                    CategoryCombos(cats, cat, sub, { cat = it; sub = null }, { sub = it })
                     Text(s.catsHint, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -117,14 +113,12 @@ private fun AllList(all: List<Wallpaper>, cats: List<Cat>, vm: AppViewModel, onR
                             headlineContent = { Text(w.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             supportingContent = { Text("${w.uploaderName} • ${cats.label(w, s.vi)}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             trailingContent = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    StatusPill(w.status)
-                                    Box {
-                                        IconButton({ menu = true }) { Icon(AppIcons.MoreVert, s.more) }
-                                        DropdownMenu(menu, { menu = false }, shape = RoundedCornerShape(20.dp)) {
-                                            if (w.status != Status.APPROVED) DropdownMenuItem({ Text(s.approve) }, { menu = false; vm.approve(w) }, leadingIcon = { Icon(AppIcons.Check, null) })
-                                            if (w.status != Status.REJECTED) DropdownMenuItem({ Text(s.reject) }, { menu = false; onReject(w) }, leadingIcon = { Icon(AppIcons.Close, null) })
-                                        }
+                                // Menu hiện sẵn nên không phải đoán là có thể vuốt (vuốt vẫn dùng được)
+                                Box {
+                                    IconButton({ menu = true }) { Icon(AppIcons.MoreVert, s.more) }
+                                    DropdownMenu(menu, { menu = false }, shape = RoundedCornerShape(20.dp)) {
+                                        DropdownMenuItem({ Text(s.edit) }, { menu = false; vm.openEditor(w) }, leadingIcon = { Icon(AppIcons.Edit, null) })
+                                        DropdownMenuItem({ Text(s.delete, color = MaterialTheme.colorScheme.error) }, { menu = false; onDelete(w) }, leadingIcon = { Icon(AppIcons.Delete, null, tint = MaterialTheme.colorScheme.error) })
                                     }
                                 }
                             },
@@ -223,24 +217,6 @@ private fun CategoryDialog(existing: Cat?, presetParent: String, cats: List<Cat>
             }
         },
         confirmButton = { TextButton({ if (vi.isBlank() && en.isBlank()) error = true else onSave(vi, en, parent) }) { Text(s.save) } },
-        dismissButton = { TextButton(onDismiss) { Text(s.cancel) } },
-    )
-}
-
-@Composable
-private fun RejectDialog(w: Wallpaper, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    val s = LocalS.current
-    var note by remember { mutableStateOf("") }
-    AppDialog(
-        onDismissRequest = onDismiss, icon = { Icon(AppIcons.Close, null) },
-        title = { Text(s.rejectTitle) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(w.title, style = MaterialTheme.typography.bodyMedium)
-                AppTextField(note, { note = it }, label = { Text(s.rejectReasonHint) }, supportingText = { Text(s.rejectReasonSupport) }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4)
-            }
-        },
-        confirmButton = { TextButton({ onConfirm(note) }) { Text(s.reject, color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onDismiss) { Text(s.cancel) } },
     )
 }

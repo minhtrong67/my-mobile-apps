@@ -36,6 +36,7 @@ to a phone aspect ratio before it goes live. There is **no custom backend** — 
 | 🌗 **Personalization** | Light / dark / system · 12 M3 theme colors · Material You · Frosted Glass · seasonal themes · text size · language (EN / VI) |
 | 🗂️ **Categories** | Two-level categories with a searchable cover-photo grid and sub-category filters |
 | 🖼️ **Wallpapers** | Built-in cropper with fixed phone ratios (this phone, 9:16, 9:18, 9:19.5, 9:21), pinch-to-zoom preview, set as home / lock / both, download, share |
+| 🗂️ **Filters** | Category / subcategory comboboxes (no long chip lists), sort menu, clear-filters shortcut, keyboard hides on scroll |
 | 🛡️ **Admin-only posting** | Only the admin can post, edit and delete photos and categories — enforced by the Firestore rules, not just the UI |
 | ⚡ **Fast** | Thumbnail-first loading, pre-fetching, 256 MB disk cache, instant app start (no network wait), multipart upload without re-compressing cropped photos |
 

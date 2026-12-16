@@ -9,11 +9,10 @@ data class Wallpaper(
     val subCategory: String = "",   // tuỳ chọn
     val uploaderId: String = "",
     val uploaderName: String = "",
-    val status: String = Status.APPROVED,
+    val status: String = Status.APPROVED,   // chỉ để truy vấn Firestore; không còn duyệt ảnh nên luôn là "approved"
     val createdAt: Long = 0L,
     val width: Int = 0,
     val height: Int = 0,
-    val note: String = "",   // lý do từ chối (admin)
 )
 
 data class UserProfile(
@@ -33,11 +32,7 @@ data class Cat(val id: String = "", val vi: String = "", val en: String = "", va
     fun name(vi: Boolean) = if (vi) this.vi.ifBlank { en } else en.ifBlank { this.vi }
 }
 
-object Status {
-    const val PENDING = "pending"
-    const val APPROVED = "approved"
-    const val REJECTED = "rejected"
-}
+object Status { const val APPROVED = "approved" }
 
 const val OTHER_ID = "other"
 

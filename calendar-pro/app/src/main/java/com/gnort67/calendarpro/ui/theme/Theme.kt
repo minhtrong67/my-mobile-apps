@@ -44,6 +44,9 @@ class ExtraColors(
 val LocalExtraColors = staticCompositionLocalOf<ExtraColors> { error("ExtraColors chưa được cung cấp") }
 val LocalIsDark = staticCompositionLocalOf { false }
 
+/** Hiệu ứng kính mờ đang bật (do người dùng chọn trong Cài đặt). */
+val LocalGlassEnabled = staticCompositionLocalOf { true }
+
 val MaterialTheme.extra: ExtraColors @Composable get() = LocalExtraColors.current
 
 /** Material You chỉ có từ Android 12 (API 31). */
@@ -154,6 +157,7 @@ fun CalendarProTheme(settings: AppSettings, content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalExtraColors provides extra,
         LocalIsDark provides dark,
+        LocalGlassEnabled provides settings.frostedGlass,
         LocalDensity provides Density(base.density, base.fontScale * settings.fontScale)
     ) {
         MaterialTheme(colorScheme = scheme, typography = remember(settings.useSystemFont) { typographyFor(settings.useSystemFont) }, shapes = AppShapes) {

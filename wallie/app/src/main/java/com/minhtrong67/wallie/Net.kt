@@ -134,6 +134,25 @@ object Img {
         return compress(ctx, uri, maxSide, quality)
     }
 
+    /**
+     * Tự cắt GIỮA ảnh theo tỉ lệ điện thoại [ratio] (cao/rộng): lấy phần lớn nhất có thể, cạnh dài tối đa 2400px, lưu JPEG vào cache.
+     * Đây là mặc định khi admin chọn ảnh; muốn tự chọn vùng cắt thì mở màn hình cắt.
+     */
+    fun autoCrop(ctx: Context, uri: Uri, ratio: Float): Uri {
+        val b = decode(ctx, uri, 2560)
+        var w = b.width
+        var h = (w * ratio).toInt()
+        if (h > b.height) { h = b.height; w = (h / ratio).toInt() }
+        w = w.coerceIn(1, b.width); h = h.coerceIn(1, b.height)
+        var out = Bitmap.createBitmap(b, (b.width - w) / 2, (b.height - h) / 2, w, h)
+        val longest = maxOf(w, h)
+        if (longest > 2400) {
+            val k = 2400f / longest
+            out = Bitmap.createScaledBitmap(out, (w * k).toInt().coerceAtLeast(1), (h * k).toInt().coerceAtLeast(1), true)
+        }
+        return saveCrop(ctx, out)
+    }
+
     /** Lưu ảnh đã cắt vào cache của app (JPEG) và trả về Uri file. Xoá các ảnh cắt cũ. */
     fun saveCrop(ctx: Context, bmp: Bitmap, quality: Int = 90): Uri {
         ctx.cacheDir.listFiles { f -> f.name.startsWith("crop_") }?.forEach { it.delete() }

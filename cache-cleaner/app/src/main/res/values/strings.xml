@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dọn Cache</string>
+    <string name="subtitle_apps">%1$d ứng dụng có cache</string>
+    <string name="refresh">Quét lại</string>
+    <string name="app_info">Thông tin ứng dụng</string>
+
+    <string name="hero_label">Có thể giải phóng</string>
+    <string name="hero_hint">Tổng cache của các ứng dụng đang hiển thị</string>
+
+    <string name="filter_user">Người dùng</string>
+    <string name="filter_system">Hệ thống</string>
+    <string name="filter_all">Tất cả</string>
+
+    <string name="select_all">Chọn tất cả</string>
+    <string name="deselect_all">Bỏ chọn</string>
+    <string name="fab_clean">Dọn %1$d ứng dụng · %2$s</string>
+
+    <string name="scanning">Đang quét ứng dụng…</string>
+
+    <string name="perm_title">Cần quyền truy cập dữ liệu sử dụng</string>
+    <string name="perm_body">Android chỉ cho phép đọc dung lượng cache của ứng dụng khác khi bạn bật “Truy cập dữ liệu sử dụng” cho Dọn Cache. Dữ liệu được xử lý hoàn toàn trên máy, không gửi đi đâu cả.</string>
+    <string name="perm_button">Mở cài đặt quyền</string>
+
+    <string name="empty_title">Sạch bóng!</string>
+    <string name="empty_body">Không có ứng dụng nào đang giữ cache đáng kể trong nhóm này.</string>
+
+    <string name="guided_title">Đang dọn %1$d/%2$d</string>
+    <string name="guided_hint">Vào Bộ nhớ → Xóa bộ nhớ đệm (Xóa cache), rồi quay lại đây. Ứng dụng sẽ tự chuyển sang mục tiếp theo.</string>
+    <string name="guided_open">Mở cài đặt ứng dụng</string>
+    <string name="guided_skip">Bỏ qua</string>
+    <string name="guided_stop">Dừng</string>
+    <string name="guided_done">Đã dọn xong hàng đợi</string>
+
+    <string name="a11y_description">Dùng để tự bấm “Lưu trữ → Xóa bộ nhớ đệm” trong Cài đặt cho các ứng dụng bạn đã chọn. Dịch vụ chỉ hoạt động khi bạn bấm nút dọn trong app và không thu thập hay gửi dữ liệu.</string>
+
+    <string name="fab_auto">Tự động dọn %1$d ứng dụng · %2$s</string>
+    <string name="badge_large">Cache lớn</string>
+
+    <string name="suggest_title">Gợi ý dọn nhanh</string>
+    <string name="suggest_body">%1$d ứng dụng có cache lớn · %2$s</string>
+    <string name="suggest_action">Chọn</string>
+
+    <string name="auto_title">Đang tự động dọn %1$d/%2$d</string>
+    <string name="auto_hint">Đừng chạm vào màn hình cho đến khi xong. Bạn có thể dừng bất cứ lúc nào.</string>
+    <string name="auto_stop">Dừng</string>
+
+    <string name="setup_title">Bật chế độ tự động</string>
+    <string name="setup_body">Để app tự bấm xóa cache, cần 2 thiết lập một lần:\n\n1. Bật dịch vụ trợ năng “Dọn Cache” (Cài đặt → Trợ năng → Ứng dụng đã cài đặt). Nếu máy báo “Cài đặt bị hạn chế”, vào Thông tin ứng dụng của Dọn Cache → ⋮ → Cho phép cài đặt bị hạn chế, rồi bật lại.\n\n2. Cho phép “Hiển thị trên ứng dụng khác” để app mở được Cài đặt khi chạy nền.</string>
+    <string name="setup_accessibility">Mở cài đặt Trợ năng</string>
+    <string name="setup_overlay">Cấp quyền hiển thị trên ứng dụng khác</string>
+    <string name="setup_restricted">Mở thông tin ứng dụng này</string>
+    <string name="setup_manual">Dọn thủ công</string>
+    <string name="setup_close">Đóng</string>
+</resources>

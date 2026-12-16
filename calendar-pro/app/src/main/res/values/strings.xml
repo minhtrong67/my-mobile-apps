@@ -204,4 +204,9 @@
     <string name="about_version" formatted="true">Version %1$s · Open source</string>
     <string name="about_author">Author</string>
     <string name="about_ai">AI support</string>
+    <string name="settings_hide_bar_title">Hide bottom bar on scroll</string>
+    <string name="settings_hide_bar_sub">Scroll up to show it again</string>
+    <string name="settings_notif_enable">Turn on notifications</string>
+    <string name="settings_glass_title">Frosted glass</string>
+    <string name="settings_glass_sub">Blur behind the bottom bar and menu</string>
 </resources>

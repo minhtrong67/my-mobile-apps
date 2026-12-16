@@ -202,14 +202,15 @@ fun SettingsScreen(vm: AppViewModel) {
             item { Section(s.language) { Segmented(listOf("system" to s.system, "vi" to "Tiếng Việt", "en" to "English"), p.lang) { vm.setPref(K.LANG, it) } } }
             item {
                 Section(s.storage) {
+                    var cleared by remember { mutableStateOf(false) }   // thay toast: dòng phụ đổi thành "Đã xóa"
                     ListItem(
-                        headlineContent = { Text(s.clearCache) }, supportingContent = { Text(s.clearCacheSub) },
+                        headlineContent = { Text(s.clearCache) }, supportingContent = { Text(if (cleared) s.cacheCleared else s.clearCacheSub) },
                         leadingContent = { Icon(AppIcons.CleaningServices, null) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         modifier = Modifier.clickable {
                             val loader = SingletonImageLoader.get(ctx)
                             loader.memoryCache?.clear(); loader.diskCache?.clear()
-                            vm.toast(s.cacheCleared)
+                            cleared = true
                         },
                     )
                 }
@@ -226,11 +227,14 @@ fun SettingsScreen(vm: AppViewModel) {
             }
             item {
                 Section(s.about) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppLogo(Modifier.size(80.dp))
+                        Text("Wallie", style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        Text(s.aboutDesc, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
                     InfoRow(s.author, "minhtrong67")
                     InfoRow(s.aiCredit, "Claude Sonnet 5.5")
-                    InfoRow(s.photosBy, "Unsplash")
                     InfoRow(s.version, BuildConfig.VERSION_NAME)
-                    InfoRow(s.mode, if (me?.demo == true) "Demo" else "Firebase")
                 }
             }
             item {
@@ -269,8 +273,8 @@ private fun EditProfileDialog(u: UserProfile, vm: AppViewModel, onDismiss: () ->
                     else Text(name.take(1).uppercase(), style = MaterialTheme.typography.headlineMedium, color = cs.onPrimaryContainer)
                 }
                 TextButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !busy) { Text(s.changePhoto) }
-                AppTextField(name, { if (it.length > 30) { name = it.take(30); vm.toast(s.nameTooLong) } else name = it }, Modifier.fillMaxWidth(), label = { Text(s.displayName) }, singleLine = true, enabled = !busy, isError = name.isBlank(),
-                    supportingText = { if (name.isBlank()) Text(s.nameRequired) })
+                AppTextField(name, { name = it.take(30) }, Modifier.fillMaxWidth(), label = { Text(s.displayName) }, singleLine = true, enabled = !busy, isError = name.isBlank(),
+                    supportingText = { Text(if (name.isBlank()) s.nameRequired else "${name.length}/30") })
                 if (busy) LoadingIndicator(Modifier.size(40.dp))
             }
         },

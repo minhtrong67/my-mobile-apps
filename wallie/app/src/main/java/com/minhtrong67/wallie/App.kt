@@ -26,7 +26,10 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.CompositingStrategy
 import dev.chrisbanes.haze.hazeSource
+import kotlinx.coroutines.delay
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -67,20 +70,21 @@ private fun Root(vm: AppViewModel, prefs: Prefs) {
     val me by vm.me.collectAsStateWithLifecycle()
     val detail by vm.detail.collectAsStateWithLifecycle()
     val editor by vm.editor.collectAsStateWithLifecycle()
-    val snack = remember { SnackbarHostState() }
-    // Toast mới thay toast cũ ngay (không xếp hàng chờ), tự tắt sau ~4 giây
-    LaunchedEffect(Unit) { vm.messages.collect { msg -> snack.currentSnackbarData?.dismiss(); launch { snack.showSnackbar(msg) } } }
 
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val spatialOffset = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
 
+    // Màn hình chờ: giờ chỉ là nền trống, vòng quay chỉ hiện nếu chờ quá ~0,4s (đa số lần vào app là tức thì → không nháy một vòng quay rồi biến mất).
+    // Chuyển cảnh chỉ mờ dần (không còn lò xo phóng to cả màn hình) → nhẹ hơn hẳn, nhất là bản debug.
+    var spinner by remember { mutableStateOf(false) }
+    LaunchedEffect(ready) { if (!ready) { delay(400); spinner = true } }
     Box(Modifier.fillMaxSize()) {
         AnimatedContent(targetState = if (!ready) 0 else if (me == null) 1 else 2, transitionSpec = {
-            (fadeIn(fade) + scaleIn(spatial, 0.96f)) togetherWith fadeOut(fade)
+            fadeIn(tween(180)) togetherWith fadeOut(tween(120))
         }, label = "root") { st ->
             when (st) {
-                0 -> Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator(Modifier.size(72.dp)) }
+                0 -> Box(Modifier.fillMaxSize(), Alignment.Center) { if (spinner) LoadingIndicator(Modifier.size(72.dp)) }
                 1 -> LoginScreen(vm)
                 else -> MainScreen(vm, prefs)
             }
@@ -102,7 +106,6 @@ private fun Root(vm: AppViewModel, prefs: Prefs) {
         }
         BackHandler(enabled = editor != null) { vm.closeEditor() }
 
-        AppSnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (detail == null && editor == null && me != null) 88.dp else 8.dp))
     }
 }
 
@@ -142,12 +145,17 @@ private fun MainScreen(vm: AppViewModel, prefs: Prefs) {
     val spatialOffset = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
 
     val haze = rememberHazeState()   // nguồn làm mờ cho thanh điều hướng nổi (lớp kính duy nhất ở màn hình chính)
+    // Các trang bên cạnh (Yêu thích, Danh mục…) chỉ dựng sẵn sau khi trang đầu đã hiện xong: lúc mở app chỉ dựng đúng một trang → khung hình đầu nhẹ hơn nhiều
+    var warm by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(1200); warm = true }
     CompositionLocalProvider(LocalNavVisible provides showNav, LocalHazeState provides haze) {
         Box(Modifier.fillMaxSize()) {
             // Vuốt ngang để chuyển màn hình; dock đồng bộ với trang đang xem
-            HorizontalPager(pager, Modifier.fillMaxSize().nestedScroll(connection).hazeSource(haze), beyondViewportPageCount = 1, key = { dests[it] }) { i ->
+            // hazeSource chỉ gắn khi bật kính mờ: nếu không, nó ghi lại toàn bộ nội dung vào một layer ở mỗi khung hình mà không để làm gì
+            HorizontalPager(pager, Modifier.fillMaxSize().nestedScroll(connection).then(if (prefs.frosted) Modifier.hazeSource(haze) else Modifier), beyondViewportPageCount = if (warm) 1 else 0, key = { dests[it] }) { i ->
                 CompositionLocalProvider(LocalPageActive provides (pager.currentPage == i)) {
                     Box(Modifier.fillMaxSize().graphicsLayer {
+                        compositingStrategy = CompositingStrategy.ModulateAlpha   // alpha < 1 không còn buộc vẽ cả trang vào buffer riêng mỗi khung hình khi vuốt
                         val o = abs((pager.currentPage - i) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
                         alpha = 1f - 0.5f * o; scaleX = 1f - 0.06f * o; scaleY = scaleX
                     }) {

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Tia sáng 4 cánh: nằm gọn trong vùng an toàn 66dp ở giữa -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,30 C56,46 62,52 78,54 C62,56 56,62 54,78 C52,62 46,56 30,54 C46,52 52,46 54,30 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M74,26 C74.7,30 76,31.3 80,32 C76,32.7 74.7,34 74,38 C73.3,34 72,32.7 68,32 C72,31.3 73.3,30 74,26 Z" />
+</vector>

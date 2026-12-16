@@ -94,21 +94,6 @@ fun Empty(icon: ImageVector, title: String, body: String? = null, modifier: Modi
 @Composable
 fun Loading(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(320.dp), Alignment.Center) { LoadingIndicator(Modifier.size(64.dp)) }
 
-/** Nhãn trạng thái: có chữ + màu (không chỉ dùng màu để truyền đạt). */
-@Composable
-fun StatusPill(status: String) {
-    val s = LocalS.current
-    val cs = MaterialTheme.colorScheme
-    val (bg, fg) = when (status) {
-        Status.PENDING -> cs.tertiaryContainer to cs.onTertiaryContainer
-        Status.REJECTED -> cs.errorContainer to cs.onErrorContainer
-        else -> cs.primaryContainer to cs.onPrimaryContainer
-    }
-    Surface(color = bg, contentColor = fg, shape = CircleShape) {
-        Text(s.statusName(status), Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium)
-    }
-}
-
 @Composable
 fun ConfirmDialog(title: String, text: String, confirmLabel: String, onConfirm: () -> Unit, onDismiss: () -> Unit, destructive: Boolean = false, icon: ImageVector? = null) {
     AppDialog(
@@ -331,22 +316,39 @@ private val CAT_COLOR_BY_ID = mapOf("nature" to 0, "space" to 1, "city" to 6, "a
 fun catColor(id: String): Color = Color(CAT_COLORS[CAT_COLOR_BY_ID[id] ?: (kotlin.math.abs(id.hashCode()) % CAT_COLORS.size)])
 
 // ───────── tải ảnh có khung chờ + tự quay về ảnh gốc khi thumbnail lỗi ─────────
-/** Một animation shimmer dùng chung cho mọi khung chờ ảnh (tránh hàng chục animation chạy song song). */
-val LocalShimmer = compositionLocalOf<State<Float>?> { null }
+/**
+ * Một đồng hồ shimmer dùng chung cho mọi khung chờ ảnh. Chỉ chạy khi THỰC SỰ có khung chờ đang hiển thị
+ * (trước đây animation vô hạn chạy suốt vòng đời app kể cả khi không có gì để lấp lánh → tốn khung hình, nhất là bản debug).
+ */
+class ShimmerClock {
+    var users by mutableIntStateOf(0)
+    var x by mutableFloatStateOf(-400f)
+}
+val LocalShimmer = compositionLocalOf<ShimmerClock?> { null }
+
+@Composable
+private fun ShimmerTicker(clock: ShimmerClock) {
+    val running = clock.users > 0
+    LaunchedEffect(running) {
+        if (running) while (true) withFrameNanos { t -> clock.x = -400f + 1600f * ((t / 1_000_000L) % 1300L) / 1300f }
+    }
+}
 
 @Composable
 fun ProvideShimmer(content: @Composable () -> Unit) {
-    val x = rememberInfiniteTransition(label = "shimmer").animateFloat(-400f, 1200f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "x")
-    CompositionLocalProvider(LocalShimmer provides x, content = content)
+    val clock = remember { ShimmerClock() }
+    ShimmerTicker(clock)
+    CompositionLocalProvider(LocalShimmer provides clock, content = content)
 }
 
 @Composable
 fun Shimmer(modifier: Modifier = Modifier) {
-    val st = LocalShimmer.current
+    val clock = LocalShimmer.current
     val base = MaterialTheme.colorScheme.surfaceContainerHigh
     val hi = MaterialTheme.colorScheme.surfaceContainerHighest
+    DisposableEffect(clock) { clock?.let { it.users += 1 }; onDispose { clock?.let { it.users -= 1 } } }
     Box(modifier.drawBehind {
-        val x = st?.value ?: 0f
+        val x = clock?.x ?: 0f
         drawRect(Brush.linearGradient(listOf(base, hi, base), start = Offset(x, 0f), end = Offset(x + 400f, 400f)))
     })
 }
@@ -433,13 +435,13 @@ fun AppDialog(
     }
 }
 
-/** Thông báo (toast): bo tròn, nền đặc M3. */
+/** Logo app: vẽ lại icon launcher (nền + hình) trong khung bo tròn; phóng 1,5× để khớp vùng hiển thị 72/108dp của adaptive icon. */
 @Composable
-fun AppSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
-    val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(20.dp)
-    SnackbarHost(state, modifier) { data ->
-        Snackbar(data, Modifier.padding(horizontal = 12.dp), shape = shape, containerColor = cs.inverseSurface, contentColor = cs.inverseOnSurface, actionColor = cs.primary)
+fun AppLogo(modifier: Modifier = Modifier) {
+    Box(modifier.clip(RoundedCornerShape(24.dp))) {
+        val zoom = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.5f; scaleY = 1.5f }
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_background), null, zoom)
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_foreground), null, zoom)
     }
 }
 

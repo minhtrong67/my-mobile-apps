@@ -71,8 +71,8 @@ Open the folder in Android Studio, set **Settings → Build Tools → Gradle →
 
 | Variant | File |
 |---|---|
-| Debug | `app/build/outputs/apk/debug/calendar-pro-1.2.0-debug.apk` |
-| Release | `app/build/outputs/apk/release/calendar-pro-1.2.0-release.apk` |
+| Debug | `app/build/outputs/apk/debug/calendar-pro-1.2.2-debug.apk` |
+| Release | `app/build/outputs/apk/release/calendar-pro-1.2.2-release.apk` |
 
 > The release build is signed with the debug key so it installs right away. Use your own keystore before publishing to Google Play.
 
@@ -83,6 +83,8 @@ Open the folder in Android Studio, set **Settings → Build Tools → Gradle →
 | Appearance | Light · Dark · System |
 | Language | Tiếng Việt · English · System |
 | System font | Off = Google Sans Flex (M3E, default) · On = your device font |
+| Frosted glass | On/off (Android 12+) — blur behind the bottom bar, side drawer and sheets |
+| Hide bottom bar on scroll | On/off — the dock hides when scrolling down and returns when scrolling up (portrait) |
 | Text size | Small · Medium · Large |
 | Theme color *(accordion)* | Material You (Android 12+) · 19 accent colors · daily rotation · random |
 | Notifications | On/off · time · daily summary · vegetarian days · my events · pick holidays · test |

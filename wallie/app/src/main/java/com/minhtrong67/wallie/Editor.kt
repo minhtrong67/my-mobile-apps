@@ -22,7 +22,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val MAX_TITLE = 60
 
@@ -41,6 +43,9 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
     val edit = target.edit
     val isAdmin = me?.isAdmin == true
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var processing by remember(target) { mutableStateOf(false) }   // đang tự cắt ảnh vừa chọn
+    var noImage by remember(target) { mutableStateOf(false) }
     var orig by remember(target) { mutableStateOf<Uri?>(null) }     // ảnh gốc vừa chọn từ thư viện
     var uri by remember(target) { mutableStateOf<Uri?>(null) }      // ảnh đã cắt đúng tỉ lệ (file trong cache) – cái này mới được đăng
     var cropping by remember(target) { mutableStateOf(false) }
@@ -52,15 +57,25 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
     var titleError by remember(target) { mutableStateOf(false) }
     val roots = remember(cats) { cats.roots() }
     val kids = remember(cats, cat) { cats.childrenOf(cat) }
-    // Chọn ảnh xong là mở màn hình cắt luôn: ảnh đăng lên luôn đúng tỉ lệ điện thoại
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { if (it != null) { orig = it; cropping = true; vm.resetUpload() } }
+    // Chọn ảnh xong là TỰ cắt giữa theo tỉ lệ màn hình điện thoại (đúng chuẩn, không cần thao tác); muốn chỉnh thì bấm "Tuỳ chỉnh vùng cắt"
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
+        if (picked != null) {
+            orig = picked; noImage = false; vm.resetUpload(); processing = true
+            scope.launch {
+                val out = withContext(Dispatchers.Default) { runCatching { Img.autoCrop(ctx, picked, cropRatios(ctx, s)[0].ratio) }.getOrNull() }
+                processing = false
+                if (out != null) { uri = out; Img.size(ctx, out)?.let { (w, h) -> previewRatio = h.toFloat() / w } }
+                else cropping = true   // không tự cắt được → mở màn hình cắt (sẽ báo nếu ảnh không mở được)
+            }
+        }
+    }
     val busy = st is UploadState.Busy
     val done = st is UploadState.Done
     val hasImage = uri != null || edit != null
     fun pickImage() = pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
 
     LaunchedEffect(st) {
-        if (st is UploadState.Done) { vm.toast((st as UploadState.Done).msg); delay(600); vm.closeEditor() }
+        if (st is UploadState.Done) vm.closeEditor()
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -75,7 +90,7 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.width(110.dp).aspectRatio(if (uri != null) 1f / previewRatio else 9f / 18f).clip(RoundedCornerShape(24.dp)).background(cs.surfaceContainerHigh)
-                            .clickable(enabled = !busy) { if (hasImage) zoom = true else pickImage() },
+                            .clickable(enabled = !busy && !processing) { if (hasImage) zoom = true else pickImage() },
                         Alignment.Center,
                     ) {
                         when {
@@ -83,19 +98,21 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
                             edit != null -> WallImage(edit.thumbUrl, edit.url, edit.title, Modifier.fillMaxSize())
                             else -> Icon(AppIcons.AddPhotoAlternate, null, Modifier.size(36.dp), tint = cs.primary)
                         }
-                        if (hasImage) Box(Modifier.align(Alignment.BottomEnd).padding(6.dp).size(30.dp).clip(CircleShape).background(cs.scrim.copy(alpha = .5f)), Alignment.Center) {
+                        if (processing) Box(Modifier.fillMaxSize().background(cs.scrim.copy(alpha = .35f)), Alignment.Center) { LoadingIndicator(Modifier.size(36.dp)) }
+                        else if (hasImage) Box(Modifier.align(Alignment.BottomEnd).padding(6.dp).size(30.dp).clip(CircleShape).background(cs.scrim.copy(alpha = .5f)), Alignment.Center) {
                             Icon(AppIcons.ZoomIn, s.zoomHint, Modifier.size(18.dp), tint = androidx.compose.ui.graphics.Color.White)
                         }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (edit == null) {
-                            FilledTonalButton(::pickImage, enabled = !busy) {
+                            FilledTonalButton(::pickImage, enabled = !busy && !processing) {
                                 Icon(AppIcons.PhotoLibrary, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(if (uri == null) s.pickImage else s.changeImage)
                             }
-                            if (orig != null && uri != null) OutlinedButton({ cropping = true }, enabled = !busy) {
+                            if (orig != null && uri != null) OutlinedButton({ cropping = true }, enabled = !busy && !processing) {
                                 Icon(AppIcons.Crop, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(s.cropAgain)
                             }
-                            Text("${s.ratioRule}", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                            Text(s.ratioRule, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                            if (noImage) Text(s.noImageSelected, style = MaterialTheme.typography.bodySmall, color = cs.error)
                         } else Text(s.imageLocked, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                         if (hasImage) Text(s.zoomHint, style = MaterialTheme.typography.labelSmall, color = cs.primary)
                     }
@@ -106,7 +123,7 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text(s.infoSection, style = MaterialTheme.typography.titleSmall, color = cs.primary)
                         AppTextField(
-                            title, { v -> titleError = false; val clean = v.replace('\n', ' '); if (clean.length > MAX_TITLE) { title = clean.take(MAX_TITLE); vm.toast(s.titleTooLong) } else title = clean }, Modifier.fillMaxWidth(), isError = titleError, label = { Text(s.titleHint) },
+                            title, { v -> titleError = false; title = v.replace('\n', ' ').take(MAX_TITLE) }, Modifier.fillMaxWidth(), isError = titleError, label = { Text(s.titleHint) },
                             leadingIcon = { Icon(AppIcons.Title, null) }, singleLine = true, enabled = !busy, shape = RoundedCornerShape(16.dp),
                             supportingText = { Row(Modifier.fillMaxWidth()) { Text(s.titleSupport, Modifier.weight(1f)); Text("${title.length}/$MAX_TITLE") } },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
@@ -123,13 +140,6 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
                     }
                 }
 
-                // ── Trạng thái xuất bản ──
-                if (edit == null) Surface(shape = RoundedCornerShape(20.dp), color = cs.primaryContainer) {
-                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(AppIcons.Public, null, tint = cs.onPrimaryContainer)
-                        Text(s.publishNowHint, style = MaterialTheme.typography.bodyMedium, color = cs.onPrimaryContainer)
-                    }
-                }
                 (st as? UploadState.Error)?.let {
                     Surface(shape = RoundedCornerShape(20.dp), color = cs.errorContainer) {
                         Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -149,13 +159,13 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
                             focus.clearFocus()
                             val err = validateTitle(s, title)
                             when {
-                                edit == null && uri == null -> vm.toast(s.noImageSelected)
-                                err != null -> { titleError = true; vm.toast(err) }
+                                edit == null && uri == null -> noImage = true
+                                err != null -> titleError = true
                                 edit == null -> vm.submit(uri!!, title, cat, sub)
                                 else -> vm.saveEdit(edit, title, cat, sub)
                             }
                         },
-                        enabled = !done, modifier = Modifier.fillMaxWidth().height(56.dp),
+                        enabled = !done && !processing, modifier = Modifier.fillMaxWidth().height(56.dp),
                     ) {
                         Text(if (edit == null) s.submit else s.save)
                     }

@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.*
@@ -15,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,7 +30,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.lazy.staggeredgrid.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -39,7 +44,7 @@ import kotlinx.coroutines.launch
 
 /** Thẻ hình nền 9:18: bo góc lớn, nhấn nảy bằng lò xo, tim nổ khi yêu thích. */
 @Composable
-fun WallCard(w: Wallpaper, fav: Boolean?, showStatus: Boolean, index: Int, onClick: () -> Unit, onFav: () -> Unit = {}, modifier: Modifier = Modifier) {
+fun WallCard(w: Wallpaper, fav: Boolean?, index: Int, onClick: () -> Unit, onFav: () -> Unit = {}, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
     val s = LocalS.current
     val src = remember { MutableInteractionSource() }
@@ -57,7 +62,6 @@ fun WallCard(w: Wallpaper, fav: Boolean?, showStatus: Boolean, index: Int, onCli
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xAA000000))))
                 .padding(start = 14.dp, end = 54.dp, top = 28.dp, bottom = 14.dp)
         ) { Text(w.title, color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        if (showStatus) Box(Modifier.padding(10.dp)) { StatusPill(w.status) }
         if (fav != null) {
             val sc by animateFloatAsState(if (fav) 1.12f else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "fav")
             Box(Modifier.align(Alignment.BottomEnd).padding(6.dp).size(44.dp)) {
@@ -75,7 +79,7 @@ fun WallCard(w: Wallpaper, fav: Boolean?, showStatus: Boolean, index: Int, onCli
 /** items == null → đang tải. header cuộn cùng nội dung (không chiếm chỗ cố định). */
 @Composable
 fun WallGrid(
-    items: List<Wallpaper>?, favIds: Set<String>?, showStatus: Boolean, vm: AppViewModel,
+    items: List<Wallpaper>?, favIds: Set<String>?, vm: AppViewModel,
     state: LazyGridState = rememberLazyGridState(), header: @Composable () -> Unit, empty: @Composable () -> Unit,
 ) {
     LazyVerticalGrid(
@@ -88,74 +92,33 @@ fun WallGrid(
             items == null -> item(span = { GridItemSpan(2) }) { Loading() }
             items.isEmpty() -> item(span = { GridItemSpan(2) }) { Box(Modifier.fillMaxWidth().height(320.dp), Alignment.Center) { empty() } }
             else -> itemsIndexed(items, key = { _, w -> w.id }) { i, w ->
-                WallCard(w, favIds?.let { w.id in it }, showStatus, i, { vm.open(items, i) }, { vm.toggleFav(w.id) }, Modifier.animateItem())
+                WallCard(w, favIds?.let { w.id in it }, i, { vm.open(items, i) }, { vm.toggleFav(w.id) }, Modifier.animateItem())
             }
         }
     }
 }
 
-/** Chip danh mục gốc; nếu đang chọn một gốc có danh mục con thì hiện thêm hàng chip con. */
+/**
+ * Bộ lọc danh mục dạng combobox (thả xuống): chọn danh mục gốc → ô danh mục con hiện ra bên cạnh nếu có.
+ * Thay cho hai hàng chip cuộn ngang (phải vuốt rất nhiều khi có nhiều danh mục). Mục đầu tiên luôn là "Tất cả" để bỏ lọc.
+ */
 @Composable
-fun CategoryChips(cats: List<Cat>, cat: String?, sub: String?, onCat: (String?) -> Unit, onSub: (String?) -> Unit, modifier: Modifier = Modifier) {
+fun CategoryCombos(cats: List<Cat>, cat: String?, sub: String?, onCat: (String?) -> Unit, onSub: (String?) -> Unit, modifier: Modifier = Modifier) {
     val s = LocalS.current
     val roots = remember(cats) { cats.roots() }
     val kids = remember(cats, cat) { if (cat == null) emptyList() else cats.childrenOf(cat) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { FilterChip(cat == null, { onCat(null) }, { Text(s.all) }) }
-            items(roots, key = { it.id }) { c -> FilterChip(cat == c.id, { onCat(if (cat == c.id) null else c.id) }, { Text(c.name(s.vi)) }) }
-        }
-        AnimatedVisibility(kids.isNotEmpty(), enter = fadeIn() + scaleIn(initialScale = 0.9f), exit = fadeOut()) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { FilterChip(sub == null, { onSub(null) }, { Text(s.all) }, leadingIcon = { Icon(AppIcons.SubdirectoryArrowRight, null, Modifier.size(18.dp)) }) }
-                items(kids, key = { it.id }) { c -> FilterChip(sub == c.id, { onSub(if (sub == c.id) null else c.id) }, { Text(c.name(s.vi)) }) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FilterSheet(
-    cats: List<Cat>, cat: String?, sub: String?, sort: Int, resultCount: Int,
-    onCat: (String?) -> Unit, onSub: (String?) -> Unit, onSort: (Int) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit,
-) {
-    val s = LocalS.current
-    val roots = remember(cats) { cats.roots() }
-    val kids = remember(cats, cat) { if (cat == null) emptyList() else cats.childrenOf(cat) }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(s.filters, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                TextButton(onReset) { Text(s.reset) }
-            }
-            Text(s.sort, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf(s.sortNewest, s.sortOldest, s.sortAz).forEachIndexed { i, label ->
-                    SegmentedButton(sort == i, { onSort(i) }, SegmentedButtonDefaults.itemShape(i, 3), label = { Text(label, maxLines = 1) })
-                }
-            }
-            Text(s.category, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(cat == null, { onCat(null) }, { Text(s.all) })
-                roots.forEach { c -> FilterChip(cat == c.id, { onCat(if (cat == c.id) null else c.id) }, { Text(c.name(s.vi)) }, leadingIcon = { Icon(catIcon(c.id), null, Modifier.size(18.dp)) }) }
-            }
-            AnimatedVisibility(kids.isNotEmpty(), enter = fadeIn() + scaleIn(initialScale = 0.92f), exit = fadeOut()) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(s.subCategory, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(sub == null, { onSub(null) }, { Text(s.all) })
-                        kids.forEach { c -> FilterChip(sub == c.id, { onSub(if (sub == c.id) null else c.id) }, { Text(c.name(s.vi)) }) }
-                    }
-                }
-            }
-            Button(onDismiss, Modifier.fillMaxWidth().height(52.dp)) { Text(s.showResults(resultCount)) }
-        }
+    val catOptions = remember(roots, s) { listOf(ComboOption("", s.allCategories, AppIcons.Category)) + roots.map { ComboOption(it.id, it.name(s.vi), catIcon(it.id)) } }
+    val subOptions = remember(kids, s) { listOf(ComboOption("", s.allSubCategories, AppIcons.SubdirectoryArrowRight)) + kids.map { ComboOption(it.id, it.name(s.vi), AppIcons.SubdirectoryArrowRight) } }
+    Row(modifier.fillMaxWidth().animateContentSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        ComboBox(s.category, catOptions, cat ?: "", { onCat(it.ifEmpty { null }) }, Modifier.weight(1f))
+        if (kids.isNotEmpty()) ComboBox(s.subCategoryShort, subOptions, sub ?: "", { onSub(it.ifEmpty { null }) }, Modifier.weight(1f))
     }
 }
 
 @Composable
 fun ExploreScreen(vm: AppViewModel) {
     val s = LocalS.current
+    val focus = LocalFocusManager.current
     val all by vm.approved.collectAsStateWithLifecycle()
     val favs by vm.favIds.collectAsStateWithLifecycle()
     val cats by vm.cats.collectAsStateWithLifecycle()
@@ -164,7 +127,7 @@ fun ExploreScreen(vm: AppViewModel) {
     var cat by rememberSaveable { mutableStateOf<String?>(null) }
     var sub by rememberSaveable { mutableStateOf<String?>(null) }
     var sort by rememberSaveable { mutableIntStateOf(0) }
-    var sheet by remember { mutableStateOf(false) }
+    var sortMenu by remember { mutableStateOf(false) }
     val state = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val expanded by remember { derivedStateOf { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset < 40 } }
@@ -173,35 +136,48 @@ fun ExploreScreen(vm: AppViewModel) {
         if (cat != null && cats.byId(cat!!) == null) { cat = null; sub = null }
         if (sub != null && cats.byId(sub!!) == null) sub = null
     }
+    // Chi tiết nhỏ: cuộn là ẩn bàn phím; đổi bộ lọc / tìm kiếm là đưa danh sách về đầu
+    LaunchedEffect(state.isScrollInProgress) { if (state.isScrollInProgress) focus.clearFocus() }
+    LaunchedEffect(q, cat, sub, sort) { if (state.firstVisibleItemIndex > 0) state.scrollToItem(0) }
     val list = remember(all, q, cat, sub, sort) {
         all?.filter { (cat == null || it.category == cat) && (sub == null || it.subCategory == sub) && (q.isBlank() || it.title.contains(q.trim(), true)) }?.let {
             when (sort) { 1 -> it.reversed(); 2 -> it.sortedBy { w -> w.title.lowercase() }; else -> it }
         }
     }
-    val activeCount = (if (cat != null) 1 else 0) + (if (sub != null) 1 else 0) + (if (sort != 0) 1 else 0)
+    val filtering = q.isNotBlank() || cat != null || sub != null
     Box(Modifier.fillMaxSize()) {
-        WallGrid(list, favs, false, vm, state, header = {
-            Column(Modifier.padding(bottom = 12.dp)) {
+        WallGrid(list, favs, vm, state, header = {
+            Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 PageHeader(s.explore, list?.size?.let { s.count(it) }) {
-                    IconButton({ sheet = true }) {
-                        BadgedBox(badge = { if (activeCount > 0) Badge { Text("$activeCount") } }) { Icon(AppIcons.Tune, s.filters) }
+                    Box {
+                        IconButton({ sortMenu = true }) { BadgedBox(badge = { if (sort != 0) Badge() }) { Icon(AppIcons.Tune, s.sort) } }
+                        DropdownMenu(sortMenu, { sortMenu = false }, shape = RoundedCornerShape(20.dp)) {
+                            listOf(s.sortNewest, s.sortOldest, s.sortAz).forEachIndexed { i, label ->
+                                DropdownMenuItem({ Text(label) }, { sort = i; sortMenu = false }, trailingIcon = if (sort == i) ({ Icon(AppIcons.Check, null) }) else null)
+                            }
+                        }
                     }
                 }
                 TextField(
                     q, { q = it }, Modifier.fillMaxWidth(), singleLine = true, shape = CircleShape, placeholder = { Text(s.search) },
                     leadingIcon = { Icon(AppIcons.Search, null) },
                     trailingIcon = { AnimatedVisibility(q.isNotEmpty()) { IconButton({ q = "" }) { Icon(AppIcons.Close, s.clearSearch) } } },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                     colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent),
                 )
-                CategoryChips(cats, cat, sub, { cat = it; sub = null }, { sub = it }, Modifier.padding(top = 12.dp))
+                CategoryCombos(cats, cat, sub, { cat = it; sub = null }, { sub = it })
             }
-        }) { Empty(AppIcons.Wallpaper, if (q.isNotBlank() || cat != null) s.emptySearch else s.emptyExplore) }
+        }) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Empty(AppIcons.Wallpaper, if (filtering) s.emptySearch else s.emptyExplore)
+                if (filtering) TextButton({ q = ""; cat = null; sub = null }) { Text(s.clearFilters) }
+            }
+        }
         FabStack {
             ScrollTopButton(showTop) { scope.launch { state.animateScrollToItem(0) } }
             if (isAdmin) AppExtendedFab({ vm.openEditor(null) }, expanded, AppIcons.AddPhotoAlternate, s.upload)   // chỉ admin đăng ảnh
         }
     }
-    if (sheet) FilterSheet(cats, cat, sub, sort, list?.size ?: 0, { cat = it; sub = null }, { sub = it }, { sort = it }, { cat = null; sub = null; sort = 0 }, { sheet = false })
 }
 
 @Composable
@@ -214,7 +190,7 @@ fun FavoritesScreen(vm: AppViewModel) {
     val scope = rememberCoroutineScope()
     val showTop by remember { derivedStateOf { state.firstVisibleItemIndex > 3 } }
     Box(Modifier.fillMaxSize()) {
-        WallGrid(list, favs, false, vm, state, header = { PageHeader(s.favorites, list?.size?.let { s.count(it) }) }) {
+        WallGrid(list, favs, vm, state, header = { PageHeader(s.favorites, list?.size?.let { s.count(it) }) }) {
             Empty(AppIcons.FavoriteBorder, s.emptyFav, s.emptyFavHint)
         }
         FabStack { ScrollTopButton(showTop) { scope.launch { state.animateScrollToItem(0) } } }
@@ -295,16 +271,16 @@ fun CategoriesScreen(vm: AppViewModel) {
             val scope = rememberCoroutineScope()
             val showTop by remember { derivedStateOf { state.firstVisibleItemIndex > 3 } }
             Box(Modifier.fillMaxSize()) {
-                WallGrid(list, favs, false, vm, state, header = {
+                WallGrid(list, favs, vm, state, header = {
                     Column(Modifier.padding(bottom = 12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton({ open = null; sub = null }) { Icon(AppIcons.ArrowBack, s.backToCats) }
                             PageHeader(c.name(s.vi), list?.size?.let { s.count(it) }, Modifier.weight(1f))
                         }
-                        if (kids.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            item { FilterChip(sub == null, { sub = null }, { Text(s.all) }) }
-                            items(kids, key = { it.id }) { k -> FilterChip(sub == k.id, { sub = if (sub == k.id) null else k.id }, { Text(k.name(s.vi)) }) }
-                        }
+                        if (kids.isNotEmpty()) ComboBox(
+                            s.subCategoryShort, listOf(ComboOption("", s.allSubCategories, AppIcons.SubdirectoryArrowRight)) + kids.map { ComboOption(it.id, it.name(s.vi), AppIcons.SubdirectoryArrowRight) },
+                            sub ?: "", { sub = it.ifEmpty { null } }, Modifier.fillMaxWidth(),
+                        )
                     }
                 }) { Empty(catIcon(c.id), s.emptyCat) }
                 FabStack { ScrollTopButton(showTop) { scope.launch { state.animateScrollToItem(0) } } }

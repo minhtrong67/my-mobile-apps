@@ -204,4 +204,9 @@
     <string name="about_version" formatted="true">Phiên bản %1$s · Mã nguồn mở</string>
     <string name="about_author">Tác giả</string>
     <string name="about_ai">AI hỗ trợ</string>
+    <string name="settings_hide_bar_title">Ẩn thanh dưới khi cuộn</string>
+    <string name="settings_hide_bar_sub">Cuộn lên để hiện lại</string>
+    <string name="settings_notif_enable">Bật thông báo</string>
+    <string name="settings_glass_title">Hiệu ứng kính mờ</string>
+    <string name="settings_glass_sub">Làm mờ nền thanh dưới và menu</string>
 </resources>

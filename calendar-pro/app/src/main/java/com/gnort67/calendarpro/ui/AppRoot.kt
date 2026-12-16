@@ -34,7 +34,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import android.widget.Toast
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -156,6 +161,24 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
     // Dọc: chừa chỗ cho thanh điều hướng nổi. Ngang: thanh điều hướng nằm bên trái nên chỉ chừa lề dưới.
     val bottomInset = if (landscape) navBottom + 8.dp else navBottom + 16.dp + 76.dp
     val glass = rememberGlassSource()
+
+    // Ẩn thanh điều hướng dưới khi cuộn xuống, hiện lại khi cuộn lên (tuỳ chọn trong Cài đặt).
+    val hideOnScroll = s.hideBarOnScroll
+    var barShown by remember { mutableStateOf(true) }
+    val scrollConnection = remember(hideOnScroll) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (hideOnScroll) {
+                    if (available.y < -6f) barShown = false else if (available.y > 6f) barShown = true
+                }
+                return Offset.Zero
+            }
+        }
+    }
+    LaunchedEffect(pager.currentPage, showSettings, hideOnScroll) { barShown = true }
+    val barHidden by animateFloatAsState(
+        if (hideOnScroll && !barShown) 1f else 0f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium), label = "bar-hide"
+    )
     val testSent = stringResource(R.string.settings_notif_sent)
     val testDenied = stringResource(R.string.settings_notif_denied)
 
@@ -174,7 +197,7 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
             ) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
                     Row(Modifier.padding(start = 16.dp, top = 24.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Image(painterResource(R.drawable.ic_app_logo), null, Modifier.size(48.dp))
+                        Image(painterResource(R.drawable.ic_app_logo), null, Modifier.size(56.dp))
                         Column(Modifier.padding(start = 14.dp)) {
                             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
                             Text(stringResource(R.string.app_tagline), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
@@ -209,7 +232,7 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
                         onSelect = { if (it != pager.currentPage || showSettings) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); goTab(it) } }
                     )
                 }
-        Column(Modifier.fillMaxHeight().weight(1f).glassSource(glass)) {
+        Column(Modifier.fillMaxHeight().weight(1f).nestedScroll(scrollConnection).glassSource(glass)) {
                     Header(
                         title = stringResource(if (showSettings) R.string.nav_settings else TABS[pager.currentPage].title),
                         themeMode = s.themeMode, settingsOpen = showSettings,
@@ -262,7 +285,9 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
                     glass = glass,
                     selected = if (showSettings) -1 else pager.currentPage,
                     onSelect = { if (it != pager.currentPage || showSettings) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); goTab(it) } },
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = navBottom + 12.dp)
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                        .graphicsLayer { translationY = barHidden * (size.height + 96.dp.toPx()); alpha = 1f - barHidden }
+                        .padding(start = 16.dp, end = 16.dp, bottom = navBottom + 12.dp)
                 )
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 4.dp, start = 16.dp, end = 16.dp)) { data ->

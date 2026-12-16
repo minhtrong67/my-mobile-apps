@@ -11,6 +11,7 @@ import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.util.Locale
 
 data class DetailState(val list: List<Wallpaper>, val index: Int)
@@ -26,7 +27,8 @@ sealed interface UploadState {
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     private val store = PrefsStore(app)
-    val prefs = store.flow.stateIn(viewModelScope, SharingStarted.Eagerly, Prefs())
+    // Đọc cài đặt đồng bộ một lần (vài ms) để khung hình đầu tiên đã đúng giao diện/ngôn ngữ – không còn nháy sáng→tối rồi dựng lại cả UI
+    val prefs = store.flow.stateIn(viewModelScope, SharingStarted.Eagerly, runCatching { runBlocking { store.flow.first() } }.getOrDefault(Prefs()))
     fun <T> setPref(key: androidx.datastore.preferences.core.Preferences.Key<T>, v: T) = viewModelScope.launch { store.set(key, v) }
 
     private val fb: FirebaseRepo? = runCatching { if (FirebaseApp.getApps(app).isNotEmpty()) FirebaseRepo() else null }.getOrNull()
@@ -46,20 +48,17 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     /** null = đang tải (hiện LoadingIndicator). */
     val approved = data<List<Wallpaper>?>(null, emptyList()) { r, _ -> r.approved() }
     val favIds = data(emptySet<String>()) { r, u -> r.favoriteIds(u.uid) }
-    val allWalls = data(emptyList<Wallpaper>()) { r, u -> if (u.isAdmin) r.all() else flowOf(emptyList()) }
     private val rawCats = data<List<Cat>?>(null, emptyList()) { r, _ -> r.categories() }
     val cats: StateFlow<List<Cat>> = rawCats.map { it?.takeIf { l -> l.isNotEmpty() } ?: DEFAULT_CATS }
         .stateIn(viewModelScope, SharingStarted.Eagerly, DEFAULT_CATS)
 
-    val messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val detail = MutableStateFlow<DetailState?>(null)
     val editor = MutableStateFlow<EditorTarget?>(null)
     val upload = MutableStateFlow<UploadState>(UploadState.Idle)
     val signingIn = MutableStateFlow(false)
+    val signInError = MutableStateFlow(false)   // hiện dòng lỗi ngay trên màn đăng nhập (thay cho toast)
 
     fun str() = S(prefs.value.lang == "vi" || (prefs.value.lang == "system" && Locale.getDefault().language == "vi"))
-    /** Toast ngắn gọn: cắt tối đa ~90 ký tự. */
-    fun toast(msg: String) { messages.tryEmit(if (msg.length > 90) msg.take(87) + "…" else msg) }
 
     private fun friendly(e: Throwable, str: S): String = when {
         e is IllegalStateException && e.message == str.errKey -> str.errKey
@@ -88,15 +87,14 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         val now = System.currentTimeMillis()
         val walls = SEED_WALLS.mapIndexed { i, sd -> sd.toWallpaper(u.uid, now - i * 1000L) }
         runCatching { repo.value.seed(SEED_CATS, walls); repo.value.markSeeded(u.uid, SEED_VERSION) }
-            .onSuccess { toast(str().seeded) }.onFailure { toast(str().failed) }
         seeding = false
     }
 
     // ───── tài khoản ─────
     fun signInGoogle(activity: Activity) = viewModelScope.launch {
         val f = fb ?: return@launch
-        signingIn.value = true
-        f.signInWithGoogle(activity).onFailure { if (it !is androidx.credentials.exceptions.GetCredentialCancellationException) toast(str().signInFailed) }
+        signingIn.value = true; signInError.value = false
+        f.signInWithGoogle(activity).onFailure { if (it !is androidx.credentials.exceptions.GetCredentialCancellationException) signInError.value = true }
         signingIn.value = false
     }
     fun signInDemo() = demo.signIn()
@@ -105,16 +103,13 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun updateProfile(name: String, photo: Uri?, onDone: () -> Unit) = viewModelScope.launch {
         val u = me.value ?: return@launch
         val str = str()
-        if (u.demo) { toast(str.demoProfile); return@launch }
-        if (name.isBlank()) { toast(str.nameRequired); return@launch }
-        if (name.trim().length > 30) { toast(str.nameTooLong); return@launch }
+        if (u.demo || name.isBlank() || name.trim().length > 30) return@launch
         var url: String? = null
         if (photo != null) {
             val up = if (BuildConfig.IMGBB_API_KEY.isBlank()) Result.failure(IllegalStateException(str.errKey)) else ImgBB.upload(app, photo, 512, 88)
-            url = up.getOrElse { toast(friendly(it, str)); return@launch }.url
+            url = up.getOrElse { return@launch }.url
         }
-        runCatching { repo.value.updateProfile(u.uid, name.trim(), url) }
-            .onSuccess { toast(str.profileSaved); onDone() }.onFailure { toast(str.failed) }
+        runCatching { repo.value.updateProfile(u.uid, name.trim(), url) }.onSuccess { onDone() }
     }
 
     // ───── điều hướng overlay ─────
@@ -129,31 +124,21 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     // ───── hình nền ─────
     fun toggleFav(id: String) = viewModelScope.launch { me.value?.let { u -> runCatching { repo.value.toggleFavorite(u.uid, id) } } }
 
-    fun approve(w: Wallpaper) = viewModelScope.launch {
-        runCatching { repo.value.update(w.id, mapOf("status" to Status.APPROVED, "note" to "")) }
-            .onSuccess { patchDetail(w.id) { it.copy(status = Status.APPROVED, note = "") } }
-            .onFailure { toast(str().failed) }
-    }
-    fun reject(w: Wallpaper, note: String) = viewModelScope.launch {
-        runCatching { repo.value.update(w.id, mapOf("status" to Status.REJECTED, "note" to note.trim())) }
-            .onSuccess { patchDetail(w.id) { it.copy(status = Status.REJECTED, note = note.trim()) } }
-            .onFailure { toast(str().failed) }
-    }
     fun delete(id: String) = viewModelScope.launch {
-        runCatching { repo.value.delete(id) }.onSuccess { toast(str().deleted) }.onFailure { toast(str().failed) }
+        runCatching { repo.value.delete(id) }
         detail.update { d -> d?.let { DetailState(it.list.filter { w -> w.id != id }, it.index) }?.takeIf { it.list.isNotEmpty() } }
     }
 
     fun saveEdit(w: Wallpaper, title: String, category: String, sub: String) = viewModelScope.launch {
         val u = me.value ?: return@launch
-        validateTitle(str(), title)?.let { toast(it); return@launch }
+        validateTitle(str(), title)?.let { upload.value = UploadState.Error(it); return@launch }
         val newTitle = title.trim().replace(Regex("\\s+"), " ")
-        if (!u.isAdmin) { toast(str().adminOnly); return@launch }
+        if (!u.isAdmin) { upload.value = UploadState.Error(str().adminOnly); return@launch }
         val fields = mapOf<String, Any?>("title" to newTitle, "category" to category, "subCategory" to sub)
         runCatching { repo.value.update(w.id, fields) }.onSuccess {
             patchDetail(w.id) { it.copy(title = newTitle, category = category, subCategory = sub) }
-            closeEditor(); toast(str().savedOk)
-        }.onFailure { toast(str().failed) }
+            closeEditor()
+        }.onFailure { upload.value = UploadState.Error(str().failed) }
     }
 
     fun resetUpload() { upload.value = UploadState.Idle }
@@ -184,11 +169,11 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun saveCategory(existing: Cat?, vi: String, en: String, parent: String) = viewModelScope.launch {
         val order = existing?.order ?: ((cats.value.filter { it.id != OTHER_ID }.maxOfOrNull { it.order } ?: 0L) + 1)
         val c = Cat(existing?.id ?: "c${System.currentTimeMillis()}", vi.trim(), en.trim(), order, parent)
-        runCatching { repo.value.saveCategory(c) }.onFailure { toast(str().failed) }
+        runCatching { repo.value.saveCategory(c) }
     }
     fun deleteCategory(id: String) = viewModelScope.launch {
         if (id == OTHER_ID) return@launch
         val kids = cats.value.childrenOf(id).map { it.id }
-        runCatching { repo.value.deleteCategory(id, kids) }.onFailure { toast(str().failed) }
+        runCatching { repo.value.deleteCategory(id, kids) }
     }
 }

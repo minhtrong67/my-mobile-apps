@@ -51,6 +51,7 @@ fun LoginScreen(vm: AppViewModel) {
     val act = LocalContext.current as Activity
     val cs = MaterialTheme.colorScheme
     val signing by vm.signingIn.collectAsStateWithLifecycle()
+    val signInError by vm.signInError.collectAsStateWithLifecycle()
     var show by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { show = true }
     val t = rememberInfiniteTransition(label = "login").animateFloat(0f, 1f, infiniteRepeatable(tween(30000, easing = LinearEasing)), label = "t")
@@ -86,6 +87,7 @@ fun LoginScreen(vm: AppViewModel) {
                     }
                 }
             }
+            if (signInError) Text(s.signInFailed, style = MaterialTheme.typography.bodyMedium, color = cs.error, modifier = Modifier.padding(top = 12.dp))
             if (!vm.firebaseAvailable) Text(s.noFirebase, style = MaterialTheme.typography.bodySmall, color = cs.error, modifier = Modifier.padding(top = 8.dp))
             Reveal(show, 4) { Box(Modifier.fillMaxWidth(), Alignment.Center) { TextButton({ vm.signInDemo() }, enabled = !signing) { Text(s.guestDemo) } } }
         }

@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
+import com.gnort67.calendarpro.ui.theme.LocalGlassEnabled
 
 /**
  * Hiệu ứng "kính mờ" (frosted glass) kiểu Android 17: lớp bán trong suốt, làm mờ nội dung nằm sau và phủ màu theo
@@ -49,13 +50,17 @@ fun rememberGlassSource(): GlassSource {
 }
 
 /** Đánh dấu vùng nội dung làm "nguồn" cho các phần tử kính nằm phía trên nó. */
-fun Modifier.glassSource(source: GlassSource): Modifier =
-    this
+@Composable
+fun Modifier.glassSource(source: GlassSource): Modifier {
+    // Tắt kính mờ hoặc máy dưới Android 12: không ghi lại nội dung để đỡ tốn tài nguyên.
+    if (!LocalGlassEnabled.current || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return this
+    return this
         .onGloballyPositioned { source.rootOffset = it.positionInRoot() }
         .drawWithContent {
             source.layer.record { this@drawWithContent.drawContent() }
             drawLayer(source.layer)
         }
+}
 
 /**
  * Phần tử kính. [tint] là màu phủ (nên có alpha ~0.7); với API < 31 sẽ được vẽ đặc (alpha = 1) để vẫn dễ đọc.
@@ -67,7 +72,7 @@ fun Modifier.frostedGlass(
     tint: Color,
     blurRadius: Dp = 28.dp
 ): Modifier {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return this.clip(shape).background(tint.copy(alpha = 1f))
+    if (!LocalGlassEnabled.current || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return this.clip(shape).background(tint.copy(alpha = 1f))
     val glass = rememberGraphicsLayer()
     val radius = with(LocalDensity.current) { blurRadius.toPx() }
     SideEffect { glass.renderEffect = BlurEffect(radius, radius, TileMode.Clamp) }
@@ -94,7 +99,7 @@ fun Modifier.frostedGlass(
  */
 @Composable
 fun FrostedDialogWindow(radius: Dp = 22.dp) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    if (!LocalGlassEnabled.current || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
     val view = LocalView.current
     val window = (view.parent as? DialogWindowProvider)?.window ?: return
     val wm = view.context.getSystemService(WindowManager::class.java) ?: return

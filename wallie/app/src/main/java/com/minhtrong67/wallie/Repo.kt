@@ -21,9 +21,6 @@ import kotlinx.coroutines.tasks.await
 interface Repo {
     val user: StateFlow<UserProfile?>
     fun approved(): Flow<List<Wallpaper>>
-    fun pending(): Flow<List<Wallpaper>>
-    fun mine(uid: String): Flow<List<Wallpaper>>
-    fun all(): Flow<List<Wallpaper>>              // chỉ admin
     fun categories(): Flow<List<Cat>>
     fun favoriteIds(uid: String): Flow<Set<String>>
     suspend fun toggleFavorite(uid: String, id: String)
@@ -121,8 +118,6 @@ class FirebaseRepo : Repo {
 
     private val walls get() = db.collection("wallpapers")
     override fun approved() = walls.whereEqualTo("status", Status.APPROVED).wallFlow()
-    override fun pending() = walls.whereEqualTo("status", Status.PENDING).wallFlow()
-    override fun mine(uid: String) = walls.whereEqualTo("uploaderId", uid).wallFlow()
 
     override fun favoriteIds(uid: String): Flow<Set<String>> = callbackFlow {
         val reg = db.collection("users").document(uid).collection("favorites").addSnapshotListener { s, e ->
@@ -136,7 +131,6 @@ class FirebaseRepo : Repo {
         if (ref.get().await().exists()) ref.delete().await() else ref.set(mapOf("at" to System.currentTimeMillis())).await()
     }
 
-    override fun all() = walls.wallFlow()
 
     override fun categories(): Flow<List<Cat>> = callbackFlow {
         val reg = db.collection("categories").addSnapshotListener { s, e ->
@@ -203,10 +197,7 @@ class DemoRepo : Repo {
     private val _user = MutableStateFlow<UserProfile?>(null)
     override val user = _user.asStateFlow()
 
-    private val seed: List<Wallpaper> = SEED_WALLS.mapIndexed { i, sd -> sd.toWallpaper("demo_admin", 1_700_000_000_000 + i * 1000L) } +
-        SEED_WALLS.take(2).mapIndexed { i, sd ->
-            sd.toWallpaper("demo_user", 1_700_000_100_000 + i * 1000L).copy(id = "p$i", title = "${sd.title} (draft)", status = Status.PENDING, uploaderName = "Demo User")
-        }
+    private val seed: List<Wallpaper> = SEED_WALLS.mapIndexed { i, sd -> sd.toWallpaper("demo_admin", 1_700_000_000_000 + i * 1000L) }
     private val cats = MutableStateFlow(DEFAULT_CATS)
     private val allFlow = MutableStateFlow(seed)
     private val favs = MutableStateFlow(setOf("d0", "d4"))
@@ -214,19 +205,15 @@ class DemoRepo : Repo {
     /** Demo chỉ có quyền người dùng thường – không bao giờ là admin. */
     fun signIn() { _user.value = UserProfile("demo_user", "Demo User", "user@demo.app", null, false, true) }
     override fun approved() = allFlow.map { l -> l.filter { it.status == Status.APPROVED }.sortedByDescending { it.createdAt } }
-    override fun pending() = allFlow.map { l -> l.filter { it.status == Status.PENDING }.sortedByDescending { it.createdAt } }
-    override fun mine(uid: String) = allFlow.map { l -> l.filter { it.uploaderId == uid }.sortedByDescending { it.createdAt } }
     override fun favoriteIds(uid: String) = favs
     override suspend fun toggleFavorite(uid: String, id: String) { favs.update { if (id in it) it - id else it + id } }
-    override fun all() = allFlow.map { l -> l.sortedByDescending { it.createdAt } }
     override fun categories() = cats
     override suspend fun add(w: Wallpaper) { allFlow.update { it + w.copy(id = "u${System.nanoTime()}") } }
     override suspend fun update(id: String, fields: Map<String, Any?>) {
         allFlow.update { l -> l.map { w ->
             if (w.id != id) w else w.copy(
                 title = fields["title"] as? String ?: w.title, category = fields["category"] as? String ?: w.category,
-                subCategory = fields["subCategory"] as? String ?: w.subCategory,
-                status = fields["status"] as? String ?: w.status, note = fields["note"] as? String ?: w.note)
+                subCategory = fields["subCategory"] as? String ?: w.subCategory)
         } }
     }
     override suspend fun delete(id: String) { allFlow.update { l -> l.filter { it.id != id } } }

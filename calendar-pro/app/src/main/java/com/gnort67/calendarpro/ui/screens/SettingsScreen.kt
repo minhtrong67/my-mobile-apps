@@ -66,7 +66,7 @@ fun SettingsScreen(
     val appearance: @Composable ColumnScope.() -> Unit = {
         ModeCard(s, onChange)
         LanguageCard(s, onChange)
-        FontCard(s, onChange)
+        TogglesCard(s, onChange)
         SizeCard(s, onChange)
     }
     val personal: @Composable ColumnScope.() -> Unit = {
@@ -203,13 +203,25 @@ private fun LanguageCard(s: AppSettings, onChange: ((AppSettings) -> AppSettings
 }
 
 @Composable
-private fun FontCard(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit) {
+private fun TogglesCard(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit) {
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Box(Modifier.padding(18.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             ToggleRow(
                 stringResource(R.string.settings_font_system_title), stringResource(R.string.settings_font_system_sub),
                 s.useSystemFont
             ) { on -> onChange { it.copy(useSystemFont = on) } }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            if (DYNAMIC_COLOR_SUPPORTED) { // blur chỉ có từ Android 12
+                ToggleRow(
+                    stringResource(R.string.settings_glass_title), stringResource(R.string.settings_glass_sub),
+                    s.frostedGlass
+                ) { on -> onChange { it.copy(frostedGlass = on) } }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            }
+            ToggleRow(
+                stringResource(R.string.settings_hide_bar_title), stringResource(R.string.settings_hide_bar_sub),
+                s.hideBarOnScroll
+            ) { on -> onChange { it.copy(hideBarOnScroll = on) } }
         }
     }
 }
@@ -346,7 +358,7 @@ private fun NotifCard(
 
     SectionCard(R.string.settings_notif_title, R.string.settings_notif_subtitle) {
         ToggleRow(
-            stringResource(R.string.settings_notif_title),
+            stringResource(R.string.settings_notif_enable),
             if (s.notifyEnabled) stringResource(R.string.settings_notif_on_at, timeText) else stringResource(R.string.settings_notif_off),
             s.notifyEnabled
         ) { on -> if (on) enable() else onChange { it.copy(notifyEnabled = false) } }
@@ -481,7 +493,7 @@ private fun AboutCard() {
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(32.dp), color = cs.primaryContainer, contentColor = cs.onPrimaryContainer) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.ic_app_logo), null, Modifier.size(56.dp))
+                Image(painterResource(R.drawable.ic_app_logo), null, Modifier.size(60.dp))
                 Column(Modifier.padding(start = 14.dp)) {
                     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                     Text(stringResource(R.string.about_version, version), style = MaterialTheme.typography.bodySmall)
