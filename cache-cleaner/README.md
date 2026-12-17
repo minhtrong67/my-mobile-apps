@@ -8,7 +8,7 @@ App Android native: Kotlin + Jetpack Compose + **Material 3 Expressive**.
 - Android Studio bản hỗ trợ AGP 9.1; cài **Android SDK Platform 37** trong SDK Manager
 - `gradle.properties` lấy theo project calendar-pro
 - compileSdk 37, targetSdk 36, minSdk 26
-- APK release: `gradlew.bat assembleRelease` → `app/build/outputs/apk/release/cache-cleaner-1.1.0-release.apk`
+- APK release: `gradlew.bat assembleRelease` → `app/build/outputs/apk/release/cache-cleaner-1.2.0-release.apk`
 
 Mở thư mục `cache-cleaner` trong Android Studio → Sync → Run.
 Nếu Studio báo gợi ý nâng AGP/Gradle, bấm đồng ý; phiên bản nằm ở `gradle/libs.versions.toml`.
@@ -20,14 +20,18 @@ Nếu Studio báo gợi ý nâng AGP/Gradle, bấm đồng ý; phiên bản nằ
    bạn vào **Bộ nhớ → Xóa bộ nhớ đệm**, quay lại, app tự quét lại và chuyển sang mục tiếp theo.
 
 ## Chế độ tự động (không root, không Shizuku)
-Dùng Accessibility Service tự bấm **Lưu trữ → Xóa bộ nhớ đệm** cho từng app đã chọn. Thiết lập một lần:
-1. APK cài ngoài Play bị Android 13+ chặn bằng "Cài đặt hạn chế" (công tắc bị mờ, báo "Ứng dụng đã bị từ chối cấp quyền").
-   Cách mở: Cài đặt → Ứng dụng → **Cache Cleaner** → ⋮ (góc trên phải) → **Cho phép cài đặt hạn chế**
-   (mục này chỉ hiện sau khi bạn đã thử bật công tắc một lần). Áp dụng cho cả "Truy cập dữ liệu sử dụng" và Trợ năng.
-2. Cài đặt → Trợ năng → Ứng dụng đã cài đặt → **Cache Cleaner** → Bật.
-3. Cấp **Hiển thị trên ứng dụng khác** (để service mở được Cài đặt khi chạy nền).
+Dùng Accessibility Service tự bấm **Lưu trữ → Xóa bộ nhớ đệm** cho từng app đã chọn.
+Thiết lập một lần qua ADB (cắm cáp, bật Gỡ lỗi USB):
+```
+adb install -r cache-cleaner-1.2.0-release.apk
+adb shell appops set com.dev.cachecleaner GET_USAGE_STATS allow
+adb shell pm grant com.dev.cachecleaner android.permission.WRITE_SECURE_SETTINGS
+```
+Sau đó cấp **Hiển thị trên ứng dụng khác** trong app. Nhờ `WRITE_SECURE_SETTINGS`, app **chỉ bật trợ năng khi đang dọn**
+và tự tắt ngay sau đó, nên app ngân hàng không thấy dịch vụ trợ năng chạy liên tục (nguyên nhân thường gặp của cảnh báo).
+Xong có thể tắt Gỡ lỗi USB / Tùy chọn nhà phát triển.
+Dọn xong app hiện bảng kết quả; app nào chưa dọn được có lý do + nút "Sao chép nhật ký lỗi" để gửi lại kiểm tra.
 Service chỉ nhấn nút có chữ "xóa/clear" + "cache/bộ nhớ đệm", không bao giờ nhấn "Xóa dữ liệu".
-Nếu One UI đổi nhãn nút, sửa danh sách `STORAGE_LABELS`/`CLEAR_LABELS` trong `auto/CacheCleanService.kt`.
 
 ## Giới hạn của Android
 Từ Android 6/8 trở đi, ứng dụng thường **không thể tự xóa cache của app khác**
@@ -39,4 +43,4 @@ Muốn xóa một chạm: cần Shizuku/root hoặc Accessibility Service tự b
 - `ui/MainViewModel.kt` – trạng thái, bộ lọc, chọn, hàng đợi dọn lần lượt
 - `ui/HomeScreen.kt`, `ui/Components.kt` – giao diện M3E (LargeFlexibleTopAppBar, LoadingIndicator,
   ToggleButton, LinearWavyProgressIndicator, cookie shape, motion scheme expressive)
-- `ui/theme/Theme.kt` – `MaterialExpressiveTheme` + màu động
+- `ui/theme/Theme.kt` – `MaterialExpressiveTheme` + màu xanh lá tĩnh (M3 green)

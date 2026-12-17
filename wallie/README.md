@@ -89,12 +89,13 @@ flowchart LR
 5. **Run**
 
    ```bash
-   ./gradlew assembleDebug       # → app/build/outputs/apk/debug/wallie-debug.apk
-   ./gradlew installDebug        # debug build on a connected device
-   ./gradlew assembleRelease     # → app/build/outputs/apk/release/wallie-release.apk
+   # PowerShell (Windows) – chạy ngay, không cần cài Gradle:
+   .\gradlew.bat assembleRelease --no-daemon   # → app\build\outputs\apk\release\wallie-release.apk
+   .\gradlew.bat assembleDebug                 # → app\build\outputs\apk\debug\wallie-debug.apk
+   .\gradlew.bat installDebug                  # cài bản debug lên máy đang cắm
    ```
 
-Build tips: `gradle.properties` already sets a 4 GB daemon heap, parallel execution and the build cache. On Windows, excluding the project folder and `%USERPROFILE%\.gradle` from Windows Defender real-time scanning makes builds noticeably faster. Icons live in `AppIcons.kt` (only the ~60 icons used) instead of the huge `material-icons-extended` library.
+Build tips: `gradle.properties` is tuned for a 6-core / 16 GB laptop: 3 GB Gradle heap, 2 GB Kotlin daemon, 6 parallel workers, build cache and configuration cache (the first build after a change is slow, later ones are much faster). On Windows, excluding the project folder and `%USERPROFILE%\.gradle` from Windows Defender real-time scanning makes builds noticeably faster. Icons live in `AppIcons.kt` (only the ~60 icons used) instead of the huge `material-icons-extended` library.
 
 Without `google-services.json` the app starts in demo mode. Release builds are signed with the debug keystore unless a
 `keystore.properties` file exists (see `keystore.properties.example`).

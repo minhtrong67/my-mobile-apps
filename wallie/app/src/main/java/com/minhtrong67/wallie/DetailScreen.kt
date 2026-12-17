@@ -43,7 +43,9 @@ fun DetailScreen(vm: AppViewModel, d: DetailState) {
     var confirmDelete by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     val haze = rememberHazeState()
-    val w = list.getOrNull(pager.currentPage) ?: return
+    // Vừa xoá ảnh cuối danh sách thì pager.currentPage tạm vượt phạm vi: KHÔNG thoát sớm (pager không được dựng thì không bao giờ tự co lại → màn hình trống, kẹt),
+    // mà dùng tạm ảnh cuối để pager dựng và tự chỉnh về trang hợp lệ.
+    val w = list.getOrNull(pager.currentPage) ?: list.lastOrNull() ?: return
     val isFav = w.id in favs
     // Nạp trước ảnh kế tiếp, nhưng chỉ khi người dùng đã dừng ở trang này ~1,2 giây (vuốt nhanh sẽ huỷ) → không giành băng thông với ảnh đang xem.
     // Thumbnail của ảnh kế bên đã có sẵn trong cache từ lưới nên vuốt qua vẫn thấy ngay.

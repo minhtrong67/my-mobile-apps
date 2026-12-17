@@ -62,7 +62,7 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
         if (picked != null) {
             orig = picked; noImage = false; vm.resetUpload(); processing = true
             scope.launch {
-                val out = withContext(Dispatchers.Default) { runCatching { Img.autoCrop(ctx, picked, cropRatios(ctx, s)[0].ratio) }.getOrNull() }
+                val out = withContext(Dispatchers.Default) { runCatching { Img.autoCrop(ctx, picked, cropRatios(s)[DEFAULT_CROP].ratio) }.getOrNull() }
                 processing = false
                 if (out != null) { uri = out; Img.size(ctx, out)?.let { (w, h) -> previewRatio = h.toFloat() / w } }
                 else cropping = true   // không tự cắt được → mở màn hình cắt (sẽ báo nếu ảnh không mở được)

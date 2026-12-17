@@ -94,7 +94,8 @@ private fun Root(vm: AppViewModel, prefs: Prefs) {
         var lastDetail by remember { mutableStateOf<DetailState?>(null) }
         if (detail != null) lastDetail = detail
         AnimatedVisibility(visible = detail != null, enter = fadeIn(fade) + scaleIn(spatial, 0.9f), exit = fadeOut(fade) + scaleOut(spatial, 0.9f)) {
-            lastDetail?.let { d -> DetailScreen(vm, d) }
+            // key(nonce): mỗi lần mở ảnh là một màn hình chi tiết mới (pager mới, đúng trang được chạm) – không dùng lại pager cũ
+            lastDetail?.let { d -> key(d.nonce) { DetailScreen(vm, d) } }
         }
         BackHandler(enabled = detail != null) { vm.closeDetail() }
 
@@ -148,7 +149,8 @@ private fun MainScreen(vm: AppViewModel, prefs: Prefs) {
     // Các trang bên cạnh (Yêu thích, Danh mục…) chỉ dựng sẵn sau khi trang đầu đã hiện xong: lúc mở app chỉ dựng đúng một trang → khung hình đầu nhẹ hơn nhiều
     var warm by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(1200); warm = true }
-    CompositionLocalProvider(LocalNavVisible provides showNav, LocalHazeState provides haze) {
+    val revealNav = remember { { navVisible = true } }
+    CompositionLocalProvider(LocalNavVisible provides showNav, LocalHazeState provides haze, LocalRevealNav provides revealNav) {
         Box(Modifier.fillMaxSize()) {
             // Vuốt ngang để chuyển màn hình; dock đồng bộ với trang đang xem
             // hazeSource chỉ gắn khi bật kính mờ: nếu không, nó ghi lại toàn bộ nội dung vào một layer ở mỗi khung hình mà không để làm gì

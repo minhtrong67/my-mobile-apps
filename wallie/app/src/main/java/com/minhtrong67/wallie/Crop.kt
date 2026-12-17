@@ -35,21 +35,20 @@ import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** Một lựa chọn tỉ lệ khung cắt. [ratio] = cao / rộng (ảnh dọc nên luôn > 1). */
-data class CropRatio(val label: String, val ratio: Float)
+/** Một lựa chọn tỉ lệ khung cắt. [ratio] = cao / rộng (ảnh dọc nên luôn > 1); [note] = dùng cho loại máy nào. */
+data class CropRatio(val label: String, val ratio: Float, val note: String)
 
-/** Tỉ lệ đầu tiên là màn hình của chính máy này (đã kẹp trong khoảng app cho phép), sau đó là các tỉ lệ điện thoại phổ biến. */
-fun cropRatios(ctx: Context, s: S): List<CropRatio> {
-    val dm = ctx.resources.displayMetrics
-    val device = (maxOf(dm.heightPixels, dm.widthPixels).toFloat() / minOf(dm.heightPixels, dm.widthPixels)).coerceIn(MIN_RATIO, MAX_RATIO)
-    return listOf(
-        CropRatio(s.cropDevice, device),
-        CropRatio("9:16", 16f / 9),
-        CropRatio("9:18", 18f / 9),
-        CropRatio("9:19.5", 19.5f / 9),
-        CropRatio("9:21", 21f / 9),
-    )
-}
+/** Chỉ số tỉ lệ mặc định: 9:19.5 – tỉ lệ smartphone phổ biến nhất; lệch vài % với máy khác thì hệ thống tự cắt mép khi đặt hình nền. */
+const val DEFAULT_CROP = 2
+
+/** Bảng tỉ lệ wallpaper phổ biến (độ phân giải tham khảo ở phần ghi chú). */
+fun cropRatios(s: S): List<CropRatio> = listOf(
+    CropRatio("9:16", 16f / 9, if (s.vi) "1080 × 1920 · Điện thoại đời cũ" else "1080 × 1920 · Older phones"),
+    CropRatio("9:18", 18f / 9, if (s.vi) "1080 × 2160 · Điện thoại" else "1080 × 2160 · Phones"),
+    CropRatio("9:19.5", 19.5f / 9, if (s.vi) "1080 × 2340 · Smartphone phổ biến" else "1080 × 2340 · Most common smartphones"),
+    CropRatio("9:20", 20f / 9, if (s.vi) "1080 × 2400 · Màn hình dài" else "1080 × 2400 · Tall screens"),
+    CropRatio("9:21", 21f / 9, if (s.vi) "1080 × 2520 · Một số điện thoại mới" else "1080 × 2520 · Some newer phones"),
+)
 
 /** Khung cắt đặt giữa vùng hiển thị, đúng tỉ lệ [ratio], chừa lề [pad]. */
 private fun frameRect(size: Size, ratio: Float, pad: Float): Rect {
@@ -75,7 +74,7 @@ private fun clampOffset(o: Offset, frame: Rect, bw: Int, bh: Int, zoom: Float): 
 }
 
 private const val MAX_ZOOM = 6f
-private const val OUT_MAX_SIDE = 2400
+private const val OUT_MAX_SIDE = 2560   // đủ giữ nguyên 1080 × 2520 (9:21)
 
 /**
  * Màn hình cắt ảnh toàn màn hình: khung cố định đúng tỉ lệ đã chọn, kéo / chụm để chọn vùng.
@@ -87,8 +86,8 @@ fun CropScreen(source: Uri, onCancel: () -> Unit, onDone: (Uri) -> Unit) {
     val ctx = LocalContext.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val ratios = remember { cropRatios(ctx, s) }
-    var ri by remember { mutableIntStateOf(0) }
+    val ratios: List<CropRatio> = remember(s) { cropRatios(s) }
+    var ri by remember { mutableIntStateOf(DEFAULT_CROP) }
     var bmp by remember(source) { mutableStateOf<Bitmap?>(null) }
     var failed by remember(source) { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -156,6 +155,7 @@ fun CropScreen(source: Uri, onCancel: () -> Unit, onDone: (Uri) -> Unit) {
 
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(s.cropHint, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = .7f), modifier = Modifier.align(Alignment.CenterHorizontally))
+            Text(ratios[ri].note, style = MaterialTheme.typography.labelLarge, color = Color.White, modifier = Modifier.align(Alignment.CenterHorizontally))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ratios.forEachIndexed { i, r ->
                     FilterChip(ri == i, { ri = i; zoom = 1f; off = Offset.Zero }, { Text(r.label) }, enabled = !saving)

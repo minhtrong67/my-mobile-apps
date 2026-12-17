@@ -39,8 +39,9 @@ const val OTHER_ID = "other"
 val DEFAULT_CATS: List<Cat> get() = SEED_CATS
 
 /** Hình nền điện thoại: dọc, tỉ lệ cao/rộng trong khoảng này (9:16 = 1.78, 9:20 = 2.22). */
-const val MIN_RATIO = 1.6f
-const val MAX_RATIO = 2.4f
+// 9:16 = 1.78 … 9:21 = 2.33; chừa biên rộng để làm tròn pixel không bao giờ đẩy ảnh ra ngoài khoảng cho phép
+const val MIN_RATIO = 1.7f
+const val MAX_RATIO = 2.45f
 const val MIN_WIDTH = 720
 
 fun List<Cat>.roots() = filter { it.parent.isBlank() }.sortedBy { it.order }

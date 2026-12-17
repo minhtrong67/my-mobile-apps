@@ -10,8 +10,14 @@ plugins {
 // Chỉ bật Firebase khi đã có app/google-services.json (chưa có -> app chạy chế độ Demo)
 if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
 
-val keystoreProps = Properties().apply { rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
-val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+// Đọc qua providers.fileContents để Configuration Cache theo dõi: đổi local.properties / keystore.properties là cache tự làm mới
+// (đọc bằng java.io thì sửa IMGBB_API_KEY mà build vẫn dùng giá trị cũ trong cache).
+fun propsOf(name: String): Properties = Properties().apply {
+    val text = providers.fileContents(rootProject.layout.projectDirectory.file(name)).asText.orElse("").get()
+    if (text.isNotEmpty()) load(text.reader())
+}
+val keystoreProps = propsOf("keystore.properties")
+val localProps = propsOf("local.properties")
 
 android {
     namespace = "com.minhtrong67.wallie"

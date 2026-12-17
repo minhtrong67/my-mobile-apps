@@ -15,6 +15,15 @@
     <!-- Cho phép dịch vụ trợ năng mở Cài đặt/quay lại app khi đang chạy nền (người dùng bật tay). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- Giữ màn hình sáng trong lúc tự động dọn (màn hình tắt giữa chừng sẽ làm đứng phiên). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Không cấp được bằng giao diện; cấp một lần bằng adb để app tự bật/tắt dịch vụ trợ năng
+         của chính nó, nhờ đó dịch vụ chỉ bật trong lúc dọn (app ngân hàng không cảnh báo). -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

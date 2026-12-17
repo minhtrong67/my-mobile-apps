@@ -4,8 +4,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val appVersionName = "1.1.0"
-val appVersionCode = 2
+val appVersionName = "1.2.0"
+val appVersionCode = 3
 
 // Tên file APK: cache-cleaner-<phiên-bản>-release.apk (cùng quy ước với calendar-pro)
 base.archivesName.set("cache-cleaner-$appVersionName")

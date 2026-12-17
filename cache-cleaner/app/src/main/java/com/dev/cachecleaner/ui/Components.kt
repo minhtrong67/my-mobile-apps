@@ -37,6 +37,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Build
+import android.widget.Toast
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -352,43 +360,231 @@ fun AutoCard(
     }
 }
 
-/** Hướng dẫn bật trợ năng + quyền hiển thị trên ứng dụng khác. */
+/** Mũi tên lên, vẽ tay để không phụ thuộc thư viện icon mở rộng. */
+val ArrowUpIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ArrowUp",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).path(fill = SolidColor(Color.Black)) {
+        moveTo(7.41f, 15.41f)
+        lineTo(12f, 10.83f)
+        lineTo(16.59f, 15.41f)
+        lineTo(18f, 14f)
+        lineTo(12f, 8f)
+        lineTo(6f, 14f)
+        close()
+    }.build()
+}
+
+fun copyToClipboard(context: Context, label: String, text: String) {
+    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
+    clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+    // Android 13+ đã tự hiện thông báo "đã sao chép" của hệ thống.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
+    }
+}
+
+@Composable
+private fun StatusRow(ok: Boolean, text: String) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = if (ok) "✓" else "○",
+            style = MaterialTheme.typography.titleMedium,
+            color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** Cảnh báo khi dịch vụ trợ năng đang bật liên tục (app ngân hàng có thể phát hiện). */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun WarnCard(onHelp: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    ) {
+        Column(
+            modifier = Modifier.padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.warn_title),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+            Text(
+                text = stringResource(R.string.warn_body),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            TextButton(
+                onClick = onHelp,
+                modifier = Modifier.align(Alignment.End),
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ),
+            ) {
+                Text(stringResource(R.string.warn_action))
+            }
+        }
+    }
+}
+
+/** Hướng dẫn thiết lập: quyền overlay + trợ năng (khuyên dùng cấp quyền ADB để tự bật/tắt). */
 @Composable
 fun SetupDialog(
     a11yEnabled: Boolean,
     overlayGranted: Boolean,
+    secureGranted: Boolean,
+    adbCommand: String,
     onOpenAccessibility: () -> Unit,
     onOpenOverlay: () -> Unit,
     onOpenOwnAppInfo: () -> Unit,
     onManual: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.setup_title)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(stringResource(R.string.setup_body))
-                if (!a11yEnabled) {
-                    FilledTonalButton(onClick = onOpenAccessibility, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.setup_accessibility))
-                    }
-                    TextButton(onClick = onOpenOwnAppInfo, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.setup_restricted))
-                    }
-                }
+                Text(stringResource(R.string.setup_intro))
+
+                StatusRow(overlayGranted, stringResource(R.string.setup_status_overlay))
                 if (!overlayGranted) {
                     FilledTonalButton(onClick = onOpenOverlay, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.setup_overlay))
+                    }
+                }
+
+                StatusRow(secureGranted || a11yEnabled, stringResource(R.string.setup_status_a11y))
+                if (!secureGranted) {
+                    Text(
+                        text = stringResource(R.string.setup_adb_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    ) {
+                        Text(
+                            text = adbCommand,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                    FilledTonalButton(
+                        onClick = { copyToClipboard(context, "adb", adbCommand) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.setup_copy_adb))
+                    }
+                    if (!a11yEnabled) {
+                        Text(
+                            text = stringResource(R.string.setup_manual_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        TextButton(onClick = onOpenAccessibility, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.setup_accessibility))
+                        }
+                        TextButton(onClick = onOpenOwnAppInfo, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.setup_restricted))
+                        }
                     }
                 }
             }
         },
         confirmButton = { TextButton(onClick = onManual) { Text(stringResource(R.string.setup_manual)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.setup_close)) } },
+    )
+}
+
+private const val MAX_LISTED_FAILURES = 8
+
+/** Kết quả sau khi dọn: dung lượng đã giải phóng, app nào chưa dọn được và vì sao. */
+@Composable
+fun ResultDialog(
+    result: CleanResult,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val hasFailed = result.failed.isNotEmpty()
+    val dismiss: (@Composable () -> Unit)? = if (hasFailed) {
+        @Composable { TextButton(onClick = onDismiss) { Text(stringResource(R.string.setup_close)) } }
+    } else {
+        null
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                if (result.freedBytes > 0L) {
+                    stringResource(R.string.result_title_freed, formatSize(context, result.freedBytes))
+                } else {
+                    stringResource(R.string.result_title_none)
+                }
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(stringResource(R.string.result_cleaned, result.cleanedCount))
+                if (hasFailed) {
+                    Text(
+                        text = stringResource(R.string.result_failed_header, result.failed.size),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    result.failed.take(MAX_LISTED_FAILURES).forEach { item ->
+                        Text(
+                            text = stringResource(R.string.result_failed_item, item.label, item.reason),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (result.failed.size > MAX_LISTED_FAILURES) {
+                        Text(
+                            text = stringResource(
+                                R.string.result_more,
+                                result.failed.size - MAX_LISTED_FAILURES,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    if (result.log.isNotBlank()) {
+                        TextButton(
+                            onClick = { copyToClipboard(context, "Cache Cleaner log", result.log) },
+                        ) {
+                            Text(stringResource(R.string.result_copy_log))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = if (hasFailed) onRetry else onDismiss) {
+                Text(stringResource(if (hasFailed) R.string.result_retry else R.string.result_done))
+            }
+        },
+        dismissButton = dismiss,
     )
 }
 

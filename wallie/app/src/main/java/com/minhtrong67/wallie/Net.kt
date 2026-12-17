@@ -135,19 +135,20 @@ object Img {
     }
 
     /**
-     * Tự cắt GIỮA ảnh theo tỉ lệ điện thoại [ratio] (cao/rộng): lấy phần lớn nhất có thể, cạnh dài tối đa 2400px, lưu JPEG vào cache.
+     * Tự cắt GIỮA ảnh theo tỉ lệ điện thoại [ratio] (cao/rộng): lấy phần lớn nhất có thể, cạnh dài tối đa 2560px, lưu JPEG vào cache.
      * Đây là mặc định khi admin chọn ảnh; muốn tự chọn vùng cắt thì mở màn hình cắt.
      */
     fun autoCrop(ctx: Context, uri: Uri, ratio: Float): Uri {
         val b = decode(ctx, uri, 2560)
+        // Lấy khung lớn nhất đúng tỉ lệ. Chọn cạnh "chặt" trước rồi làm tròn cạnh kia → sai lệch tối đa 1px (không bao giờ ra khỏi khoảng cho phép)
         var w = b.width
-        var h = (w * ratio).toInt()
-        if (h > b.height) { h = b.height; w = (h / ratio).toInt() }
+        var h = Math.round(w * ratio)
+        if (h > b.height) { h = b.height; w = Math.round(h / ratio) }
         w = w.coerceIn(1, b.width); h = h.coerceIn(1, b.height)
         var out = Bitmap.createBitmap(b, (b.width - w) / 2, (b.height - h) / 2, w, h)
         val longest = maxOf(w, h)
-        if (longest > 2400) {
-            val k = 2400f / longest
+        if (longest > 2560) {
+            val k = 2560f / longest
             out = Bitmap.createScaledBitmap(out, (w * k).toInt().coerceAtLeast(1), (h * k).toInt().coerceAtLeast(1), true)
         }
         return saveCrop(ctx, out)

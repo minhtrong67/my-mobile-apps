@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.util.Locale
 
-data class DetailState(val list: List<Wallpaper>, val index: Int)
+data class DetailState(val list: List<Wallpaper>, val index: Int, val nonce: Long = System.nanoTime())
 /** edit == null → đăng ảnh mới; ngược lại sửa ảnh đã đăng. */
 data class EditorTarget(val edit: Wallpaper?)
 sealed interface UploadState {
@@ -126,7 +126,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun delete(id: String) = viewModelScope.launch {
         runCatching { repo.value.delete(id) }
-        detail.update { d -> d?.let { DetailState(it.list.filter { w -> w.id != id }, it.index) }?.takeIf { it.list.isNotEmpty() } }
+        detail.update { d -> d?.copy(list = d.list.filter { w -> w.id != id })?.takeIf { it.list.isNotEmpty() } }
     }
 
     fun saveEdit(w: Wallpaper, title: String, category: String, sub: String) = viewModelScope.launch {

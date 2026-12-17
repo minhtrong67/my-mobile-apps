@@ -148,6 +148,8 @@ fun FloatingNavBar(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit,
 
 /** True khi thanh điều hướng đang hiện (dùng để FAB tự nhích xuống khi dock ẩn). */
 val LocalNavVisible = compositionLocalOf { true }
+/** Buộc hiện thanh điều hướng (cuộn bằng code như nút "lên đầu trang" không phát sự kiện cuộn nên không tự hiện lại được). */
+val LocalRevealNav = compositionLocalOf<() -> Unit> { {} }
 /** Trang này có đang là trang hiện tại của pager không. */
 val LocalPageActive = compositionLocalOf { true }
 
@@ -169,8 +171,9 @@ fun BoxScope.FabStack(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 fun ScrollTopButton(visible: Boolean, onClick: () -> Unit) {
     val s = LocalS.current
+    val revealNav = LocalRevealNav.current
     AnimatedVisibility(visible, enter = scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), 0.4f) + fadeIn(), exit = scaleOut(targetScale = 0.4f) + fadeOut()) {
-        SmallFloatingActionButton(onClick, containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
+        SmallFloatingActionButton({ revealNav(); onClick() }, containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
             Icon(AppIcons.KeyboardArrowUp, s.scrollTop)
         }
     }

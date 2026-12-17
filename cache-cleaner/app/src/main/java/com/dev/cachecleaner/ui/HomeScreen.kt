@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
@@ -35,6 +37,7 @@ import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -43,12 +46,17 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -82,6 +90,10 @@ fun HomeScreen(
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val snackbarHost = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val showScrollTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 3 } }
 
     val visible = remember(state.apps, state.filter) {
         state.apps.filter { state.filter.matches(it) }
@@ -104,12 +116,18 @@ fun HomeScreen(
         SetupDialog(
             a11yEnabled = state.a11yEnabled,
             overlayGranted = state.overlayGranted,
+            secureGranted = state.secureGranted,
+            adbCommand = AutoCleaner.adbGrantCommand(context),
             onOpenAccessibility = onOpenAccessibilitySettings,
             onOpenOverlay = onOpenOverlaySettings,
             onOpenOwnAppInfo = onOpenOwnAppInfo,
             onManual = { vm.startManualFromSetup()?.let(onOpenAppSettings) },
             onDismiss = vm::dismissSetup,
         )
+    }
+
+    state.result?.let { result ->
+        ResultDialog(result = result, onRetry = vm::retryFailed, onDismiss = vm::dismissResult)
     }
 
     Scaffold(
@@ -136,27 +154,52 @@ fun HomeScreen(
             )
         },
         floatingActionButton = {
-            AnimatedVisibility(
-                visible = state.phase == Phase.Ready && selectedApps.isNotEmpty() &&
-                    state.guided == null && auto == null,
-                enter = scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec()) +
-                    fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                exit = scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec()) +
-                    fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+            val showClean = state.phase == Phase.Ready && selectedApps.isNotEmpty() &&
+                state.guided == null && auto == null
+            val showTop = state.phase == Phase.Ready && showScrollTop
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ExtendedFloatingActionButton(
-                    onClick = vm::onCleanClicked,
-                    icon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
-                    text = {
-                        Text(
-                            stringResource(
-                                if (state.autoReady) R.string.fab_auto else R.string.fab_clean,
-                                selectedApps.size,
-                                formatSize(context, selectedBytes),
+                AnimatedVisibility(
+                    visible = showTop,
+                    enter = scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                        fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                    exit = scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                        fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                ) {
+                    SmallFloatingActionButton(
+                        onClick = {
+                            scope.launch {
+                                listState.animateScrollToItem(0)
+                                scrollBehavior.state.heightOffset = 0f
+                            }
+                        },
+                    ) {
+                        Icon(ArrowUpIcon, contentDescription = stringResource(R.string.scroll_top))
+                    }
+                }
+                AnimatedVisibility(
+                    visible = showClean,
+                    enter = scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                        fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                    exit = scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                        fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                ) {
+                    ExtendedFloatingActionButton(
+                        onClick = vm::onCleanClicked,
+                        icon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
+                        text = {
+                            Text(
+                                stringResource(
+                                    if (state.autoReady) R.string.fab_auto else R.string.fab_clean,
+                                    selectedApps.size,
+                                    formatSize(context, selectedBytes),
+                                )
                             )
-                        )
-                    },
-                )
+                        },
+                    )
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbarHost) },
@@ -167,10 +210,16 @@ fun HomeScreen(
             Phase.Ready -> ResultsContent(
                 padding = padding,
                 state = state,
+                listState = listState,
+                showWarn = state.a11yEnabled && !state.secureGranted && auto == null,
+                onWarnHelp = vm::showSetup,
                 visible = visible,
                 totalBytes = totalBytes,
                 onFilter = vm::setFilter,
-                onToggle = vm::toggle,
+                onToggle = { pkg ->
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    vm.toggle(pkg)
+                },
                 onSelectAll = { vm.selectAll(visible.map { it.packageName }) },
                 onDeselectAll = { vm.deselect(visible.map { it.packageName }) },
                 onOpenAppSettings = onOpenAppSettings,
@@ -178,7 +227,10 @@ fun HomeScreen(
                 onStopGuided = vm::stopGuided,
                 auto = auto,
                 onStopAuto = vm::stopAuto,
-                onSuggest = vm::setSelection,
+                onSuggest = { pkgs ->
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    vm.setSelection(pkgs)
+                },
             )
         }
     }
@@ -275,6 +327,9 @@ private fun PermissionContent(
 private fun ResultsContent(
     padding: PaddingValues,
     state: HomeUiState,
+    listState: LazyListState,
+    showWarn: Boolean,
+    onWarnHelp: () -> Unit,
     visible: List<com.dev.cachecleaner.data.AppCacheInfo>,
     totalBytes: Long,
     onFilter: (AppFilter) -> Unit,
@@ -296,6 +351,7 @@ private fun ResultsContent(
     val suggestedBytes = suggested.sumOf { it.cacheBytes }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp,
@@ -305,6 +361,13 @@ private fun ResultsContent(
         ),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        if (showWarn) {
+            item(key = "warn") {
+                WarnCard(onHelp = onWarnHelp)
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+
         item(key = "hero") {
             HeroCard(totalBytes = totalBytes)
             Spacer(Modifier.height(16.dp))
