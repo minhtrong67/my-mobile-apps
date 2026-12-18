@@ -38,7 +38,7 @@ import kotlin.math.roundToInt
 /** Một lựa chọn tỉ lệ khung cắt. [ratio] = cao / rộng (ảnh dọc nên luôn > 1); [note] = dùng cho loại máy nào. */
 data class CropRatio(val label: String, val ratio: Float, val note: String)
 
-/** Chỉ số tỉ lệ mặc định: 9:19.5 – tỉ lệ smartphone phổ biến nhất; lệch vài % với máy khác thì hệ thống tự cắt mép khi đặt hình nền. */
+/** Chỉ số tỉ lệ mặc định: 9:19.5 – tỉ lệ smartphone phổ biến nhất (máy có tỉ lệ khác thì hệ thống tự cắt mép nhẹ khi đặt hình nền). */
 const val DEFAULT_CROP = 2
 
 /** Bảng tỉ lệ wallpaper phổ biến (độ phân giải tham khảo ở phần ghi chú). */

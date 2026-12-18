@@ -18,6 +18,13 @@ fun propsOf(name: String): Properties = Properties().apply {
 }
 val keystoreProps = propsOf("keystore.properties")
 val localProps = propsOf("local.properties")
+// Khoá imgbb: ưu tiên local.properties; không có thì lấy từ ~/.gradle/gradle.properties / -PIMGBB_API_KEY / biến môi trường IMGBB_API_KEY
+// (đặt ở ~/.gradle/gradle.properties thì giải nén đè project lên cũng không làm mất khoá)
+val imgbbKey: String = localProps.getProperty("IMGBB_API_KEY")?.trim().takeUnless { it.isNullOrEmpty() }
+    ?: providers.gradleProperty("IMGBB_API_KEY").orNull?.trim()
+    ?: providers.environmentVariable("IMGBB_API_KEY").orNull?.trim()
+    ?: ""
+if (imgbbKey.isEmpty()) logger.warn("WARNING: IMGBB_API_KEY is empty - posting photos will fail. Add IMGBB_API_KEY=... to local.properties (or ~/.gradle/gradle.properties) and rebuild.")
 
 android {
     namespace = "com.minhtrong67.wallie"
@@ -28,7 +35,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
-        buildConfigField("String", "IMGBB_API_KEY", "\"${localProps.getProperty("IMGBB_API_KEY", "")}\"")
+        buildConfigField("String", "IMGBB_API_KEY", "\"$imgbbKey\"")
         buildConfigField("String", "ADMIN_EMAIL", "\"${localProps.getProperty("ADMIN_EMAIL", "nmtrong90@gmail.com")}\"")
     }
     buildFeatures { compose = true; buildConfig = true }

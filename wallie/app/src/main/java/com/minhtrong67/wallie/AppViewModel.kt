@@ -62,8 +62,9 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private fun friendly(e: Throwable, str: S): String = when {
         e is IllegalStateException && e.message == str.errKey -> str.errKey
-        e is java.io.IOException -> str.networkError
-        else -> str.uploadFailed
+        e is com.google.firebase.firestore.FirebaseFirestoreException && e.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED -> str.errPermission
+        e is java.io.IOException -> "${str.networkError} (${e.javaClass.simpleName})"
+        else -> "${str.uploadFailed}: ${e.message?.take(140) ?: e.javaClass.simpleName}"   // hiện nguyên nhân thật, ví dụ "ImgBB 400: Invalid API v1 key"
     }
 
     init {

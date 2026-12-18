@@ -58,7 +58,7 @@ object ImgBB {
      * Upload ảnh lên imgbb (https://api.imgbb.com/). Ảnh được thu nhỏ (cạnh dài tối đa [maxSide]) và nén JPEG
      * trước khi gửi → tải lên nhanh hơn và ảnh hiển thị nhanh hơn. Key lấy từ BuildConfig.IMGBB_API_KEY.
      */
-    suspend fun upload(ctx: Context, uri: Uri, maxSide: Int = 2400, quality: Int = 90): Result<Uploaded> = withContext(Dispatchers.IO) {
+    suspend fun upload(ctx: Context, uri: Uri, maxSide: Int = 2560, quality: Int = 90): Result<Uploaded> = withContext(Dispatchers.IO) {
         runCatching {
             val (bytes, w, h) = Img.prepare(ctx, uri, maxSide, quality)
             // multipart gửi thẳng nhị phân: nhẹ hơn ~25% và không tốn CPU/RAM mã hoá base64 như trước
@@ -67,7 +67,11 @@ object ImgBB {
             val req = Request.Builder().url("https://api.imgbb.com/1/upload?key=${BuildConfig.IMGBB_API_KEY}").post(body).build()
             Net.client.newCall(req).execute().use { r ->
                 val txt = r.body?.string().orEmpty()
-                if (!r.isSuccessful) error("imgbb ${r.code}: $txt")
+                if (!r.isSuccessful) {
+                    // imgbb trả {"error":{"message":"Invalid API v1 key.",...}} → hiển thị đúng lý do cho người dùng
+                    val why = runCatching { JSONObject(txt).optJSONObject("error")?.optString("message") }.getOrNull().orEmpty()
+                    error("ImgBB ${r.code}" + if (why.isNotEmpty()) ": $why" else "")
+                }
                 val d = JSONObject(txt).getJSONObject("data")
                 val thumb = d.optJSONObject("medium")?.optString("url").takeUnless { it.isNullOrEmpty() }
                     ?: d.optJSONObject("thumb")?.optString("url").orEmpty()
