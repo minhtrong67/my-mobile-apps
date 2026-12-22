@@ -150,8 +150,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         if (!u.isAdmin) { upload.value = UploadState.Error(str.adminOnly); return }   // chỉ admin đăng ảnh (firestore.rules cũng chặn ở server)
         validateTitle(str, title)?.let { upload.value = UploadState.Error(it); return }
         val (w, h) = Img.size(app, uri) ?: run { upload.value = UploadState.Error(str.failed); return }
-        if (w < MIN_WIDTH) { upload.value = UploadState.Error(str.errSmall); return }
-        if (h.toFloat() / w !in MIN_RATIO..MAX_RATIO) { upload.value = UploadState.Error(str.errRatio); return }
+        if (isBlockedRatio(w, h)) { upload.value = UploadState.Error(str.errRatio); return }
         upload.value = UploadState.Busy
         viewModelScope.launch {
             val up = if (u.demo) Result.success(Uploaded(uri.toString(), uri.toString(), w, h))

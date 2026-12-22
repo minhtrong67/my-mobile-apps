@@ -39,10 +39,15 @@ const val OTHER_ID = "other"
 val DEFAULT_CATS: List<Cat> get() = SEED_CATS
 
 /** Hình nền điện thoại: dọc, tỉ lệ cao/rộng trong khoảng này (9:16 = 1.78, 9:20 = 2.22). */
-// 9:16 = 1.78 … 9:21 = 2.33; chừa biên rộng để làm tròn pixel không bao giờ đẩy ảnh ra ngoài khoảng cho phép
-const val MIN_RATIO = 1.7f
-const val MAX_RATIO = 2.45f
-const val MIN_WIDTH = 720
+/**
+ * Chỉ chặn đúng hai tỉ lệ không dùng làm hình nền điện thoại được: 16:9 (ảnh ngang) và 1:1 (ảnh vuông), dung sai 3%.
+ * Các tỉ lệ khác không kiểm tra thêm (ảnh đã được cắt về tỉ lệ điện thoại trước khi đăng).
+ */
+fun isBlockedRatio(w: Int, h: Int): Boolean {
+    if (w <= 0 || h <= 0) return false
+    val r = w.toFloat() / h
+    return kotlin.math.abs(r - 1f) < 0.03f || kotlin.math.abs(r / (16f / 9) - 1f) < 0.03f
+}
 
 fun List<Cat>.roots() = filter { it.parent.isBlank() }.sortedBy { it.order }
 fun List<Cat>.childrenOf(id: String) = filter { it.parent == id }.sortedBy { it.order }

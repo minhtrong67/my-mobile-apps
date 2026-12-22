@@ -46,14 +46,14 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
     val scope = rememberCoroutineScope()
     var processing by remember(target) { mutableStateOf(false) }   // đang tự cắt ảnh vừa chọn
     var noImage by remember(target) { mutableStateOf(false) }
-    var sizeError by remember(target) { mutableStateOf(false) }   // ảnh sau khi cắt rộng < 720px: báo ngay, không đợi bấm Đăng
+    var ratioBlocked by remember(target) { mutableStateOf(false) }   // ảnh 16:9 / 1:1: báo ngay, không đợi bấm Đăng
     var orig by remember(target) { mutableStateOf<Uri?>(null) }     // ảnh gốc vừa chọn từ thư viện
     var uri by remember(target) { mutableStateOf<Uri?>(null) }      // ảnh đã cắt đúng tỉ lệ (file trong cache) – cái này mới được đăng
     var cropping by remember(target) { mutableStateOf(false) }
     var previewRatio by remember(target) { mutableFloatStateOf(2f) }
     fun applyCropped(out: Uri) {
-        uri = out; sizeError = false
-        Img.size(ctx, out)?.let { (w, h) -> previewRatio = h.toFloat() / w; sizeError = w < MIN_WIDTH }
+        uri = out; ratioBlocked = false
+        Img.size(ctx, out)?.let { (w, h) -> previewRatio = h.toFloat() / w; ratioBlocked = isBlockedRatio(w, h) }
     }
     var title by remember(target) { mutableStateOf(edit?.title.orEmpty()) }
     var cat by remember(target) { mutableStateOf(edit?.category ?: OTHER_ID) }
@@ -118,7 +118,7 @@ fun EditorScreen(vm: AppViewModel, target: EditorTarget) {
                             }
                             Text(s.ratioRule, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                             if (noImage) Text(s.noImageSelected, style = MaterialTheme.typography.bodySmall, color = cs.error)
-                            if (sizeError) Text(s.errSmall, style = MaterialTheme.typography.bodySmall, color = cs.error)
+                            if (ratioBlocked) Text(s.errRatio, style = MaterialTheme.typography.bodySmall, color = cs.error)
                         } else Text(s.imageLocked, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                         if (hasImage) Text(s.zoomHint, style = MaterialTheme.typography.labelSmall, color = cs.primary)
                     }
