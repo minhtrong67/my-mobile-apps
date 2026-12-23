@@ -25,9 +25,9 @@ captures/
 *.dex
 *.class
 output-metadata.json
-app/release/
-app/debug/
-app/schemas/
+/release/
+/debug/
+/schemas/
 
 # ---- Kotlin / KSP ----
 .kotlin/

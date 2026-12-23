@@ -1,2 +1,12 @@
-desktop.ini
-desktop.ini
+.gradle/
+.kotlin/
+.idea/
+build/
+local.properties
+.env
+keystore.properties
+google-services.json
+*.jks
+*.keystore
+*.apk
+*.aab

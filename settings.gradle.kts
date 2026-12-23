@@ -1,7 +1,34 @@
-pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
-rootProject.name = "Wallie"
-include(":app")
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+    versionCatalogs {
+        create("moodyLibs") { from(files("moody/libs.versions.toml")) }
+        create("streakLibs") { from(files("streak-logger/libs.versions.toml")) }
+    }
+}
+
+rootProject.name = "mobile"
+
+include(
+    ":calendar-pro",
+    ":expenser",
+    ":moody",
+    ":streak-logger",
+    ":theme-wall",
+    ":wallie",
+    ":wifi-vault",
+)
 
 // Chạy bằng dòng lệnh (gradlew.bat) mà chưa có sdk.dir trong local.properties và chưa đặt ANDROID_HOME:
 // tự tìm Android SDK ở nơi cài mặc định rồi ghi sdk.dir vào local.properties (giống việc Android Studio vẫn làm khi mở project).

@@ -4,17 +4,17 @@
 /.idea/
 .DS_Store
 /build/
-/app/build/
+/build/
 /captures/
 .externalNativeBuild/
 .cxx/
 # Chứa khóa dự án Firebase của bạn: không đưa lên repo công khai.
-app/google-services.json
+/google-services.json
 *.jks
 *.keystore
 node_modules/
 
 # Khóa Firebase
 .env
-app/google-services.json
+/google-services.json
 keystore.properties
