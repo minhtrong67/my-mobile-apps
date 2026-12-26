@@ -2,6 +2,7 @@
 
 package com.minhtrong67.streaklogger.ui.components
 
+import androidx.compose.material3.FloatingActionButton
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -165,6 +166,7 @@ fun ConfirmDialog(
         DialogTone.WARNING -> s.warning to s.onWarning
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        DialogBlurBehind()
         Surface(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp).widthIn(max = 440.dp),
             shape = MaterialTheme.shapes.extraLarge,
@@ -202,11 +204,13 @@ fun ConfirmDialog(
 @Composable
 fun ScrollToTopButton(visible: Boolean, onClick: () -> Unit) {
     AnimatedVisibility(visible, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
-        SmallFloatingActionButton(
-            onClick = onClick,
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        ) { LIcon(R.drawable.ic_arrow_up, contentDescription = stringResource(R.string.common_scroll_to_top)) }
+        Tip(stringResource(R.string.common_scroll_to_top)) {
+            FloatingActionButton(
+                onClick = onClick,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ) { LIcon(R.drawable.ic_arrow_up, contentDescription = stringResource(R.string.common_scroll_to_top)) }
+        }
     }
 }
 

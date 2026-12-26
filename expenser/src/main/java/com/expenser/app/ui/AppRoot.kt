@@ -93,7 +93,7 @@ private val DRAWER = listOf(
     Dest(ROUTE_WALLETS, R.string.nav_wallets, Icons.Rounded.AccountBalanceWallet),
     Dest(ROUTE_SETTINGS, R.string.nav_settings, Icons.Rounded.Settings),
 )
-private val BOTTOM = listOf(ROUTE_DASHBOARD, ROUTE_TRANSACTIONS, ROUTE_STATS, ROUTE_SETTINGS).map { r -> DRAWER.first { it.route == r } }
+private val BOTTOM = listOf(ROUTE_DASHBOARD, ROUTE_TRANSACTIONS, ROUTE_CAFE, ROUTE_STATS, ROUTE_SETTINGS).map { r -> DRAWER.first { it.route == r } }
 
 @Composable
 fun AppRoot(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled: () -> Unit) {
@@ -119,7 +119,6 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
     val scope = rememberCoroutineScope()
     val drawer = rememberDrawerState(DrawerValue.Closed)
     var form by remember { mutableStateOf<TxFormRequest?>(null) }
-    var palette by remember { mutableStateOf(false) }
     val categories by vm.categories.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val user by vm.user.collectAsStateWithLifecycle()
@@ -190,6 +189,16 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
     val glassTint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (blurSupported) 0.8f else 0.95f)
     val glassBar = if (glass) Modifier.frosted(glassState, glassTint) else Modifier
 
+    var dockVisible by remember { mutableStateOf(true) }
+    LaunchedEffect(route, settings.hideDockOnScroll) { dockVisible = true }
+    val dockScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (consumed.y < -4f) dockVisible = false else if (consumed.y > 4f || available.y > 0f) dockVisible = true
+                return Offset.Zero
+            }
+        }
+    }
     val formHost = remember { FormHostState() }
     CompositionLocalProvider(LocalFormHost provides formHost) {
     Box(Modifier.fillMaxSize()) {
@@ -198,7 +207,7 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
         gesturesEnabled = drawer.isOpen || navRoute != ROUTE_TABS,
         drawerContent = {
             ModalDrawerSheet(
-                modifier = if (settings.glass) Modifier.frosted(glassState, MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = if (blurSupported) 0.9f else 0.97f), radius = 40.dp) else Modifier,
+                modifier = Modifier.width(minOf(280.dp, (LocalConfiguration.current.screenWidthDp * 0.72f).dp)).then(if (settings.glass) Modifier.frosted(glassState, MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = if (blurSupported) 0.9f else 0.97f), radius = 40.dp) else Modifier),
                 drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
                 drawerContainerColor = if (settings.glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
@@ -241,7 +250,6 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
                     title = { Text(stringResource(title), fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                     navigationIcon = { AppTooltip(stringResource(R.string.nav_menu)) { IconButton(onClick = { scope.launch { drawer.open() } }) { Icon(Icons.Rounded.Menu, stringResource(R.string.nav_menu)) } } },
                     actions = {
-                        AppTooltip(stringResource(R.string.common_search)) { IconButton(onClick = { palette = true }) { Icon(Icons.Rounded.Search, stringResource(R.string.common_search)) } }
                         val (icon, next) = when (settings.themeMode) {
                             "light" -> Icons.Rounded.LightMode to "dark"
                             "dark" -> Icons.Rounded.DarkMode to "system"
@@ -255,18 +263,12 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
                     else TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
                 )
             },
-            bottomBar = {
-              if (!landscape) NavigationBar(modifier = glassBar, containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer) {
-                    BOTTOM.forEach { t ->
-                        NavigationBarItem(selected = route == t.route, onClick = { go(t.route) }, icon = { Icon(t.icon, null) }, label = { Text(stringResource(t.label)) })
-                    }
-                }
-            },
             containerColor = MaterialTheme.colorScheme.surface,
         ) { padding ->
-            val bars = if (glass) BarInsets(padding.calculateTopPadding(), padding.calculateBottomPadding()) else BarInsets()
-            Box((if (glass) Modifier else Modifier.padding(padding)).fillMaxSize()) {
-            CompositionLocalProvider(LocalBarInsets provides bars) {
+            val navInset = padding.calculateBottomPadding()
+            val bars = BarInsets(if (glass) padding.calculateTopPadding() else 0.dp, navInset + if (landscape) 0.dp else DockSpace)
+            Box(Modifier.padding(top = if (glass) 0.dp else padding.calculateTopPadding()).fillMaxSize()) {
+            CompositionLocalProvider(LocalBarInsets provides bars, LocalDockReveal provides { dockVisible = true }) {
             Row(Modifier.fillMaxSize()) {
             if (landscape) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                 Spacer(Modifier.weight(1f))
@@ -275,7 +277,7 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
                 }
                 Spacer(Modifier.weight(1f))
             }
-            Box(Modifier.weight(1f).fillMaxSize().glassSource(glassState, glass)) {
+            Box(Modifier.weight(1f).fillMaxSize().glassSource(glassState, glass).then(if (settings.hideDockOnScroll) Modifier.nestedScroll(dockScroll) else Modifier)) {
                 NavHost(
                     nav, startDestination = ROUTE_TABS,
                     enterTransition = { fadeIn(tween(300, easing = FastOutSlowInEasing)) + scaleIn(tween(320, easing = FastOutSlowInEasing), initialScale = 0.96f) },
@@ -307,18 +309,28 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
                                 ROUTE_DASHBOARD -> DashboardScreen(vm, onAdd = { form = TxFormRequest() }, onEdit = { form = TxFormRequest(editing = it) }, onViewAll = { go(ROUTE_TRANSACTIONS) })
                                 ROUTE_TRANSACTIONS -> TransactionsScreen(vm, onEdit = { form = TxFormRequest(editing = it) })
                                 ROUTE_STATS -> StatisticsScreen(vm, onEdit = { form = TxFormRequest(editing = it) })
+                                ROUTE_CAFE -> CafeScreen(vm, onEdit = { form = TxFormRequest(editing = it) })
                                 else -> SettingsScreen(vm)
                             }
                         }
                     }
                     composable(ROUTE_WALLETS) { WalletsScreen(vm) }
                     composable(ROUTE_CATEGORIES) { CategoriesScreen(vm) }
-                    composable(ROUTE_CAFE) { CafeScreen(vm, onEdit = { form = TxFormRequest(editing = it) }) }
                     composable(ROUTE_CAFE_SHOPS) { CafeShopsScreen(vm) }
                     composable(ROUTE_CAFE_DRINKS) { CafeDrinksScreen(vm) }
                 }
             }
             }
+            }
+            if (!landscape) AnimatedVisibility(
+                dockVisible || !settings.hideDockOnScroll,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = navInset + 12.dp),
+                enter = slideInVertically { it * 2 } + fadeIn(), exit = slideOutVertically { it * 2 } + fadeOut(),
+            ) {
+                FloatingDock(
+                    items = BOTTOM.map { DockItem(it.route, stringResource(it.label), it.icon) }, selected = route, onSelect = { go(it) },
+                    modifier = if (glass) Modifier.clip(CircleShape).then(glassBar) else Modifier, glass = glass,
+                )
             }
             AnimatedVisibility(
                 showFab, modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = bars.bottom).padding(16.dp),
@@ -340,29 +352,7 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
     Box(Modifier.fillMaxSize()) { AppToastHost(toast) { id -> if (toast?.id == id) toast = null } }
     }
 
-    if (palette) CommandPalette(onDismiss = { palette = false }, onPick = { palette = false; go(it) })
     form?.let { TransactionFormDialog(it, vm, onDismiss = { form = null }) }
     }
 }
 
-@Composable
-private fun CommandPalette(onDismiss: () -> Unit, onPick: (String) -> Unit) {
-    var q by remember { mutableStateOf("") }
-    val labels = DRAWER.map { it to stringResource(it.label) }
-    val list = labels.filter { q.isBlank() || it.second.contains(q, ignoreCase = true) }
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            Column(Modifier.padding(16.dp)) {
-                SearchField(q, { q = it }, stringResource(R.string.palette_hint))
-                Spacer(Modifier.height(8.dp))
-                LazyColumn(Modifier.heightIn(max = 380.dp)) {
-                    items(list, key = { it.first.route }) { (d, label) ->
-                        Row(Modifier.fillMaxWidth().clip(CircleShape).clickable { onPick(d.route) }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(d.icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant); Spacer(Modifier.width(16.dp)); Text(label)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}

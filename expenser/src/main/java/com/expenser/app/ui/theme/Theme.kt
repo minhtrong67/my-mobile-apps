@@ -132,28 +132,11 @@ private val ExpenserShapes = Shapes(
     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(40.dp),
 )
 
-/** Bundled typefaces, so the look is the same on every phone. Roboto Flex is the default. */
-object AppFonts {
-    val RobotoFlex = FontFamily(
-        Font(R.font.roboto_flex_regular, FontWeight.Normal), Font(R.font.roboto_flex_medium, FontWeight.Medium),
-        Font(R.font.roboto_flex_semibold, FontWeight.SemiBold), Font(R.font.roboto_flex_bold, FontWeight.Bold),
-    )
-    val Roboto = FontFamily(
-        Font(R.font.roboto_regular, FontWeight.Normal), Font(R.font.roboto_medium, FontWeight.Medium),
-        Font(R.font.roboto_medium, FontWeight.SemiBold), Font(R.font.roboto_bold, FontWeight.Bold),
-    )
-    val Inter = FontFamily(
-        Font(R.font.inter_regular, FontWeight.Normal), Font(R.font.inter_medium, FontWeight.Medium),
-        Font(R.font.inter_semibold, FontWeight.SemiBold), Font(R.font.inter_bold, FontWeight.Bold),
-    )
-    /** Google Sans Flex is the typeface of Material 3 Expressive. */
-    val GoogleSansFlex = FontFamily(
-        Font(R.font.google_sans_flex_regular, FontWeight.Normal), Font(R.font.google_sans_flex_medium, FontWeight.Medium),
-        Font(R.font.google_sans_flex_semibold, FontWeight.SemiBold), Font(R.font.google_sans_flex_bold, FontWeight.Bold),
-    )
-
-    fun of(key: String): FontFamily = when (key) { "system" -> FontFamily.Default; "roboto" -> Roboto; "inter" -> Inter; "googlesansflex" -> GoogleSansFlex; else -> RobotoFlex }
-}
+/** Roboto Flex is the default typeface. */
+private val RobotoFlex = FontFamily(
+    Font(R.font.roboto_flex_regular, FontWeight.Normal), Font(R.font.roboto_flex_medium, FontWeight.Medium),
+    Font(R.font.roboto_flex_semibold, FontWeight.SemiBold), Font(R.font.roboto_flex_bold, FontWeight.Bold),
+)
 
 private fun TextStyle.w(weight: FontWeight, family: FontFamily) = copy(fontFamily = family, fontWeight = weight)
 
@@ -170,8 +153,8 @@ private fun expressiveTypography(family: FontFamily): Typography = with(Typograp
     )
 }
 
-private val typographies = HashMap<String, Typography>()
-private fun typographyFor(key: String): Typography = typographies.getOrPut(key) { expressiveTypography(AppFonts.of(key)) }
+private val flexTypography by lazy { expressiveTypography(RobotoFlex) }
+private val systemTypography by lazy { expressiveTypography(FontFamily.Default) }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -210,17 +193,13 @@ fun ExpenserTheme(settings: AppSettings, content: @Composable () -> Unit) {
         }
     }
 
-    val scale = when (settings.fontSize) { "sm" -> 0.92f; "lg" -> 1.12f; else -> 1f }
-    val base = LocalDensity.current
-    val density = remember(base.density, base.fontScale, scale) { Density(base.density, base.fontScale * scale) }
     CompositionLocalProvider(
         LocalIncomeColors provides income,
-        LocalDensity provides density,
         LocalGlassEnabled provides settings.glass,
     ) {
         MaterialTheme(
             colorScheme = scheme, shapes = ExpenserShapes,
-            typography = typographyFor(settings.font),
+            typography = if (settings.systemFont) systemTypography else flexTypography,
             content = content,
         )
     }

@@ -1158,13 +1158,14 @@ fun rememberShowTop(state: androidx.compose.foundation.lazy.grid.LazyGridState, 
 /** Round "back to top" button, bottom-end. With [aboveFab] it sits above the add FAB that lives in the same corner. */
 @Composable
 fun BoxScope.ScrollToTopButton(visible: Boolean, aboveFab: Boolean = true, onClick: () -> Unit) {
+    val revealDock = LocalDockReveal.current
     AnimatedVisibility(
         visible, modifier = Modifier.align(Alignment.BottomEnd),
         enter = scaleIn(tween(180), initialScale = 0.6f) + fadeIn(tween(160)), exit = scaleOut(tween(120), targetScale = 0.6f) + fadeOut(tween(100)),
     ) {
         AppTooltip(stringResource(R.string.scroll_top), Modifier.padding(start = 16.dp, end = 20.dp, top = 16.dp, bottom = (if (aboveFab) 100.dp else 20.dp) + LocalBarInsets.current.bottom)) {
             SmallFloatingActionButton(
-                onClick = onClick, modifier = Modifier.size(48.dp),
+                onClick = { revealDock(); onClick() }, modifier = Modifier.size(48.dp),
                 containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ) { Icon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.scroll_top), Modifier.size(28.dp)) }
         }

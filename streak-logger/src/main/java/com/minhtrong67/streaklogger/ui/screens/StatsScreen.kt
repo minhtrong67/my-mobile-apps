@@ -2,6 +2,15 @@
 
 package com.minhtrong67.streaklogger.ui.screens
 
+import com.minhtrong67.streaklogger.core.StreakPost
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
+import com.minhtrong67.streaklogger.ui.components.LocalBottomBarHeight
+import com.minhtrong67.streaklogger.ui.components.Tip
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -93,6 +102,9 @@ fun StatsScreen(data: DataViewModel, modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val showTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 2 } }
+    var sheet by remember { mutableStateOf<StatsSheetData?>(null) }
+    val busiestMonth = remember(timeSlices) { timeSlices.maxByOrNull { it.count } }
+    fun monthName(m: Int) = java.time.Month.of(m).getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, locale)
 
     ScreenScaffold(
         title = stringResource(R.string.stats_title),
@@ -102,13 +114,15 @@ fun StatsScreen(data: DataViewModel, modifier: Modifier = Modifier) {
         LazyColumn(
             Modifier.fillMaxWidth(),
             state = listState,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 24.dp + LocalBottomBarHeight.current),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "year") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    FilledTonalIconButton(onClick = { offset-- }, shapes = IconButtonDefaults.shapes()) {
-                        LIcon(R.drawable.ic_chevron_left, contentDescription = stringResource(R.string.stats_prev))
+                    Tip(stringResource(R.string.stats_prev)) {
+                        FilledTonalIconButton(onClick = { offset-- }, shapes = IconButtonDefaults.shapes()) {
+                            LIcon(R.drawable.ic_chevron_left, contentDescription = stringResource(R.string.stats_prev))
+                        }
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(range.year.toString(), style = MaterialTheme.typography.headlineMediumEmphasized)
@@ -118,8 +132,10 @@ fun StatsScreen(data: DataViewModel, modifier: Modifier = Modifier) {
                             }
                         }
                     }
-                    FilledTonalIconButton(onClick = { offset++ }, shapes = IconButtonDefaults.shapes()) {
-                        LIcon(R.drawable.ic_chevron_right, contentDescription = stringResource(R.string.stats_next))
+                    Tip(stringResource(R.string.stats_next)) {
+                        FilledTonalIconButton(onClick = { offset++ }, shapes = IconButtonDefaults.shapes()) {
+                            LIcon(R.drawable.ic_chevron_right, contentDescription = stringResource(R.string.stats_next))
+                        }
                     }
                 }
             }
@@ -152,20 +168,77 @@ fun StatsScreen(data: DataViewModel, modifier: Modifier = Modifier) {
                 }
                 item(key = "tiles2") {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StatTile(stringResource(R.string.stats_average_per_month), String.format(locale, "%.1f", metrics.average), stringResource(R.string.stats_entries), cs.surfaceContainerHigh, cs.onSurface, Modifier.weight(1f))
+                        StatTile(
+                            stringResource(R.string.stats_most_active_month),
+                            busiestMonth?.let { monthName(it.index).replaceFirstChar { c -> c.uppercase() } } ?: "—",
+                            "",
+                            cs.surfaceContainerHigh, cs.onSurface, Modifier.weight(1f),
+                        )
                         StatTile(
                             stringResource(R.string.stats_most_active_period),
                             metrics.busiest?.let { periodLabel(it.period) } ?: "—",
-                            metrics.busiest?.let { "${it.count} ${stringResource(R.string.stats_entries)}" } ?: "",
+                            "",
                             cs.surfaceContainerHigh, cs.onSurface, Modifier.weight(1f),
                         )
                     }
                 }
                 item(key = "pie-time") {
-                    ChartCard(stringResource(R.string.stats_pie_over_time), metrics.total, timeSlices) { s -> stringResource(R.string.stats_month_n, s.index) }
+                    ChartCard(
+                        stringResource(R.string.stats_pie_over_time), metrics.total, timeSlices,
+                        onSliceClick = { sl ->
+                            val list = inYear.filter { it.postDate.drop(5).take(2).toIntOrNull() == sl.index }
+                            sheet = StatsSheetData("${monthName(sl.index).replaceFirstChar { c -> c.uppercase() }} ${range.year}", list)
+                        },
+                    ) { s -> stringResource(R.string.stats_month_n, s.index) }
                 }
                 item(key = "pie-period") {
-                    ChartCard(stringResource(R.string.stats_pie_by_period), metrics.total, periodSlices) { s -> periodLabel(Period.entries[s.index]) }
+                    val periodTitles = Period.entries.map { periodLabel(it) }
+                    ChartCard(
+                        stringResource(R.string.stats_pie_by_period), metrics.total, periodSlices,
+                        onSliceClick = { sl ->
+                            val list = inYear.filter { DateTimes.getPeriodOfDay(it.postTime) == Period.entries[sl.index] }
+                            sheet = StatsSheetData("${periodTitles[sl.index]} · ${range.year}", list)
+                        },
+                    ) { s -> periodLabel(Period.entries[s.index]) }
+                }
+            }
+        }
+    }
+
+    sheet?.let { StatsDetailSheet(it, onDismiss = { sheet = null }) }
+}
+
+private class StatsSheetData(val title: String, val posts: List<StreakPost>)
+
+/** Danh sách mục nhật ký theo miếng biểu đồ đã chạm (mới nhất trước). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StatsDetailSheet(data: StatsSheetData, onDismiss: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val sorted = remember(data) { data.posts.sortedWith(compareByDescending<StreakPost> { it.postDate }.thenByDescending { it.postTime }) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = cs.surfaceContainerLow,
+    ) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+            Column(Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) {
+                Text(data.title, style = MaterialTheme.typography.titleLargeEmphasized)
+                Text(stringResource(R.string.stats_entries_count, sorted.size), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+            }
+            LazyColumn(
+                Modifier.weight(1f, fill = false),
+                contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(sorted, key = { it.id }) { p ->
+                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = cs.surfaceContainerHigh) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("${DateTimes.formatDateOnly(p.postDate)} · ${p.postTime.take(5)}", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+                            Text(p.duration, style = MaterialTheme.typography.titleMediumEmphasized)
+                            if (!p.description.isNullOrBlank()) Text(p.description, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
                 }
             }
         }
@@ -187,15 +260,15 @@ private fun StatTile(label: String, value: String, unit: String, container: Colo
 
 /** Thẻ biểu đồ tròn dạng vành khuyên kèm chú giải. Chạm vào miếng (hoặc dòng chú giải) để xem số mục và tỉ lệ ở giữa. */
 @Composable
-private fun ChartCard(title: String, total: Int, slices: List<Stats.Slice>, name: @Composable (Stats.Slice) -> String) {
+private fun ChartCard(title: String, total: Int, slices: List<Stats.Slice>, onSliceClick: (Stats.Slice) -> Unit, name: @Composable (Stats.Slice) -> String) {
     var selected by remember(slices) { mutableStateOf<Int?>(null) }
     val sel = selected?.let { slices.getOrNull(it) }
     val names = slices.map { name(it) }
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                DonutChart(slices, names, selected, { selected = it }, Modifier.fillMaxWidth().height(300.dp))
+                DonutChart(slices, names, selected, { selected = it }, Modifier.fillMaxWidth().height(280.dp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 56.dp)) {
                     if (sel != null) {
                         Text(name(sel), style = MaterialTheme.typography.titleSmallEmphasized, textAlign = TextAlign.Center, maxLines = 1)
@@ -207,18 +280,20 @@ private fun ChartCard(title: String, total: Int, slices: List<Stats.Slice>, name
                     }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // Mỗi dòng chú giải cao đều nhau; chạm để xem các mục thuộc dòng đó.
+            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 slices.forEachIndexed { i, s ->
-                    val active = selected == i
                     Surface(
-                        onClick = { selected = if (active) null else i },
+                        onClick = { selected = i; onSliceClick(s) },
+                        modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
-                        color = if (active) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
+                        color = if (selected == i) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainer,
                     ) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Box(Modifier.size(14.dp).background(Color(s.color), CircleShape))
-                            Text(name(s), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                            Text(name(s), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                             Text("${s.count} · ${s.percent}%", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            LIcon(R.drawable.ic_chevron_right, size = 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

@@ -41,8 +41,8 @@ Amounts are shown in one format everywhere: `10.000đ`. Only the quick-input chi
 - **Language** – English, Vietnamese or System
 - **Theme** – Light, Dark or System
 - **Colour** – 20 Material colours, or Material You dynamic colour
-- **Font size** – Small, Medium or Large
-- **Font** – System (default), Roboto Flex, Roboto, Inter or Google Sans Flex
+- **System font** – switch; off uses Roboto Flex
+- **Hide dock on scroll** – switch for the floating navigation dock
 - **Frosted glass** – translucent blur on bars, drawer, dialogs and sheets. Off by default. Real blur needs Android 12+; older phones get a more opaque tint.
 
 ## Tech stack
@@ -103,7 +103,7 @@ docs/             Logo
 
 - **Author:** [minhtrong67](https://github.com/minhtrong67)
 - **AI support:** Claude Sonnet 5.5
-- **Fonts:** Roboto, Roboto Flex, Inter and Google Sans Flex, all under the SIL Open Font License 1.1 (Roboto: Apache 2.0)
+- **Font:** Roboto Flex, under the SIL Open Font License 1.1
 
 ## License
 

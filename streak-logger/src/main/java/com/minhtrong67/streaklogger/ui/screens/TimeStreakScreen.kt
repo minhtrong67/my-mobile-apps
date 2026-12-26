@@ -2,6 +2,8 @@
 
 package com.minhtrong67.streaklogger.ui.screens
 
+import com.minhtrong67.streaklogger.ui.components.LocalBottomBarHeight
+import com.minhtrong67.streaklogger.ui.components.Tip
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -95,7 +97,7 @@ fun TimeStreakScreen(data: DataViewModel, modifier: Modifier = Modifier) {
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxWidth(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 24.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 24.dp + LocalBottomBarHeight.current),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (load) {
@@ -205,11 +207,13 @@ private fun StreakHero(streak: TimeStreak, onEdit: () -> Unit, onReset: () -> Un
                                 }
                             }
                         }
-                        FilledTonalIconButton(
-                            onClick = { copyToClipboard(context, elapsed); onCopied() },
-                            shapes = IconButtonDefaults.shapes(),
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = cs.primary, contentColor = cs.onPrimary),
-                        ) { LIcon(R.drawable.ic_copy, size = 20.dp, contentDescription = stringResource(R.string.time_streak_copy_elapsed)) }
+                        Tip(stringResource(R.string.time_streak_copy_elapsed)) {
+                            FilledTonalIconButton(
+                                onClick = { copyToClipboard(context, elapsed); onCopied() },
+                                shapes = IconButtonDefaults.shapes(),
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = cs.primary, contentColor = cs.onPrimary),
+                            ) { LIcon(R.drawable.ic_copy, size = 20.dp, contentDescription = stringResource(R.string.time_streak_copy_elapsed)) }
+                        }
                     }
                 }
             }
@@ -241,8 +245,10 @@ private fun InfoRow(label: String, value: String, copyLabel: String, onCopy: () 
                 Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             }
-            androidx.compose.material3.IconButton(onClick = onCopy, shapes = IconButtonDefaults.shapes()) {
-                LIcon(R.drawable.ic_copy, size = 20.dp, contentDescription = copyLabel)
+            Tip(copyLabel) {
+                androidx.compose.material3.IconButton(onClick = onCopy, shapes = IconButtonDefaults.shapes()) {
+                    LIcon(R.drawable.ic_copy, size = 20.dp, contentDescription = copyLabel)
+                }
             }
         }
     }

@@ -1,7 +1,7 @@
+# Catalog thư viện của module streak-logger (đăng ký trong settings.gradle.kts của monorepo với tên streakLibs).
+# Phiên bản plugin (AGP, Kotlin, google-services) lấy từ catalog gốc của monorepo.
 [versions]
-composeBom = "2026.08.00"
-# API Material 3 Expressive chỉ public từ dòng 1.5.0 (1.4.0 ổn định để chúng ở dạng internal), nên ghim cao hơn BOM.
-material3 = "1.5.0-rc01"
+composeBom = "2026.11.01"
 firebaseBom = "35.1.0"
 coreKtx = "1.17.0"
 appcompat = "1.7.1"
@@ -29,7 +29,7 @@ androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 androidx-compose-foundation = { module = "androidx.compose.foundation:foundation" }
 androidx-compose-animation = { module = "androidx.compose.animation:animation" }
-androidx-compose-material3 = { module = "androidx.compose.material3:material3", version.ref = "material3" }
+androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
 androidx-credentials-play = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 google-googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }

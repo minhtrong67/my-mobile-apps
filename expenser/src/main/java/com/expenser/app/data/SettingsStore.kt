@@ -15,8 +15,8 @@ data class AppSettings(
     val themeMode: String = "system", // light | dark | system
     val accent: String = "", // "" = default Material 3 blue, otherwise #RRGGBB
     val dynamicColor: Boolean = false, // Material You wallpaper colours (Android 12+)
-    val fontSize: String = "md", // sm | md | lg
-    val font: String = "system", // system | roboto | inter | robotoflex | googlesansflex
+    val systemFont: Boolean = false, // false = Roboto Flex (M3 Expressive)
+    val hideDockOnScroll: Boolean = true,
     val glass: Boolean = false, // frosted glass (translucent blur) on bars, drawer, dialogs
     val reminderEnabled: Boolean = false,
     val reminderTime: String = "06:00",
@@ -32,8 +32,8 @@ class SettingsStore(private val context: Context) {
         val themeMode = stringPreferencesKey("themeMode")
         val accent = stringPreferencesKey("accent")
         val dynamic = booleanPreferencesKey("dynamicColor")
-        val fontSize = stringPreferencesKey("fontSize")
-        val font = stringPreferencesKey("font")
+        val systemFont = booleanPreferencesKey("systemFont")
+        val hideDock = booleanPreferencesKey("hideDockOnScroll")
         val glass = booleanPreferencesKey("glass")
         val reminderEnabled = booleanPreferencesKey("reminderEnabled")
         val reminderTime = stringPreferencesKey("reminderTime")
@@ -50,8 +50,8 @@ class SettingsStore(private val context: Context) {
             themeMode = p[K.themeMode] ?: d.themeMode,
             accent = p[K.accent] ?: d.accent,
             dynamicColor = p[K.dynamic] ?: d.dynamicColor,
-            fontSize = p[K.fontSize] ?: d.fontSize,
-            font = p[K.font] ?: d.font,
+            systemFont = p[K.systemFont] ?: d.systemFont,
+            hideDockOnScroll = p[K.hideDock] ?: d.hideDockOnScroll,
             glass = p[K.glass] ?: d.glass,
             reminderEnabled = p[K.reminderEnabled] ?: d.reminderEnabled,
             reminderTime = p[K.reminderTime] ?: d.reminderTime,
@@ -70,8 +70,8 @@ class SettingsStore(private val context: Context) {
     suspend fun setThemeMode(v: String) = edit { it[K.themeMode] = v }
     suspend fun setAccent(v: String) = edit { it[K.accent] = v }
     suspend fun setDynamicColor(v: Boolean) = edit { it[K.dynamic] = v }
-    suspend fun setFontSize(v: String) = edit { it[K.fontSize] = v }
-    suspend fun setFont(v: String) = edit { it[K.font] = v }
+    suspend fun setSystemFont(v: Boolean) = edit { it[K.systemFont] = v }
+    suspend fun setHideDock(v: Boolean) = edit { it[K.hideDock] = v }
     suspend fun setGlass(v: Boolean) = edit { it[K.glass] = v }
     suspend fun setReminder(enabled: Boolean, time: String) = edit {
         it[K.reminderEnabled] = enabled
@@ -89,6 +89,6 @@ class SettingsStore(private val context: Context) {
 
     /** Resets appearance only (data, language and reminders are kept), like the web app's "Restore settings". */
     suspend fun resetAppearance() = edit {
-        it.remove(K.themeMode); it.remove(K.accent); it.remove(K.dynamic); it.remove(K.fontSize); it.remove(K.font); it.remove(K.glass)
+        it.remove(K.themeMode); it.remove(K.accent); it.remove(K.dynamic); it.remove(K.systemFont); it.remove(K.hideDock); it.remove(K.glass)
     }
 }

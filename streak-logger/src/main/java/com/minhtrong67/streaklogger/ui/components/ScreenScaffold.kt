@@ -2,6 +2,7 @@ package com.minhtrong67.streaklogger.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,8 @@ fun ScreenScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val behavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val cs = MaterialTheme.colorScheme
+    val bottomBar = LocalBottomBarHeight.current
     Scaffold(
         modifier = modifier.nestedScroll(behavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surface,
@@ -42,13 +45,11 @@ fun ScreenScaffold(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLargeEmphasized) },
                 actions = actions,
                 scrollBehavior = behavior,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = cs.surface, scrolledContainerColor = cs.surfaceContainer),
             )
         },
-        floatingActionButton = floatingActionButton,
+        // Nút nổi nằm trên thanh điều hướng đang đè lên nội dung.
+        floatingActionButton = { Box(Modifier.padding(bottom = bottomBar)) { floatingActionButton() } },
     ) { padding ->
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.widthIn(max = 680.dp).fillMaxSize()) { content(padding) }

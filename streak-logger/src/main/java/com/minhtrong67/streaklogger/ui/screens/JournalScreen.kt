@@ -2,6 +2,8 @@
 
 package com.minhtrong67.streaklogger.ui.screens
 
+import com.minhtrong67.streaklogger.ui.components.LocalBottomBarHeight
+import com.minhtrong67.streaklogger.ui.components.Tip
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -98,8 +100,10 @@ private val FilterSaver = listSaver<JournalFilter, String>(
 )
 
 private sealed interface JournalRow {
-    data class Header(val key: String, val date: LocalDate) : JournalRow
-    data class Item(val post: StreakPost, val first: Boolean, val last: Boolean) : JournalRow
+    /** `times`: giờ của các mục trong ngày, hiện cạnh ngày ở nhãn phía trên. */
+    data class Header(val key: String, val date: LocalDate, val times: String) : JournalRow
+    /** `grouped`: nằm dưới nhãn ngày nên thẻ không lặp lại ngày; `showTime`: ngày có nhiều mục nên thẻ vẫn ghi giờ riêng. */
+    data class Item(val post: StreakPost, val first: Boolean, val last: Boolean, val grouped: Boolean = false, val showTime: Boolean = true) : JournalRow
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
@@ -123,8 +127,10 @@ fun JournalScreen(data: DataViewModel, listState: LazyListState, modifier: Modif
         buildList<JournalRow> {
             if (groupByDate) {
                 filtered.groupBy { it.postDate }.forEach { (date, group) ->
-                    DateTimes.parseLocalDate(date)?.let { add(JournalRow.Header("h$date", it)) }
-                    group.forEachIndexed { i, p -> add(JournalRow.Item(p, i == 0, i == group.lastIndex)) }
+                    val times = group.map { it.postTime.take(5) }.sorted()
+                    val label = if (times.first() == times.last()) times.first() else "${times.first()} – ${times.last()}"
+                    DateTimes.parseLocalDate(date)?.let { add(JournalRow.Header("h$date", it, label)) }
+                    group.forEachIndexed { i, p -> add(JournalRow.Item(p, i == 0, i == group.lastIndex, grouped = true, showTime = group.size > 1)) }
                 }
             } else {
                 filtered.forEachIndexed { i, p -> add(JournalRow.Item(p, i == 0, i == filtered.lastIndex)) }
@@ -154,7 +160,7 @@ fun JournalScreen(data: DataViewModel, listState: LazyListState, modifier: Modif
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 112.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 112.dp + LocalBottomBarHeight.current),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             item(key = "search") {
@@ -164,14 +170,18 @@ fun JournalScreen(data: DataViewModel, listState: LazyListState, modifier: Modif
                         placeholder = { Text(stringResource(R.string.common_search_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingIcon = { LIcon(R.drawable.ic_search, size = 20.dp) },
                         trailingIcon = {
-                            if (filter.query.isNotEmpty()) IconButton(onClick = { filter = filter.copy(query = "") }) { LIcon(R.drawable.ic_x, size = 18.dp) }
+                            if (filter.query.isNotEmpty()) Tip(stringResource(R.string.common_clear)) {
+                                IconButton(onClick = { filter = filter.copy(query = "") }) { LIcon(R.drawable.ic_x, size = 18.dp, contentDescription = stringResource(R.string.common_clear)) }
+                            }
                         },
                         shape = CircleShape, modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None),
                     )
                     BadgedBox(badge = { if (filter.activeCount > 0) Badge { Text(filter.activeCount.toString()) } }) {
-                        FilledTonalIconButton(onClick = { filterOpen = true }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(56.dp)) {
-                            LIcon(R.drawable.ic_sliders_horizontal, contentDescription = stringResource(R.string.common_filter))
+                        Tip(stringResource(R.string.common_filter)) {
+                            FilledTonalIconButton(onClick = { filterOpen = true }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(56.dp)) {
+                                LIcon(R.drawable.ic_sliders_horizontal, contentDescription = stringResource(R.string.common_filter))
+                            }
                         }
                     }
                 }
@@ -204,9 +214,9 @@ fun JournalScreen(data: DataViewModel, listState: LazyListState, modifier: Modif
                     }
                     rows.forEach { row ->
                         when (row) {
-                            is JournalRow.Header -> stickyHeader(key = row.key) { DateHeader(row.date) }
+                            is JournalRow.Header -> stickyHeader(key = row.key) { DateHeader(row.date, row.times) }
                             is JournalRow.Item -> item(key = row.post.id) {
-                                SwipePostCard(row.post, row.first, row.last, onClick = { viewing = row.post }, onEdit = { editing = row.post; formOpen = true }, onDelete = { deleting = row.post })
+                                SwipePostCard(row.post, row.first, row.last, showDate = !row.grouped, showTime = row.showTime, onClick = { viewing = row.post }, onEdit = { editing = row.post; formOpen = true }, onDelete = { deleting = row.post })
                             }
                         }
                     }
@@ -224,8 +234,10 @@ fun JournalScreen(data: DataViewModel, listState: LazyListState, modifier: Modif
             onDismiss = { viewing = null },
             footer = {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = { viewing = null }, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).height(52.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
-                        LIcon(R.drawable.ic_x, size = 18.dp)
+                    Tip(stringResource(R.string.common_close), Modifier.weight(1f)) {
+                        FilledTonalButton(onClick = { viewing = null }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().height(52.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                            LIcon(R.drawable.ic_x, size = 18.dp, contentDescription = stringResource(R.string.common_close))
+                        }
                     }
                     Button(
                         onClick = { deleting = post; viewing = null }, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(2f).height(52.dp),
@@ -276,11 +288,11 @@ fun JournalScreen(data: DataViewModel, listState: LazyListState, modifier: Modif
 }
 
 @Composable
-private fun DateHeader(date: LocalDate) {
+private fun DateHeader(date: LocalDate, times: String) {
     val locale = LocalConfiguration.current.locales[0]
     Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Text(
-            DateTimes.formatWeekdayDate(date, locale),
+            "${DateTimes.formatWeekdayDate(date, locale)} · $times",
             style = MaterialTheme.typography.titleSmallEmphasized, color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 14.dp, bottom = 8.dp),
         )
@@ -295,7 +307,9 @@ private fun DetailTile(label: String, value: String, modifier: Modifier = Modifi
                 Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(value, style = if (big) MaterialTheme.typography.titleLargeEmphasized else MaterialTheme.typography.titleMediumEmphasized)
             }
-            if (onCopy != null) IconButton(onClick = onCopy) { LIcon(R.drawable.ic_copy, size = 20.dp, contentDescription = stringResource(R.string.common_copy)) }
+            if (onCopy != null) Tip(stringResource(R.string.common_copy)) {
+                IconButton(onClick = onCopy) { LIcon(R.drawable.ic_copy, size = 20.dp, contentDescription = stringResource(R.string.common_copy)) }
+            }
         }
     }
 }
@@ -315,7 +329,7 @@ private fun postCardShape(first: Boolean, last: Boolean): RoundedCornerShape {
  * Sau khi vuốt thẻ luôn bật về chỗ cũ. Vuốt ngang trên thẻ dành cho thẻ; vuốt ở vùng trống vẫn chuyển màn hình.
  */
 @Composable
-private fun SwipePostCard(post: StreakPost, first: Boolean, last: Boolean, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun SwipePostCard(post: StreakPost, first: Boolean, last: Boolean, showDate: Boolean, showTime: Boolean, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val shape = postCardShape(first, last)
     val state = rememberSwipeToDismissBoxState(
@@ -345,19 +359,23 @@ private fun SwipePostCard(post: StreakPost, first: Boolean, last: Boolean, onCli
                 if (deleting) LIcon(R.drawable.ic_trash_2, tint = fg)
             }
         },
-    ) { PostCard(post, shape, onClick) }
+    ) { PostCard(post, shape, showDate, showTime, onClick) }
 }
 
 /** Thẻ hiển thị ĐẦY ĐỦ dữ liệu (thời lượng, ngày giờ, mô tả không bị cắt). */
 @Composable
-private fun PostCard(post: StreakPost, shape: RoundedCornerShape, onClick: () -> Unit) {
+private fun PostCard(post: StreakPost, shape: RoundedCornerShape, showDate: Boolean, showTime: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Surface(onClick = onClick, shape = shape, color = cs.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(post.duration, style = MaterialTheme.typography.titleMediumEmphasized)
-                    Text("${DateTimes.formatDateOnly(post.postDate)} · ${post.postTime.take(5)}", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    val meta = listOfNotNull(
+                        if (showDate) DateTimes.formatDateOnly(post.postDate) else null,
+                        if (showTime) post.postTime.take(5) else null,
+                    ).joinToString(" · ")
+                    if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                 }
                 PeriodChip(DateTimes.getPeriodOfDay(post.postTime))
             }
@@ -406,7 +424,7 @@ private fun FilterSheet(filter: JournalFilter, onChange: (JournalFilter) -> Unit
     }
 }
 
-/** Form thêm/sửa nhật ký. Ngày và giờ chọn riêng nhưng lưu đúng định dạng yyyy-MM-dd và HH:mm. Khi sửa luôn hỏi xác nhận. */
+/** Form thêm/sửa nhật ký. Ngày và giờ chọn riêng nhưng lưu đúng định dạng yyyy-MM-dd và HH:mm. */
 @Composable
 private fun PostFormSheet(initial: StreakPost?, onDismiss: () -> Unit, onSubmit: (String?, com.minhtrong67.streaklogger.core.PostInput) -> Unit) {
     var duration by rememberSaveable { mutableStateOf(initial?.duration ?: "") }

@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import java.util.Properties
 
 plugins {
@@ -6,8 +7,9 @@ plugins {
     alias(libs.plugins.google.services)
 }
 
-// Bảo mật khóa Firebase: giữ giá trị trong .env (không commit). Nếu chưa có google-services.json,
-// sinh nó từ ../.env trước khi plugin google-services chạy.
+// Module trong monorepo: plugin lấy từ catalog gốc (libs), thư viện lấy từ catalog riêng (streakLibs).
+// Bảo mật khóa Firebase: giữ giá trị trong streak-logger/.env (không commit). Nếu chưa có google-services.json,
+// sinh nó từ .env trước khi plugin google-services chạy.
 val googleServicesFile = file("google-services.json")
 val envFile = file(".env")
 if (!googleServicesFile.exists() && envFile.exists()) {
@@ -48,9 +50,11 @@ val hasReleaseKeystore = keystoreProps.getProperty("storeFile") != null
 
 android {
     namespace = "com.minhtrong67.streaklogger"
-    // Compose 1.12 yêu cầu compileSdk 37 (AGP tối thiểu 9.1.1).
+    // Compose BOM 2026.11 (Compose 1.13, Material 3 1.5.0) yêu cầu compileSdk 37.1.
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {
@@ -93,6 +97,21 @@ android {
     // Chỉ giữ ngôn ngữ app hỗ trợ để APK gọn hơn.
     androidResources {
         localeFilters += listOf("en", "vi")
+    }
+}
+
+// Đặt tên APK theo tên app: dist/StreakLogger.apk (release) và dist/StreakLogger-debug.apk (debug).
+androidComponents {
+    onVariants { variant ->
+        val cap = variant.name.replaceFirstChar { it.uppercase() }
+        val apkName = if (variant.buildType == "release") "StreakLogger.apk" else "StreakLogger-${variant.name}.apk"
+        val copyApk = tasks.register<Copy>("copy${cap}Apk") {
+            from(variant.artifacts.get(SingleArtifact.APK))
+            include("*.apk")
+            rename { apkName }
+            into(layout.projectDirectory.dir("dist"))
+        }
+        tasks.matching { it.name == "assemble$cap" }.configureEach { finalizedBy(copyApk) }
     }
 }
 

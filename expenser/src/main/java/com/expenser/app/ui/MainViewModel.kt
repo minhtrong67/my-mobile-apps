@@ -176,8 +176,8 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     fun setThemeMode(v: String) = viewModelScope.launch { store.setThemeMode(v) }
     fun setAccent(v: String) = viewModelScope.launch { store.setAccent(v) }
     fun setDynamicColor(v: Boolean) = viewModelScope.launch { store.setDynamicColor(v) }
-    fun setFontSize(v: String) = viewModelScope.launch { store.setFontSize(v) }
-    fun setFont(v: String) = viewModelScope.launch { store.setFont(v) }
+    fun setSystemFont(v: Boolean) = viewModelScope.launch { store.setSystemFont(v) }
+    fun setHideDock(v: Boolean) = viewModelScope.launch { store.setHideDock(v) }
     fun setGlass(v: Boolean) = viewModelScope.launch { store.setGlass(v) }
     fun resetAppearance() = viewModelScope.launch { store.resetAppearance(); toast(R.string.settings_reset_done) }
 

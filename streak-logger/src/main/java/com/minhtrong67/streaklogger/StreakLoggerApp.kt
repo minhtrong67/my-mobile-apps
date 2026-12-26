@@ -7,9 +7,10 @@ import com.minhtrong67.streaklogger.data.SettingsRepository
 
 /** Dựng các kho dữ liệu dùng chung (không cần thư viện DI cho ứng dụng cỡ này). */
 class AppContainer(app: Application) {
-    val auth = AuthRepository()
     val settings = SettingsRepository(app)
-    val db: FirebaseFirestore = FirebaseFirestore.getInstance()
+    // Khởi tạo Firebase muộn để màn hình chờ mở nhanh hơn.
+    val auth by lazy { AuthRepository() }
+    val db: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
 }
 
 class StreakLoggerApp : Application() {

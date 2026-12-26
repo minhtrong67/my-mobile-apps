@@ -214,7 +214,7 @@ fun <T> ConnectedToggleGroup(options: List<ToggleOption<T>>, selected: T, onSele
                 contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
                 if (option.icon != null) { LIcon(option.icon, size = 18.dp); Spacer(Modifier.size(6.dp)) }
-                Text(option.label, maxLines = 1)
+                Text(option.label, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
     }

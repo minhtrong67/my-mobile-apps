@@ -10,11 +10,23 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import com.minhtrong67.streaklogger.ui.components.GlassEdge
+import com.minhtrong67.streaklogger.ui.components.LocalBottomBarHeight
+import com.minhtrong67.streaklogger.ui.components.backdropSource
+import com.minhtrong67.streaklogger.ui.components.frostedGlass
+import com.minhtrong67.streaklogger.ui.components.rememberBackdropState
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,7 +40,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -106,6 +117,8 @@ private enum class Tab(val short: Int, val icon: Int) {
 @Composable
 private fun MainShell(user: SessionUser, settings: AppSettings, session: SessionViewModel) {
     val context = LocalContext.current
+    val density = LocalDensity.current
+    val cs = MaterialTheme.colorScheme
     val data: DataViewModel = viewModel(factory = AppViewModelFactory)
     val settingsVm: SettingsViewModel = viewModel(factory = AppViewModelFactory)
     // Vuốt ngang để chuyển màn hình; bấm thanh điều hướng cũng cuộn mượt tới trang tương ứng.
@@ -116,64 +129,81 @@ private fun MainShell(user: SessionUser, settings: AppSettings, session: Session
     val snackbar = remember { SnackbarHostState() }
     var lastKind by remember { mutableStateOf(MessageKind.INFO) }
     val online by remember { context.connectivityFlow() }.collectAsStateWithLifecycle(initialValue = true)
+    val backdrop = rememberBackdropState()
+    var bottomBarPx by remember { mutableIntStateOf(0) }
 
-    // Thông báo từ ViewModel hiện dưới dạng snackbar; thông báo mới thay thế thông báo đang hiện.
+    // Thông báo ngắn hiện ở đầu màn hình, dưới thanh tiêu đề (không che nút nổi hay thanh điều hướng).
+    // Thông báo mới thay ngay thông báo cũ; lỗi và cảnh báo hiện lâu hơn một chút.
     LaunchedEffect(data) {
         data.messages.collect { msg ->
             lastKind = msg.kind
             snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(context.getString(msg.res, *msg.args.toTypedArray()))
+            val text = context.getString(msg.res, *msg.args.toTypedArray())
+            val millis = if (msg.kind == MessageKind.ERROR || msg.kind == MessageKind.WARNING) 3500L else 2200L
+            launch {
+                val timer = launch { delay(millis); snackbar.currentSnackbarData?.dismiss() }
+                snackbar.showSnackbar(text, duration = SnackbarDuration.Indefinite)
+                timer.cancel()
+            }
         }
     }
     BackHandler(enabled = tabIndex != 0) { scope.launch { pagerState.animateScrollToPage(0) } }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = {
+    Box(Modifier.fillMaxSize().background(cs.surface)) {
+        // Nội dung kéo dài xuống dưới thanh điều hướng để thanh có thể làm mờ nó; mỗi màn hình tự chừa chỗ qua LocalBottomBarHeight.
+        CompositionLocalProvider(LocalBottomBarHeight provides with(density) { bottomBarPx.toDp() }) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize().backdropSource(backdrop),
+                key = { it },
+            ) { index ->
+                when (Tab.entries[index]) {
+                    Tab.STREAK -> TimeStreakScreen(data)
+                    Tab.JOURNAL -> JournalScreen(data, journalState)
+                    Tab.STATS -> StatsScreen(data)
+                    Tab.SETTINGS -> SettingsScreen(user, settings, settingsVm, data, onSignOut = { session.signOut(context) })
+                }
+            }
+        }
+
+        Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { bottomBarPx = it.height }) {
+            // Banner ngoại tuyến: dữ liệu vẫn xem và ghi được, sẽ tự đồng bộ khi có mạng lại.
+            AnimatedVisibility(!online, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                Surface(Modifier.fillMaxWidth(), color = cs.tertiaryContainer, contentColor = cs.onTertiaryContainer) {
+                    Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        LIcon(R.drawable.ic_wifi_off, size = 18.dp)
+                        Text(stringResource(R.string.common_offline), style = MaterialTheme.typography.labelLarge, maxLines = 2)
+                    }
+                }
+            }
+            ShortNavigationBar(
+                modifier = Modifier.frostedGlass(
+                    backdrop, tint = cs.surfaceContainer.copy(alpha = 0.78f), solid = cs.surfaceContainer,
+                    edge = GlassEdge.TOP, edgeColor = cs.outlineVariant.copy(alpha = 0.5f),
+                ),
+                containerColor = Color.Transparent,
+            ) {
+                Tab.entries.forEachIndexed { i, t ->
+                    ShortNavigationBarItem(
+                        selected = tabIndex == i, onClick = { scope.launch { pagerState.animateScrollToPage(i) } },
+                        icon = { LIcon(t.icon) }, label = { Text(stringResource(t.short), maxLines = 1) },
+                    )
+                }
+            }
+        }
+
+        SnackbarHost(
+            snackbar,
+            Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp, start = 16.dp, end = 16.dp),
+        ) { d ->
             val s = StreakTheme.semantic
-            val cs = MaterialTheme.colorScheme
             val (bg, fg) = when (lastKind) {
                 MessageKind.SUCCESS -> s.successContainer to s.onSuccessContainer
                 MessageKind.ERROR -> cs.errorContainer to cs.onErrorContainer
                 MessageKind.WARNING -> s.warningContainer to s.onWarningContainer
                 MessageKind.INFO -> cs.inverseSurface to cs.inverseOnSurface
             }
-            SnackbarHost(snackbar) { d -> Snackbar(d, shape = MaterialTheme.shapes.large, containerColor = bg, contentColor = fg) }
-        },
-        bottomBar = {
-            Column {
-                // Banner ngoại tuyến: dữ liệu vẫn xem và ghi được, sẽ tự đồng bộ khi có mạng lại.
-                AnimatedVisibility(!online, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                    Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer) {
-                        Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            LIcon(R.drawable.ic_wifi_off, size = 18.dp)
-                            Text(stringResource(R.string.common_offline), style = MaterialTheme.typography.labelLarge)
-                        }
-                    }
-                }
-                ShortNavigationBar {
-                    Tab.entries.forEachIndexed { i, t ->
-                        ShortNavigationBarItem(
-                            selected = tabIndex == i, onClick = { scope.launch { pagerState.animateScrollToPage(i) } },
-                            icon = { LIcon(t.icon) }, label = { Text(stringResource(t.short), maxLines = 1) },
-                        )
-                    }
-                }
-            }
-        },
-    ) { padding ->
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()).fillMaxSize(),
-            key = { it },
-        ) { index ->
-            when (Tab.entries[index]) {
-                Tab.STREAK -> TimeStreakScreen(data)
-                Tab.JOURNAL -> JournalScreen(data, journalState)
-                Tab.STATS -> StatsScreen(data)
-                Tab.SETTINGS -> SettingsScreen(user, settings, settingsVm, data, onSignOut = { session.signOut(context) })
-            }
+            Snackbar(d, shape = MaterialTheme.shapes.large, containerColor = bg, contentColor = fg)
         }
     }
 }

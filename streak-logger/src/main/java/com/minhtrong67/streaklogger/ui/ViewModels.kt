@@ -22,7 +22,6 @@ import com.minhtrong67.streaklogger.data.Load
 import com.minhtrong67.streaklogger.data.SessionUser
 import com.minhtrong67.streaklogger.data.SignInResult
 import com.minhtrong67.streaklogger.data.StreakRepository
-import com.minhtrong67.streaklogger.data.TextSize
 import com.minhtrong67.streaklogger.data.ThemeMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.TimeoutCancellationException
@@ -192,7 +191,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun setThemeMode(v: ThemeMode) = viewModelScope.launch { container.settings.setThemeMode(v) }
-    fun setColorKey(v: String) = viewModelScope.launch { container.settings.setColorKey(v) }
-    fun setTextSize(v: TextSize) = viewModelScope.launch { container.settings.setTextSize(v) }
+    fun setUseDynamicColor(v: Boolean) = viewModelScope.launch { container.settings.setUseDynamicColor(v) }
+    fun setUseSystemFont(v: Boolean) = viewModelScope.launch { container.settings.setUseSystemFont(v) }
     fun resetAppearance() = viewModelScope.launch { container.settings.resetAppearance() }
 }

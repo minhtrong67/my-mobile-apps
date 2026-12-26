@@ -22,7 +22,7 @@ object Stats {
     fun monthCounts(posts: List<StreakPost>): IntArray {
         val counts = IntArray(12)
         posts.forEach { p ->
-            val m = p.postDate.substring(5, 7).toIntOrNull() ?: return@forEach
+            val m = p.postDate.getOrNull(5)?.let { a -> p.postDate.getOrNull(6)?.let { b -> "$a$b".toIntOrNull() } } ?: return@forEach
             if (m in 1..12) counts[m - 1] += 1
         }
         return counts

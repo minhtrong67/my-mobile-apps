@@ -13,15 +13,24 @@ import java.time.Instant
 /** Đọc và ghi tệp nhập/xuất (CSV, JSON) qua Storage Access Framework. Định dạng JSON giống hệt bản web. */
 object DataFiles {
     /** Giới hạn dung lượng khi nhập (5 MB) như bản web. */
-    private const val MAX_IMPORT_CHARS = 5 * 1024 * 1024
+    private const val MAX_IMPORT_BYTES = 5 * 1024 * 1024
 
     class InvalidFileException(message: String) : Exception(message)
 
     fun readText(context: Context, uri: Uri): String {
-        val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-            ?: throw InvalidFileException("Cannot open file")
-        if (text.length > MAX_IMPORT_CHARS) throw InvalidFileException("File too large (max 5 MB)")
-        return text
+        // Đọc có giới hạn để tệp quá lớn không làm tràn bộ nhớ.
+        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(16 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                out.write(buf, 0, n)
+                if (out.size() > MAX_IMPORT_BYTES) throw InvalidFileException("File too large (max 5 MB)")
+            }
+            out.toByteArray()
+        } ?: throw InvalidFileException("Cannot open file")
+        return bytes.toString(Charsets.UTF_8)
     }
 
     fun writeText(context: Context, uri: Uri, text: String) {

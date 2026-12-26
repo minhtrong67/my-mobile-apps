@@ -31,8 +31,6 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import com.expenser.app.reminder.ReminderScheduler
-import com.expenser.app.ui.theme.AppFonts
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,11 +65,12 @@ private val ACCENTS = listOf(
 @Composable
 private fun SettingCard(
     title: String, icon: ImageVector, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null,
-    collapsible: Boolean = false, content: @Composable ColumnScope.() -> Unit,
+    stateKey: String? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (collapsible) {
+    if (stateKey != null) {
         // Same accordion as the filters: the whole header is tappable and open/close share one animation profile.
-        var open by rememberSaveable(title) { mutableStateOf(true) }
+        // Saved on the device, so the card stays open or closed after the app restarts.
+        var open by rememberBoolPref("settings_open_$stateKey", true)
         AccordionCard(title, icon, open, { open = !open }, modifier, content = content)
         return
     }
@@ -238,14 +237,13 @@ fun SettingsScreen(vm: MainViewModel) {
                 }
               }
             }
-            Label(stringResource(R.string.settings_font_size))
-            PillSegmented(listOf(Seg("sm", stringResource(R.string.settings_font_sm)), Seg("md", stringResource(R.string.settings_font_md)), Seg("lg", stringResource(R.string.settings_font_lg))), settings.fontSize, { vm.setFontSize(it) })
-            FontPicker(settings.font) { vm.setFont(it) }
+            SwitchRow(stringResource(R.string.settings_font_system), stringResource(R.string.settings_font_system_hint), settings.systemFont) { vm.setSystemFont(it) }
+            SwitchRow(stringResource(R.string.settings_hide_dock), stringResource(R.string.settings_hide_dock_hint), settings.hideDockOnScroll) { vm.setHideDock(it) }
             SwitchRow(stringResource(R.string.settings_glass), stringResource(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) R.string.settings_glass_hint else R.string.settings_glass_hint_old), settings.glass) { vm.setGlass(it) }
         }
 
         // ---- notifications ----
-        SettingCard(stringResource(R.string.reminder_title_setting), Icons.Rounded.Notifications, collapsible = true) {
+        SettingCard(stringResource(R.string.reminder_title_setting), Icons.Rounded.Notifications, stateKey = "reminders") {
             SwitchRow(stringResource(R.string.reminder_enable), stringResource(R.string.reminder_enable_hint), settings.reminderEnabled) { on ->
                 if (on) withNotifications { vm.setReminder(true, settings.reminderTime); vm.toast(R.string.reminder_on, settings.reminderTime) }
                 else { vm.setReminder(false, settings.reminderTime); vm.toast(R.string.reminder_off) }
@@ -270,7 +268,7 @@ fun SettingsScreen(vm: MainViewModel) {
         }
 
         // ---- data: one card for everything ----
-        SettingCard(stringResource(R.string.settings_data), Icons.Rounded.Storage) {
+        SettingCard(stringResource(R.string.settings_data), Icons.Rounded.Storage, stateKey = "data") {
             Text(stringResource(R.string.data_summary, txs.size, cats.size, wals.size, shops.size, drinks.size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 FilledTonalButton(onClick = { export(null, true) }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp, topEnd = 8.dp, bottomEnd = 8.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { Icon(Icons.Rounded.FileUpload, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.data_export_all_json), maxLines = 1) }
@@ -306,7 +304,7 @@ fun SettingsScreen(vm: MainViewModel) {
     ScrollToTop(scrollState, aboveFab = false)
     }
 
-    if (confirmSignOut) ConfirmDialog(stringResource(R.string.settings_logout_confirm), stringResource(R.string.common_logout), onConfirm = { vm.signOut(context) }, onDismiss = { confirmSignOut = false }, icon = Icons.AutoMirrored.Rounded.Logout)
+    if (confirmSignOut) ConfirmDialog(stringResource(R.string.settings_logout_confirm), stringResource(R.string.common_logout), onConfirm = { confirmSignOut = false; vm.signOut(context) }, onDismiss = { confirmSignOut = false }, icon = Icons.AutoMirrored.Rounded.Logout)
     if (confirmReset) ConfirmDialog(stringResource(R.string.settings_reset_confirm), stringResource(R.string.settings_reset_btn), onConfirm = { vm.resetAppearance() }, onDismiss = { confirmReset = false }, icon = Icons.Rounded.RestartAlt, destructive = false)
     if (showTime != 0) {
         val current = when (showTime) { 2 -> settings.reportWeeklyTime; 3 -> settings.reportMonthlyTime; else -> settings.reminderTime }
@@ -338,32 +336,3 @@ private fun TimeAndTest(time: String, onTime: () -> Unit, onTest: () -> Unit) {
     }
 }
 
-/** Font dropdown: each option is written in its own typeface. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FontPicker(selected: String, onSelect: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    val systemName = stringResource(R.string.settings_font_system)
-    val name = { key: String -> if (key == "system") systemName else FONTS.firstOrNull { it.first == key }?.second ?: "Roboto Flex" }
-    ExposedDropdownMenuBox(open, { open = it }) {
-        OutlinedTextField(
-            value = name(selected), onValueChange = {}, readOnly = true, singleLine = true,
-            label = { Text(stringResource(R.string.settings_font)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = AppFonts.of(selected)),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
-        )
-        ExposedDropdownMenu(open, { open = false }) {
-            (listOf("system") + FONTS.map { it.first }).forEach { key ->
-                DropdownMenuItem(
-                    text = { Text(name(key), fontFamily = AppFonts.of(key)) },
-                    onClick = { onSelect(key); open = false },
-                    trailingIcon = if (key == selected) ({ Icon(Icons.Rounded.Check, null) }) else null,
-                )
-            }
-        }
-    }
-}
-
-private val FONTS = listOf("robotoflex" to "Roboto Flex", "roboto" to "Roboto", "inter" to "Inter", "googlesansflex" to "Google Sans Flex")

@@ -360,4 +360,7 @@
     <string name="report_off">Report reminders off</string>
     <string name="settings_source_code">Source code</string>
     <string name="settings_author_github">Author’s GitHub</string>
+    <string name="settings_font_system_hint">Off uses Roboto Flex</string>
+    <string name="settings_hide_dock">Hide dock on scroll</string>
+    <string name="settings_hide_dock_hint">Scroll down to hide, up to show</string>
 </resources>

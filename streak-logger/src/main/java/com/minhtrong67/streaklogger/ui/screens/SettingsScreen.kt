@@ -2,21 +2,18 @@
 
 package com.minhtrong67.streaklogger.ui.screens
 
+import androidx.compose.ui.text.style.TextAlign
+import com.minhtrong67.streaklogger.ui.components.LocalBottomBarHeight
+import com.minhtrong67.streaklogger.ui.components.BrandMark
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -35,18 +31,17 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -57,9 +52,7 @@ import com.minhtrong67.streaklogger.core.DateTimes
 import com.minhtrong67.streaklogger.core.StreakPost
 import com.minhtrong67.streaklogger.data.AppSettings
 import com.minhtrong67.streaklogger.data.DataFiles
-import com.minhtrong67.streaklogger.data.MATERIAL_YOU_KEY
 import com.minhtrong67.streaklogger.data.SessionUser
-import com.minhtrong67.streaklogger.data.TextSize
 import com.minhtrong67.streaklogger.data.ThemeMode
 import com.minhtrong67.streaklogger.ui.DataViewModel
 import com.minhtrong67.streaklogger.ui.MessageKind
@@ -72,38 +65,13 @@ import com.minhtrong67.streaklogger.ui.components.LIcon
 import com.minhtrong67.streaklogger.ui.components.ScreenScaffold
 import com.minhtrong67.streaklogger.ui.components.ScrollToTopButton
 import com.minhtrong67.streaklogger.ui.components.SectionCard
-import com.minhtrong67.streaklogger.ui.components.periodLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 
 private const val AUTHOR_NAME = "minhtrong67"
-
-/** 19 màu chủ đề, cùng seed với bản web (SchemeVibrant). */
-private class ThemeColor(val key: String, val seed: Long, @StringRes val label: Int)
-
-private val THEME_COLORS = listOf(
-    ThemeColor("violet", 0xFF7C3AED, R.string.settings_color_labels_violet),
-    ThemeColor("red", 0xFFF44336, R.string.settings_color_labels_red),
-    ThemeColor("pink", 0xFFE91E63, R.string.settings_color_labels_pink),
-    ThemeColor("purple", 0xFF9C27B0, R.string.settings_color_labels_purple),
-    ThemeColor("deepPurple", 0xFF673AB7, R.string.settings_color_labels_deep_purple),
-    ThemeColor("indigo", 0xFF3F51B5, R.string.settings_color_labels_indigo),
-    ThemeColor("blue", 0xFF2196F3, R.string.settings_color_labels_blue),
-    ThemeColor("lightBlue", 0xFF03A9F4, R.string.settings_color_labels_light_blue),
-    ThemeColor("cyan", 0xFF00BCD4, R.string.settings_color_labels_cyan),
-    ThemeColor("teal", 0xFF009688, R.string.settings_color_labels_teal),
-    ThemeColor("green", 0xFF4CAF50, R.string.settings_color_labels_green),
-    ThemeColor("lightGreen", 0xFF8BC34A, R.string.settings_color_labels_light_green),
-    ThemeColor("lime", 0xFFCDDC39, R.string.settings_color_labels_lime),
-    ThemeColor("yellow", 0xFFFFEB3B, R.string.settings_color_labels_yellow),
-    ThemeColor("amber", 0xFFFFC107, R.string.settings_color_labels_amber),
-    ThemeColor("orange", 0xFFFF9800, R.string.settings_color_labels_orange),
-    ThemeColor("deepOrange", 0xFFFF5722, R.string.settings_color_labels_deep_orange),
-    ThemeColor("brown", 0xFF795548, R.string.settings_color_labels_brown),
-    ThemeColor("blueGrey", 0xFF607D8B, R.string.settings_color_labels_blue_grey),
-)
+private const val AI_NAME = "Claude Sonnet 5.6"
 
 /** "system" khi chưa chọn riêng cho app (theo ngôn ngữ thiết bị), ngược lại là "vi" hoặc "en". */
 private fun currentLanguage(): String {
@@ -176,7 +144,7 @@ fun SettingsScreen(
         LazyColumn(
             Modifier.fillMaxWidth(),
             state = listState,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 32.dp + LocalBottomBarHeight.current),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "account") {
@@ -198,7 +166,7 @@ fun SettingsScreen(
                             }
                         }
                         FilledTonalButton(
-                            onClick = { logoutOpen = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.height(48.dp),
+                            onClick = { logoutOpen = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().height(48.dp),
                             colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer),
                         ) { LIcon(R.drawable.ic_log_out, size = 18.dp); Spacer(Modifier.size(8.dp)); Text(stringResource(R.string.auth_logout)) }
                     }
@@ -218,18 +186,18 @@ fun SettingsScreen(
                 }
             }
 
-            item(key = "color") { ColorCard(settings, settingsVm) }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) item(key = "color") {
+                SectionCard(stringResource(R.string.settings_color_theme), R.drawable.ic_palette, hint = stringResource(R.string.settings_color_theme_hint)) {
+                    SwitchRow(stringResource(R.string.settings_material_you), settings.useDynamicColor) { settingsVm.setUseDynamicColor(it) }
+                }
+            }
 
-            item(key = "size") {
-                SectionCard(stringResource(R.string.settings_font_size), R.drawable.ic_case_sensitive, hint = stringResource(R.string.settings_font_size_hint)) {
-                    ConnectedToggleGroup(
-                        options = listOf(
-                            ToggleOption(TextSize.SMALL, stringResource(R.string.settings_font_size_labels_sm)),
-                            ToggleOption(TextSize.MEDIUM, stringResource(R.string.settings_font_size_labels_md)),
-                            ToggleOption(TextSize.LARGE, stringResource(R.string.settings_font_size_labels_lg)),
-                        ),
-                        selected = settings.textSize, onSelect = { settingsVm.setTextSize(it) },
-                    )
+            item(key = "font") {
+                SectionCard(stringResource(R.string.settings_font), R.drawable.ic_type, hint = stringResource(R.string.settings_font_hint)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SwitchRow(stringResource(R.string.settings_system_font), settings.useSystemFont) { settingsVm.setUseSystemFont(it) }
+                        Text(stringResource(R.string.settings_font_sample), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
 
@@ -315,40 +283,13 @@ fun SettingsScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Hàng có công tắc bật/tắt, dùng cho Material You và font hệ thống. */
 @Composable
-private fun ColorCard(settings: AppSettings, vm: SettingsViewModel) {
-    val context = LocalContext.current
-    val supportsDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val selected = THEME_COLORS.firstOrNull { it.key == settings.colorKey }
-    val currentName = if (settings.colorKey == MATERIAL_YOU_KEY) stringResource(R.string.settings_material_you) else selected?.let { stringResource(it.label) } ?: ""
-    SectionCard(
-        stringResource(R.string.settings_color_theme), R.drawable.ic_palette,
-        hint = stringResource(R.string.settings_color_theme_hint),
-        header = { Text(currentName, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp)) },
-    ) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (supportsDynamic) {
-                val wallpaper = remember { dynamicLightColorScheme(context).primary }
-                Swatch(wallpaper, settings.colorKey == MATERIAL_YOU_KEY, stringResource(R.string.settings_material_you)) { vm.setColorKey(MATERIAL_YOU_KEY) }
-            }
-            THEME_COLORS.forEach { c ->
-                Swatch(Color(c.seed), settings.colorKey == c.key, stringResource(c.label)) { vm.setColorKey(c.key) }
-            }
-        }
+private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Switch(checked = checked, onCheckedChange = onChange)
     }
-}
-
-/** Ô màu: tròn khi chưa chọn, "biến hình" thành khối bo góc kèm dấu tích khi được chọn. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun Swatch(color: Color, selected: Boolean, label: String, onClick: () -> Unit) {
-    val radius by animateDpAsState(if (selected) 16.dp else 26.dp, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "swatch")
-    val check by animateColorAsState(if (selected) Color.White.copy(alpha = 0.95f) else Color.Transparent, label = "check")
-    Box(
-        Modifier.size(52.dp).clip(RoundedCornerShape(radius)).background(color).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { LIcon(R.drawable.ic_check, tint = check, contentDescription = label) }
 }
 
 @Composable
@@ -356,17 +297,23 @@ private fun AboutCard() {
     val context = LocalContext.current
     val versionName = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "" }
     SectionCard(stringResource(R.string.settings_about), R.drawable.ic_info) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.settings_about_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("${stringResource(R.string.settings_version)}: $versionName", style = MaterialTheme.typography.labelLarge)
-            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BrandMark(size = 72.dp)
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLargeEmphasized)
+            Text("${stringResource(R.string.settings_version)} $versionName", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.settings_about_body), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+            )
+            Surface(Modifier.padding(top = 8.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.settings_author_built_by), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(AUTHOR_NAME, style = MaterialTheme.typography.titleMediumEmphasized)
                     Text(stringResource(R.string.settings_author_ai_label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-                    Text(stringResource(R.string.settings_author_ai_name), style = MaterialTheme.typography.titleSmallEmphasized)
+                    Text(AI_NAME, style = MaterialTheme.typography.titleSmallEmphasized)
                 }
             }
+            Text(stringResource(R.string.settings_about_license), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

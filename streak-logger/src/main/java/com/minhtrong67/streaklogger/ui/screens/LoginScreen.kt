@@ -118,7 +118,7 @@ fun LoginScreen(session: SessionViewModel) {
                                 Column {
                                     Text(stringResource(res), style = MaterialTheme.typography.bodyMedium)
                                     // Mã lỗi kỹ thuật giúp chẩn đoán cấu hình Firebase/SHA-1.
-                                    if (!detail.isNullOrBlank()) Text(detail, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
+                                    if (!detail.isNullOrBlank()) Text(detail, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                                 }
                             }
                         }
