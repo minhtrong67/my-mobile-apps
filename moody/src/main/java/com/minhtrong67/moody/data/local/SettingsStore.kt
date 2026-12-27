@@ -25,9 +25,11 @@ data class Settings(
     val themeMode: String = "system",              // system | light | dark
     val themeColor: String = Palettes.DEFAULT_ID,  // palette id (teal, blue, ...)
     val dynamicColor: Boolean = false,             // Material You: follow the wallpaper (Android 12+)
-    val fontScale: Float = 1f,                     // 0.9 | 1 | 1.15
-    val fontFamily: String = "roboto_flex",        // roboto_flex | google_sans_flex | inter | roboto | system
-    val frost: Boolean = true,                     // frosted glass (translucent blur) on bars, drawer, dialogs
+    val systemFont: Boolean = false,               // false = Roboto Flex (M3 Expressive), true = the phone's font
+    val hideDockOnScroll: Boolean = false,
+    val remindersOpen: Boolean = false,            // accordion state in Settings
+    val dataOpen: Boolean = false,
+    val frost: Boolean = true,                     // frosted glass (translucent blur) on bars, dock, sheets, dialogs
     val language: String = "auto",                 // auto | vi | en
     val startPage: String = "today",
     val guest: Boolean = false,
@@ -51,7 +53,10 @@ class SettingsStore(private val context: Context) {
         val themeMode = stringPreferencesKey("theme_mode")
         val themeColor = stringPreferencesKey("theme_color")
         val dynamicColor = booleanPreferencesKey("dynamic_color")
-        val fontScale = stringPreferencesKey("font_scale")
+        val systemFont = booleanPreferencesKey("system_font")
+        val hideDockOnScroll = booleanPreferencesKey("hide_dock_on_scroll")
+        val remindersOpen = booleanPreferencesKey("reminders_open")
+        val dataOpen = booleanPreferencesKey("data_open")
         val fontFamily = stringPreferencesKey("font_family")
         val frost = booleanPreferencesKey("frost_glass")
         val language = stringPreferencesKey("language")
@@ -75,8 +80,11 @@ class SettingsStore(private val context: Context) {
             themeMode = p[K.themeMode] ?: "system",
             themeColor = p[K.themeColor] ?: Palettes.DEFAULT_ID,
             dynamicColor = p[K.dynamicColor] ?: false,
-            fontScale = p[K.fontScale]?.toFloatOrNull() ?: 1f,
-            fontFamily = p[K.fontFamily] ?: "roboto_flex",
+            // People who had picked "System default" in the old font menu keep it.
+            systemFont = p[K.systemFont] ?: (p[K.fontFamily] == "system"),
+            hideDockOnScroll = p[K.hideDockOnScroll] ?: false,
+            remindersOpen = p[K.remindersOpen] ?: false,
+            dataOpen = p[K.dataOpen] ?: false,
             frost = p[K.frost] ?: true,
             language = p[K.language] ?: "auto",
             startPage = p[K.startPage]?.takeIf { it in START_PAGES } ?: "today",
@@ -96,8 +104,10 @@ class SettingsStore(private val context: Context) {
     suspend fun setThemeMode(v: String) { ds.edit { it[K.themeMode] = v } }
     suspend fun setThemeColor(v: String) { ds.edit { it[K.themeColor] = v } }
     suspend fun setDynamicColor(v: Boolean) { ds.edit { it[K.dynamicColor] = v } }
-    suspend fun setFontScale(v: Float) { ds.edit { it[K.fontScale] = v.toString() } }
-    suspend fun setFontFamily(v: String) { ds.edit { it[K.fontFamily] = v } }
+    suspend fun setSystemFont(v: Boolean) { ds.edit { it[K.systemFont] = v } }
+    suspend fun setHideDockOnScroll(v: Boolean) { ds.edit { it[K.hideDockOnScroll] = v } }
+    suspend fun setRemindersOpen(v: Boolean) { ds.edit { it[K.remindersOpen] = v } }
+    suspend fun setDataOpen(v: Boolean) { ds.edit { it[K.dataOpen] = v } }
     suspend fun setFrost(v: Boolean) { ds.edit { it[K.frost] = v } }
     suspend fun setWeeklyDay(v: Int) { ds.edit { it[K.weeklyDay] = v } }
     suspend fun setWeeklyTime(v: String) { ds.edit { it[K.weeklyTime] = v } }

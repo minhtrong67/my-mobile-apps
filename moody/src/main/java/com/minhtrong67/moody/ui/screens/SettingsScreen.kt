@@ -2,6 +2,14 @@
 
 package com.minhtrong67.moody.ui.screens
 
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.SwipeVertical
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.semantics.Role
+import com.minhtrong67.moody.notify.ReminderKind
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -53,9 +61,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CalendarViewWeek
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.DateRange
-import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
@@ -153,8 +159,6 @@ fun SettingsScreen(
     val dark = LocalIsDark.current
 
     var colorsOpen by rememberSaveable { mutableStateOf(false) }
-    var dataOpen by rememberSaveable { mutableStateOf(false) }
-    var format by rememberSaveable { mutableStateOf("json") }
     var busy by remember { mutableStateOf(false) }
     var timeFor by remember { mutableStateOf<String?>(null) }   // "daily" | "weekly" | "monthly"
     var helpOpen by rememberSaveable { mutableStateOf(false) }
@@ -165,11 +169,6 @@ fun SettingsScreen(
         (1..7).map { it.toString() to java.time.DayOfWeek.of(it).getDisplayName(java.time.format.TextStyle.FULL, locale).replaceFirstChar { c -> c.titlecase(locale) } }
     }
     val monthDayOptions = remember(locale) { (1..28).map { it.toString() to ctx.getString(R.string.settings_dayOfMonth, it) } }
-    val fontOptions = listOf(
-        "roboto_flex" to "Roboto Flex", "google_sans_flex" to "Google Sans Flex", "inter" to "Inter", "roboto" to "Roboto",
-        "system" to stringResource(R.string.settings_fontSystem),
-    )
-
     // ---------------- reminders: permission state (refreshed whenever we come back from system settings) ----------------
     var notifOk by remember { mutableStateOf(Notifications.canPost(ctx)) }
     var exactOk by remember { mutableStateOf(ReminderScheduler.canScheduleExact(ctx)) }
@@ -216,7 +215,7 @@ fun SettingsScreen(
         Dataset.Moods -> DataTransfer.moodsToRows(moods)
     }
 
-    fun exportAll() {
+    fun exportAll(format: String) {
         val all = Dataset.entries.associateWith { rowsFor(it) }
         if (format == "json") {
             val name = "moody-all-${todayISO()}.json"
@@ -292,6 +291,10 @@ fun SettingsScreen(
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) handleImport(uri) }
     fun pickImport() { picker.launch(arrayOf("*/*")) }
+
+    fun sendTest(kind: ReminderKind) = withNotifPermission {
+        toaster.show(ctx.getString(if (vm.sendTestNotification(settings.language, kind)) R.string.settings_testSent else R.string.settings_notifDenied))
+    }
 
     // ---------------- UI ----------------
     timeFor?.let { which ->
@@ -387,22 +390,12 @@ fun SettingsScreen(
                     }
                 }
                 Divider()
-                SettingItem(
-                    title = stringResource(R.string.settings_fontSize),
-                    leading = { Icon(Icons.Rounded.FormatSize, null, tint = cs.primary) },
-                    trailing = {
-                        ValueMenu(
-                            listOf("0.9" to stringResource(R.string.settings_font_0_9), "1.0" to stringResource(R.string.settings_font_1), "1.15" to stringResource(R.string.settings_font_1_15)),
-                            settings.fontScale.toString(), { vm.setFontScale(it.toFloat()) },
-                        )
-                    },
-                )
-                Divider()
-                SettingItem(
-                    title = stringResource(R.string.settings_font),
+                SwitchItem(
+                    title = stringResource(R.string.settings_systemFont),
+                    subtitle = stringResource(R.string.settings_systemFontHint),
+                    checked = settings.systemFont,
                     leading = { Icon(Icons.Rounded.TextFields, null, tint = cs.primary) },
-                    trailing = { ValueMenu(fontOptions, settings.fontFamily, { vm.setFontFamily(it) }) },
-                )
+                ) { vm.setSystemFont(it) }
                 Divider()
                 if (FrostSupported) {
                     SwitchItem(
@@ -439,30 +432,40 @@ fun SettingsScreen(
                 Divider()
                 SettingItem(title = stringResource(R.string.nav_moods), leading = { Icon(Icons.Rounded.EmojiEmotions, null, tint = cs.primary) }, onClick = onOpenMoods,
                     trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = cs.onSurfaceVariant) })
+                Divider()
+                SwitchItem(
+                    title = stringResource(R.string.settings_hideDock),
+                    subtitle = stringResource(R.string.settings_hideDockHint),
+                    checked = settings.hideDockOnScroll,
+                    leading = { Icon(Icons.Rounded.SwipeVertical, null, tint = cs.primary) },
+                ) { vm.setHideDockOnScroll(it) }
             }
 
             // ---------- Reminders ----------
-            Section(stringResource(R.string.settings_reminders)) {
-                SwitchItem(stringResource(R.string.settings_remindDaily), settings.dailyEnabled,
-                    leading = { Icon(Icons.Rounded.Notifications, null, tint = cs.primary) }) { on ->
+            Accordion(
+                title = stringResource(R.string.settings_reminders),
+                icon = Icons.Rounded.Notifications,
+                open = settings.remindersOpen,
+                onToggle = { vm.setRemindersOpen(!settings.remindersOpen) },
+                warning = if (needsAttention) stringResource(if (!notifOk) R.string.settings_notifBlocked else R.string.settings_exactAlarmHint) else null,
+            ) {
+                SwitchItem(stringResource(R.string.settings_remindDaily), settings.dailyEnabled, subtitle = stringResource(R.string.settings_remindDailyHint)) { on ->
                     if (on) withNotifPermission { vm.setDailyEnabled(true) } else vm.setDailyEnabled(false)
                 }
-                ReminderOptions(settings.dailyEnabled) { TimeChip(settings.dailyTime) { timeFor = "daily" } }
+                ReminderOptions(settings.dailyEnabled, settings.dailyTime, onTime = { timeFor = "daily" }, onTest = { sendTest(ReminderKind.Daily) })
                 Divider()
-                SwitchItem(stringResource(R.string.settings_remindWeekly), settings.weeklyEnabled, leading = { Icon(Icons.Rounded.DateRange, null, tint = cs.primary) }) { on ->
+                SwitchItem(stringResource(R.string.settings_remindWeekly), settings.weeklyEnabled) { on ->
                     if (on) withNotifPermission { vm.setWeeklyEnabled(true) } else vm.setWeeklyEnabled(false)
                 }
-                ReminderOptions(settings.weeklyEnabled) {
+                ReminderOptions(settings.weeklyEnabled, settings.weeklyTime, onTime = { timeFor = "weekly" }, onTest = { sendTest(ReminderKind.Weekly) }) {
                     ValueMenu(weekdayOptions, settings.weeklyDay.toString(), { vm.setWeeklyDay(it.toInt()) })
-                    TimeChip(settings.weeklyTime) { timeFor = "weekly" }
                 }
                 Divider()
-                SwitchItem(stringResource(R.string.settings_remindMonthly), settings.monthlyEnabled, leading = { Icon(Icons.Rounded.CalendarMonth, null, tint = cs.primary) }) { on ->
+                SwitchItem(stringResource(R.string.settings_remindMonthly), settings.monthlyEnabled) { on ->
                     if (on) withNotifPermission { vm.setMonthlyEnabled(true) } else vm.setMonthlyEnabled(false)
                 }
-                ReminderOptions(settings.monthlyEnabled) {
+                ReminderOptions(settings.monthlyEnabled, settings.monthlyTime, onTime = { timeFor = "monthly" }, onTest = { sendTest(ReminderKind.Monthly) }) {
                     ValueMenu(monthDayOptions, settings.monthlyDay.toString(), { vm.setMonthlyDay(it.toInt()) })
-                    TimeChip(settings.monthlyTime) { timeFor = "monthly" }
                 }
                 Divider()
                 SettingItem(
@@ -503,37 +506,44 @@ fun SettingsScreen(
                             { launchSystem(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) },
                             tonal = true, modifier = Modifier.fillMaxWidth(),
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ActionButton(
-                                stringResource(R.string.settings_remindTest), Icons.Rounded.Notifications,
-                                { withNotifPermission { toaster.show(ctx.getString(if (vm.sendTestNotification(settings.language)) R.string.settings_testSent else R.string.settings_notifDenied)) } },
-                                tonal = true, modifier = Modifier.weight(1f),
-                            )
-                            ActionButton(
-                                stringResource(R.string.settings_remindTestAlarm), Icons.Rounded.Notifications,
-                                { withNotifPermission { vm.scheduleTestAlarm(); toaster.show(ctx.getString(R.string.settings_testScheduled)) } },
-                                tonal = true, modifier = Modifier.weight(1f),
-                            )
-                        }
+                        ActionButton(
+                            stringResource(R.string.settings_remindTestAlarm), Icons.Rounded.Notifications,
+                            { withNotifPermission { vm.scheduleTestAlarm(); toaster.show(ctx.getString(R.string.settings_testScheduled)) } },
+                            tonal = true, modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }
 
             // ---------- Data ----------
-            Section(stringResource(R.string.settings_data)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.FileDownload, null, tint = cs.primary) }
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.settings_exportImport), style = MaterialTheme.typography.bodyLarge)
-                            Text(stringResource(R.string.settings_dataAllHint), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            Accordion(
+                title = stringResource(R.string.settings_data),
+                icon = Icons.Rounded.Storage,
+                open = settings.dataOpen,
+                onToggle = { vm.setDataOpen(!settings.dataOpen) },
+            ) {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        stringResource(R.string.settings_dataSummary, entries?.size ?: 0, activities.size, moods.size),
+                        style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val start = RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp, topEnd = 8.dp, bottomEnd = 8.dp)
+                        val end = RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 26.dp, bottomEnd = 26.dp)
+                        listOf(Triple("json", R.string.settings_exportJson, start), Triple("csv", R.string.settings_exportCsv, end)).forEach { (format, label, shape) ->
+                            FilledTonalButton(onClick = { exportAll(format) }, enabled = !busy, shape = shape, modifier = Modifier.weight(1f).height(52.dp)) {
+                                Icon(Icons.Rounded.FileUpload, null, Modifier.size(18.dp))
+                                Spacer(Modifier.size(8.dp))
+                                Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
-                    SegmentedTabs(listOf("json" to "JSON", "csv" to "CSV"), format, { format = it })
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ActionButton(stringResource(R.string.settings_exportBtn), Icons.Rounded.FileDownload, { exportAll() }, enabled = !busy, modifier = Modifier.weight(1f).height(52.dp))
-                        ActionButton(stringResource(R.string.settings_importBtn), Icons.Rounded.FileUpload, { pickImport() }, tonal = true, enabled = !busy, modifier = Modifier.weight(1f).height(52.dp))
+                    OutlinedButton(onClick = { pickImport() }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                        Icon(Icons.Rounded.FileDownload, null, Modifier.size(18.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(stringResource(R.string.settings_importData))
                     }
+                    Text(stringResource(R.string.settings_importHint), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                     AnimatedVisibility(busy) { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 }
             }
@@ -554,8 +564,6 @@ fun SettingsScreen(
                 AboutRow(Icons.Rounded.Person, stringResource(R.string.settings_author), "minhtrong67")
                 Divider()
                 AboutRow(Icons.Rounded.AutoAwesome, stringResource(R.string.settings_aiSupport), "Claude Sonnet 5.5")
-                Divider()
-                AboutRow(Icons.Rounded.Code, stringResource(R.string.settings_license), stringResource(R.string.settings_openSource))
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -656,23 +664,61 @@ private fun colorName(ctx: Context, id: String): String {
     return if (res != 0) ctx.getString(res) else id
 }
 
-/** Day / time chips tucked under a reminder switch, aligned with the title text. */
+/** Card whose header opens / closes it. The open state is stored in DataStore, so it survives app restarts. */
 @Composable
-private fun ReminderOptions(visible: Boolean, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    AnimatedVisibility(visible, enter = AccordionEnter, exit = AccordionExit) {
+private fun Accordion(
+    title: String,
+    icon: ImageVector,
+    open: Boolean,
+    onToggle: () -> Unit,
+    warning: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    MoodyCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 68.dp, end = 16.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = content,
-        )
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onToggle).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(cs.primaryContainer), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(22.dp), tint = cs.onPrimaryContainer)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                if (warning != null) Text(warning, style = MaterialTheme.typography.bodySmall, color = cs.error)
+            }
+            val rot by animateFloatAsState(if (open) 180f else 0f, label = "accordion")
+            Icon(Icons.Rounded.ExpandMore, null, Modifier.rotate(rot), tint = cs.onSurfaceVariant)
+        }
+        AnimatedVisibility(open, enter = AccordionEnter, exit = AccordionExit) { Column(content = content) }
     }
 }
 
+/** Time + "send test" buttons under a reminder switch, with an optional day picker above them. */
 @Composable
-private fun TimeChip(time: String, onClick: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    androidx.compose.material3.Surface(onClick = onClick, shape = CircleShape, color = cs.secondaryContainer, contentColor = cs.onSecondaryContainer) {
-        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-            Text(time, style = MaterialTheme.typography.labelLarge)
+private fun ReminderOptions(
+    visible: Boolean,
+    time: String,
+    onTime: () -> Unit,
+    onTest: () -> Unit,
+    dayPicker: (@Composable () -> Unit)? = null,
+) {
+    AnimatedVisibility(visible, enter = AccordionEnter, exit = AccordionExit) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (dayPicker != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.settings_day), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    dayPicker()
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = onTime, modifier = Modifier.weight(1f).height(48.dp)) {
+                    Icon(Icons.Rounded.Schedule, null, Modifier.size(18.dp))
+                    Spacer(Modifier.size(8.dp))
+                    Text(time)
+                }
+                ActionButton(stringResource(R.string.settings_remindTest), Icons.Rounded.NotificationsActive, onTest, tonal = true, modifier = Modifier.weight(1f).height(48.dp))
+            }
         }
     }
 }

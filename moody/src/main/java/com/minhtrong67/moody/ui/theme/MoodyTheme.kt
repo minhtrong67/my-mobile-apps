@@ -17,8 +17,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -60,21 +58,12 @@ private val MoodyShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
-/** Bundled variable fonts (weight axis only, Latin + Vietnamese subset, ≈ 90–160 KB each). */
+/** Bundled variable font (weight axis only, Latin + Vietnamese subset). */
 private fun variableFamily(res: Int) = FontFamily(
     listOf(300, 400, 500, 600, 700, 800).map { w ->
         Font(res, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
     }
 )
-
-/** key -> family; "system" (or an unknown key) = the phone's own font. */
-private fun familyFor(key: String): FontFamily? = when (key) {
-    "roboto_flex" -> variableFamily(R.font.roboto_flex)
-    "google_sans_flex" -> variableFamily(R.font.google_sans_flex)
-    "inter" -> variableFamily(R.font.inter)
-    "roboto" -> variableFamily(R.font.roboto)
-    else -> null
-}
 
 private fun typographyFor(ff: FontFamily?): Typography {
     val d = Typography()
@@ -101,8 +90,7 @@ fun MoodyTheme(
     themeMode: String,
     themeColor: String,
     dynamicColor: Boolean,
-    fontScale: Float,
-    fontFamily: String,
+    systemFont: Boolean,
     frost: Boolean,
     content: @Composable () -> Unit,
 ) {
@@ -118,14 +106,11 @@ fun MoodyTheme(
             Palettes.byId(themeColor).let { scheme(if (dark) it.dark else it.light) }
         }
     }
-    val d = LocalDensity.current
-    val density = remember(d.density, d.fontScale, fontScale) { Density(d.density, d.fontScale * fontScale) }
     CompositionLocalProvider(
         LocalIsDark provides dark,
-        LocalDensity provides density,
         LocalFrost provides frost,
     ) {
-        val typography = remember(fontFamily) { typographyFor(familyFor(fontFamily)) }
+        val typography = remember(systemFont) { typographyFor(if (systemFont) null else variableFamily(R.font.roboto_flex)) }
         MaterialTheme(colorScheme = colors, shapes = MoodyShapes, typography = typography, content = content)
     }
 }

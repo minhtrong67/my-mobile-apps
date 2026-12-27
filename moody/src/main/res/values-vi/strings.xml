@@ -55,10 +55,7 @@
     <string name="nav_settings">Cài đặt</string>
     <string name="nav_activities">Hoạt động</string>
     <string name="nav_moods">Tâm trạng</string>
-    <string name="nav_manage">Quản lý</string>
     <string name="nav_newCheckin">Check-in mới</string>
-    <string name="nav_openMenu">Mở menu</string>
-    <string name="nav_tagline">Theo dõi tâm trạng mỗi ngày</string>
     <string name="theme_lightShort">Sáng</string>
     <string name="theme_darkShort">Tối</string>
     <string name="theme_systemShort">Hệ thống</string>
@@ -161,10 +158,6 @@
     <string name="themeColor_grey">Xám</string>
     <string name="themeColor_blue_grey">Xanh xám</string>
     <string name="settings_language">Ngôn ngữ</string>
-    <string name="settings_fontSize">Cỡ chữ</string>
-    <string name="settings_font_0_9">Nhỏ</string>
-    <string name="settings_font_1">Vừa</string>
-    <string name="settings_font_1_15">Lớn</string>
     <string name="settings_data">Dữ liệu</string>
     <string name="history_resetFilters">Đặt lại bộ lọc</string>
     <string name="history_score">%1$s/5 điểm</string>
@@ -175,9 +168,6 @@
     <string name="settings_langAuto">Tự động</string>
     <string name="settings_startPage">Trang mở đầu</string>
     <string name="settings_startPageText">Hiện khi mở app</string>
-    <string name="settings_exportImport">Xuất &amp; nhập dữ liệu</string>
-    <string name="settings_exportBtn">Xuất</string>
-    <string name="settings_importBtn">Nhập</string>
     <string name="settings_exported">Đã lưu %1$s</string>
     <string name="settings_exportFailed">Xuất thất bại.</string>
     <string name="settings_importDone">Đã nhập: %1$s mới, %2$s cập nhật, %3$s bỏ qua.</string>
@@ -252,7 +242,6 @@
     <string name="crash_title">Lần trước Moody đã đóng đột ngột</string>
     <string name="crash_hint">Hãy sao chép lỗi này và gửi cho nhà phát triển.</string>
     <string name="crash_copy">Sao chép</string>
-    <string name="settings_dataAllHint">Toàn bộ check-in, hoạt động, tâm trạng. CSV lưu dạng .zip.</string>
     <string name="report_title">Báo cáo tâm trạng</string>
     <string name="report_trend">Xu hướng tâm trạng</string>
     <string name="report_topActivities">Hoạt động nổi bật</string>
@@ -281,12 +270,20 @@
     <string name="settings_aboutText">Nhật ký tâm trạng đơn giản, riêng tư. Check-in mỗi ngày, nhìn lại và hiểu mình hơn.</string>
     <string name="settings_author">Tác giả</string>
     <string name="settings_aiSupport">AI hỗ trợ</string>
-    <string name="settings_license">Giấy phép</string>
-    <string name="settings_openSource">Mã nguồn mở</string>
-    <string name="settings_font">Font chữ</string>
-    <string name="settings_fontSystem">Mặc định hệ thống</string>
     <string name="settings_frost">Hiệu ứng kính mờ</string>
-    <string name="settings_frostHint">Làm mờ nền sau thanh, menu và hộp thoại</string>
+    <string name="settings_frostHint">Làm mờ thanh, bảng trượt và hộp thoại</string>
     <string name="settings_dayOfMonth">Ngày %1$d</string>
     <string name="stats_weekdayAvg">Cảm xúc trung bình theo thứ</string>
+    <string name="settings_systemFont">Font hệ thống</string>
+    <string name="settings_systemFontHint">Tắt để dùng Roboto Flex</string>
+    <string name="settings_hideDock">Ẩn thanh dock khi cuộn</string>
+    <string name="settings_hideDockHint">Cuộn lên để hiện lại</string>
+    <string name="settings_remindDailyHint">Bỏ qua nếu hôm nay đã ghi</string>
+    <string name="settings_day">Ngày gửi</string>
+    <string name="settings_dataSummary">%1$d lượt ghi · %2$d hoạt động · %3$d tâm trạng</string>
+    <string name="settings_exportJson">Xuất JSON</string>
+    <string name="settings_exportCsv">Xuất CSV</string>
+    <string name="settings_importData">Nhập dữ liệu</string>
+    <string name="settings_importHint">Nhập JSON, CSV hoặc .zip. Dữ liệu được gộp, không xoá gì.</string>
+    <string name="common_back">Quay lại</string>
 </resources>

@@ -2,6 +2,9 @@
 
 package com.minhtrong67.moody.ui.components
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -492,13 +495,15 @@ fun WavyProgress(progress: Float, color: Color, modifier: Modifier = Modifier, i
 /** 48dp "back to top" button that pops in once the page has been scrolled. */
 @Composable
 fun ScrollToTopButton(visible: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val revealDock = LocalRevealDock.current
+    val dockShift = LocalDockShift.current
     AnimatedVisibility(
-        visible = visible, modifier = modifier,
+        visible = visible, modifier = modifier.offset { IntOffset(0, dockShift().roundToInt()) },
         enter = fadeIn(tween(180)) + scaleIn(spring(stiffness = Spring.StiffnessMedium), initialScale = 0.7f),
         exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.7f),
     ) {
         Surface(
-            onClick = onClick, shape = RoundedCornerShape(16.dp),
+            onClick = { revealDock(); onClick() }, shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             shadowElevation = 4.dp, modifier = Modifier.size(48.dp),
         ) {

@@ -64,8 +64,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setThemeMode(v: String) = viewModelScope.launch { store.setThemeMode(v) }
     fun setThemeColor(v: String) = viewModelScope.launch { store.setThemeColor(v) }
     fun setDynamicColor(v: Boolean) = viewModelScope.launch { store.setDynamicColor(v) }
-    fun setFontScale(v: Float) = viewModelScope.launch { store.setFontScale(v) }
-    fun setFontFamily(v: String) = viewModelScope.launch { store.setFontFamily(v) }
+    fun setSystemFont(v: Boolean) = viewModelScope.launch { store.setSystemFont(v) }
+    fun setHideDockOnScroll(v: Boolean) = viewModelScope.launch { store.setHideDockOnScroll(v) }
+    fun setRemindersOpen(v: Boolean) = viewModelScope.launch { store.setRemindersOpen(v) }
+    fun setDataOpen(v: Boolean) = viewModelScope.launch { store.setDataOpen(v) }
     fun setFrost(v: Boolean) = viewModelScope.launch { store.setFrost(v) }
     fun setWeeklyDay(v: Int) = viewModelScope.launch { store.setWeeklyDay(v) }
     fun setWeeklyTime(v: String) = viewModelScope.launch { store.setWeeklyTime(v) }
@@ -77,7 +79,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setDailyTime(v: String) = viewModelScope.launch { store.setDailyTime(v) }
     fun setWeeklyEnabled(v: Boolean) = viewModelScope.launch { store.setWeeklyEnabled(v) }
     fun setMonthlyEnabled(v: Boolean) = viewModelScope.launch { store.setMonthlyEnabled(v) }
-    fun sendTestNotification(language: String): Boolean = Notifications.show(getApplication(), ReminderKind.Test, language)
+    fun sendTestNotification(language: String, kind: ReminderKind): Boolean = Notifications.show(getApplication(), kind, language)
     fun scheduleTestAlarm() = ReminderScheduler.scheduleTest(getApplication(), 10)
     /** Called when returning from system settings (exact-alarm / notification permission may have changed). */
     fun rescheduleReminders() = viewModelScope.launch { ReminderScheduler.reschedule(getApplication(), store) }

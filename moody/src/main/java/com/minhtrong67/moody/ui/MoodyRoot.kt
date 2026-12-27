@@ -2,6 +2,22 @@
 
 package com.minhtrong67.moody.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
+import com.minhtrong67.moody.ui.components.DockItem
+import com.minhtrong67.moody.ui.components.LocalDockShift
+import com.minhtrong67.moody.ui.components.LocalRevealDock
+import com.minhtrong67.moody.ui.components.NavDock
+import com.minhtrong67.moody.ui.components.frostedDock
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -17,13 +33,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,33 +43,23 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DesktopWindows
-import androidx.compose.material.icons.rounded.EmojiEmotions
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -69,7 +69,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -81,34 +80,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minhtrong67.moody.R
 import com.minhtrong67.moody.data.ActivitiesState
-import com.minhtrong67.moody.data.AppUser
 import com.minhtrong67.moody.data.local.Settings
 import com.minhtrong67.moody.ui.components.frostOn
-import com.minhtrong67.moody.ui.components.frostedPanel
 import com.minhtrong67.moody.ui.components.glassAlpha
 import com.minhtrong67.moody.ui.components.LocalContentInsets
-import com.minhtrong67.moody.ui.components.LogoutDialog
 import com.minhtrong67.moody.ui.components.FrostedState
 import com.minhtrong67.moody.ui.components.Tip
-import com.minhtrong67.moody.ui.components.UserAvatar
 import com.minhtrong67.moody.ui.components.frostedBar
 import com.minhtrong67.moody.ui.components.frostedSource
 import com.minhtrong67.moody.ui.components.rememberFrostedState
@@ -199,28 +191,31 @@ private fun MainShell(
     }
     val pager = rememberPagerState(initialPage = startPage) { TABS.size }
     var manage by rememberSaveable { mutableStateOf<String?>(null) }
-    val drawer = rememberDrawerState(DrawerValue.Closed)
     val frost = rememberFrostedState()
-    var confirmLogout by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val page = pager.currentPage
     LaunchedEffect(manage, page) { scrollBehavior.state.contentOffset = 0f }   // a new page starts un-scrolled
 
-    // First tab + swipe left->right: the pager has nothing left to scroll, so the leftover drag opens the drawer.
-    val pageNow by rememberUpdatedState(page)
-    val manageNow by rememberUpdatedState(manage)
+    // Floating dock: optionally slides away while scrolling down and returns on scroll up.
+    val hideOnScroll by rememberUpdatedState(settings.hideDockOnScroll)
+    var dockHidden by remember { mutableStateOf(false) }
+    LaunchedEffect(manage, page, settings.hideDockOnScroll) { dockHidden = false }
+    val hidden = animateFloatAsState(if (dockHidden && settings.hideDockOnScroll) 1f else 0f, spring(0.85f, Spring.StiffnessMediumLow), label = "dockHide")
+    var barHeight by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
-    val openDrawerOnOverscroll = remember(drawer) {
+    val navInset = WindowInsets.navigationBars.getBottom(density)
+    val dockShift: () -> Float = remember(hidden, navInset) { { (barHeight - navInset).coerceAtLeast(0) * hidden.value } }
+    val revealDock = remember { { dockHidden = false } }
+    val dockScroll = remember(density) {
         object : NestedScrollConnection {
-            private var dragged = 0f
+            private var travel = 0f
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.UserInput && pageNow == 0 && manageNow == null && available.x > 0f && consumed.x == 0f) {
-                    dragged += available.x
-                    if (dragged > with(density) { 48.dp.toPx() }) { dragged = 0f; scope.launch { drawer.open() } }
-                }
+                val dy = consumed.y
+                if (!hideOnScroll || dy == 0f) return Offset.Zero
+                travel = if (travel * dy < 0f) dy else travel + dy      // direction changed: start counting again
+                if (abs(travel) > with(density) { 12.dp.toPx() }) dockHidden = travel < 0f
                 return Offset.Zero
             }
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity { dragged = 0f; return Velocity.Zero }
         }
     }
 
@@ -264,27 +259,7 @@ private fun MainShell(
     val lang = effectiveLanguage(settings.language)
 
     Box(Modifier.fillMaxSize()) {
-        ModalNavigationDrawer(
-            drawerState = drawer,
-            gesturesEnabled = drawer.isOpen,   // opened by the menu button only (edge swipes clash with the pager / swipe rows)
-            drawerContent = {
-                ModalDrawerSheet(
-                    drawerContainerColor = cs.surfaceContainerLow.copy(alpha = if (frostOn()) 0.8f else 1f),
-                    drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
-                    modifier = Modifier.fillMaxWidth(0.82f).frostedPanel(frost),
-                ) {
-                    DrawerBody(
-                        selectedKey = manage ?: TABS[page].route, user = user,
-                        onNavigate = { r ->
-                            scope.launch { drawer.close() }
-                            val i = TABS.indexOfFirst { it.route == r }
-                            if (i >= 0) goPage(i) else manage = r
-                        },
-                        onLogout = { scope.launch { drawer.close() }; confirmLogout = true },
-                    )
-                }
-            },
-        ) {
+        CompositionLocalProvider(LocalRevealDock provides revealDock, LocalDockShift provides dockShift) {
             Scaffold(
                 modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
                 containerColor = cs.surface,
@@ -292,30 +267,30 @@ private fun MainShell(
                 topBar = {
                     MoodyTopBar(
                         title = stringResource(title), lang = lang, themeMode = settings.themeMode, scrollBehavior = scrollBehavior, frost = frost,
-                        onMenu = { scope.launch { drawer.open() } },
+                        onBack = if (manage != null) ({ manage = null }) else null,
                         onLang = { vm.setLanguage(if (lang == "vi") "en" else "vi") },
                         onTheme = { vm.setThemeMode(when (settings.themeMode) { "light" -> "dark"; "dark" -> "system"; else -> "light" }) },
                     )
                 },
                 bottomBar = {
-                    NavigationBar(
-                        containerColor = cs.surfaceContainer.copy(alpha = glassAlpha()), tonalElevation = 0.dp,
-                        modifier = Modifier.frostedBar(frost, top = false),
+                    Box(
+                        Modifier.fillMaxWidth().onSizeChanged { barHeight = it.height }
+                            .offset { IntOffset(0, (barHeight * hidden.value).roundToInt()) }
+                            .navigationBarsPadding().padding(horizontal = 22.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        TABS.forEachIndexed { i, t ->
-                            val sel = manage == null && page == i
-                            NavigationBarItem(
-                                selected = sel,
-                                onClick = { if (!sel) goPage(i) },
-                                icon = { Icon(if (sel) t.activeIcon else t.icon, null) },
-                                label = { Text(stringResource(t.label), fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium) },
-                            )
-                        }
+                        NavDock(
+                            items = TABS.map { DockItem(stringResource(it.label), it.icon, it.activeIcon) },
+                            selected = if (manage == null) page else -1,
+                            onSelect = { i -> if (manage != null || page != i) goPage(i) },
+                            modifier = Modifier.frostedDock(frost),
+                        )
                     }
                 },
                 floatingActionButton = {
                     AnimatedVisibility(
                         visible = manage == null && (page == 0 || page == 1),
+                        modifier = Modifier.offset { IntOffset(0, dockShift().roundToInt()) },
                         enter = scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium)) + fadeIn(),
                         exit = scaleOut(tween(120)) + fadeOut(tween(120)),
                     ) {
@@ -332,7 +307,7 @@ private fun MainShell(
                 CompositionLocalProvider(LocalContentInsets provides inner) {
                 AnimatedContent(
                     targetState = manage,
-                    modifier = Modifier.fillMaxSize().nestedScroll(openDrawerOnOverscroll).frostedSource(frost, enabled = frostOn()),
+                    modifier = Modifier.fillMaxSize().nestedScroll(dockScroll).frostedSource(frost, enabled = frostOn()),
                     transitionSpec = {
                         (fadeIn(tween(230, delayMillis = 70)) + scaleIn(tween(230, delayMillis = 70, easing = FastOutSlowInEasing), initialScale = 0.96f)) togetherWith fadeOut(tween(70))
                     },
@@ -381,8 +356,6 @@ private fun MainShell(
             }
         }
 
-        if (confirmLogout) LogoutDialog(onConfirm = { confirmLogout = false; vm.logout() }, onDismiss = { confirmLogout = false })
-
         // Check-in overlay
         val ctxStrings = stringResource(R.string.checkin_saved) to stringResource(R.string.checkin_updated)
         AnimatedVisibility(
@@ -411,7 +384,7 @@ private fun MainShell(
     }
 }
 
-/** Top app bar: menu · page title (primary, animated) · language · theme — turns surfaceContainer once content scrolls under it. */
+/** Top app bar: back (Manage pages) · page title (primary, animated) · language · theme — turns surfaceContainer once content scrolls under it. */
 @Composable
 private fun MoodyTopBar(
     title: String,
@@ -419,7 +392,7 @@ private fun MoodyTopBar(
     themeMode: String,
     scrollBehavior: TopAppBarScrollBehavior,
     frost: FrostedState,
-    onMenu: () -> Unit,
+    onBack: (() -> Unit)?,
     onLang: () -> Unit,
     onTheme: () -> Unit,
 ) {
@@ -435,7 +408,9 @@ private fun MoodyTopBar(
             }
         },
         navigationIcon = {
-            Tip(stringResource(R.string.nav_openMenu)) { IconButton(onClick = onMenu) { Icon(Icons.Rounded.Menu, stringResource(R.string.nav_openMenu)) } }
+            if (onBack != null) {
+                Tip(stringResource(R.string.common_back)) { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back)) } }
+            }
         },
         actions = {
             Tip(stringResource(R.string.settings_language)) {
@@ -462,51 +437,6 @@ private fun MoodyTopBar(
             containerColor = cs.surface.copy(alpha = glassAlpha()), scrolledContainerColor = cs.surfaceContainer.copy(alpha = glassAlpha()),
         ),
         scrollBehavior = scrollBehavior,
-        modifier = Modifier.frostedBar(frost, top = true),
+        modifier = Modifier.frostedBar(frost),
     )
-}
-
-@Composable
-private fun DrawerBody(selectedKey: String, user: AppUser?, onNavigate: (String) -> Unit, onLogout: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-        Row(Modifier.height(64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Image(painterResource(R.mipmap.ic_logo), null, Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)))
-            Text("Moody", style = MaterialTheme.typography.headlineSmall, color = cs.primary)
-        }
-        TABS.forEach { t -> DrawerItem(t.activeIcon, stringResource(t.label), selectedKey == t.route) { onNavigate(t.route) } }
-        HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), color = cs.outlineVariant)
-        Text(stringResource(R.string.nav_manage), style = MaterialTheme.typography.titleSmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-        DrawerItem(Icons.Rounded.Checklist, stringResource(R.string.nav_activities), selectedKey == R_ACTIVITIES) { onNavigate(R_ACTIVITIES) }
-        DrawerItem(Icons.Rounded.EmojiEmotions, stringResource(R.string.nav_moods), selectedKey == R_MOODS) { onNavigate(R_MOODS) }
-        Spacer(Modifier.weight(1f))
-        if (user != null) {
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(24.dp)).background(cs.surfaceContainerHigh).padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                UserAvatar(user, 40.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(user.displayName ?: "", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(user.email ?: "", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                IconButton(onClick = onLogout) { Icon(Icons.AutoMirrored.Rounded.Logout, stringResource(R.string.common_logout), tint = cs.onSurfaceVariant) }
-            }
-        } else {
-            Text(stringResource(R.string.nav_tagline), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(16.dp))
-        }
-    }
-}
-
-@Composable
-private fun DrawerItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    val bg by androidx.compose.animation.animateColorAsState(if (selected) cs.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent, tween(200), label = "drawerBg")
-    Row(
-        Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(28.dp)).background(bg).clickable(onClick = onClick).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(icon, null, tint = if (selected) cs.onSecondaryContainer else cs.onSurfaceVariant)
-        Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) cs.onSecondaryContainer else cs.onSurfaceVariant)
-    }
 }

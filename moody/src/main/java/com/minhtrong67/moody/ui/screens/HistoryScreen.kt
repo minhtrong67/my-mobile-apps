@@ -340,7 +340,11 @@ private fun CalendarView(entries: List<Entry>, onEdit: (String) -> Unit, onNewFo
     selected?.let { sel ->
         val list = byDate[sel].orEmpty()
         val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { selected = null }, sheetState = sheet) {
+        ModalBottomSheet(
+            onDismissRequest = { selected = null }, sheetState = sheet,
+            containerColor = cs.surfaceContainerLow.copy(alpha = if (com.minhtrong67.moody.ui.components.frostOn()) 0.94f else 1f),
+        ) {
+            com.minhtrong67.moody.ui.components.DialogFrost()
             Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState())) {
                 Text(fullDate(isoToDate(sel), locale), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.history_count, list.size), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)

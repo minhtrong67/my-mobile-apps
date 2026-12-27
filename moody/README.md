@@ -36,11 +36,11 @@ Check in once a day, look back, understand yourself.
 | | |
 |---|---|
 | **Material 3 Expressive** | Expressive shapes, springs and typography, tonal surfaces, wavy progress |
-| **Frosted glass** | Translucent blur on the top bar, navigation bar, side menu, dialogs and sheets (Android 12+). Can be switched off in Settings |
-| **Color** | 19 Material palettes or **Material You** (follows your wallpaper) |
+| **Frosted glass** | Translucent blur on the top bar, floating navigation dock, dialogs and sheets (Android 12+). Can be switched off in Settings |
+| **Color** | 19 Material palettes (Blue by default) or **Material You** (follows your wallpaper) |
 | **Theme** | Light · Dark · System |
-| **Font** | Roboto Flex (default) · Google Sans Flex · Inter · Roboto · system default |
-| **Text size** | Small · Medium · Large |
+| **Font** | Roboto Flex, or the system font |
+| **Navigation** | Floating pill dock, optionally hidden while scrolling |
 | **Language** | English · Tiếng Việt · System — switches instantly |
 
 ## 🧰 Tech stack
@@ -131,7 +131,7 @@ app/src/main/java/com/minhtrong67/moody/
 │   ├── theme/       palettes · Material 3 theme · Material You · fonts
 │   ├── components/  cards · dialogs · frosted glass · skeletons · charts
 │   ├── screens/     Login · Today · Check-in · History · Stats · Settings · Manage
-│   └── MoodyRoot.kt app shell: pager, drawer, bars
+│   └── MoodyRoot.kt app shell: pager, top bar, dock
 └── util/        dates · statistics · report renderer
 ```
 
@@ -158,4 +158,4 @@ Moody is **100% open source**. Issues and pull requests are welcome.
 | **Author** | GitHub: `minhtrong67` |
 | **AI support** | `Claude Sonnet 5.5` by [Anthropic](https://www.anthropic.com) |
 
-Released under the [MIT License](LICENSE). Bundled fonts (Roboto, Roboto Flex, Inter, Google Sans Flex) are licensed under the [SIL Open Font License](https://openfontlicense.org).
+Released under the [MIT License](LICENSE). The bundled Roboto Flex font is licensed under the [SIL Open Font License](https://openfontlicense.org).

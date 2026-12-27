@@ -56,10 +56,7 @@
     <string name="nav_settings">Settings</string>
     <string name="nav_activities">Activities</string>
     <string name="nav_moods">Moods</string>
-    <string name="nav_manage">Manage</string>
     <string name="nav_newCheckin">New check-in</string>
-    <string name="nav_openMenu">Open menu</string>
-    <string name="nav_tagline">Track your mood daily</string>
     <string name="theme_lightShort">Light</string>
     <string name="theme_darkShort">Dark</string>
     <string name="theme_systemShort">System</string>
@@ -162,10 +159,6 @@
     <string name="themeColor_grey">Grey</string>
     <string name="themeColor_blue_grey">Blue Grey</string>
     <string name="settings_language">Language</string>
-    <string name="settings_fontSize">Text size</string>
-    <string name="settings_font_0_9">Small</string>
-    <string name="settings_font_1">Medium</string>
-    <string name="settings_font_1_15">Large</string>
     <string name="settings_data">Data</string>
     <string name="history_resetFilters">Reset filters</string>
     <string name="history_score">%1$s/5 score</string>
@@ -176,9 +169,6 @@
     <string name="settings_langAuto">Auto</string>
     <string name="settings_startPage">Start page</string>
     <string name="settings_startPageText">Shown when the app opens</string>
-    <string name="settings_exportImport">Export &amp; import data</string>
-    <string name="settings_exportBtn">Export</string>
-    <string name="settings_importBtn">Import</string>
     <string name="settings_exported">Saved %1$s</string>
     <string name="settings_exportFailed">Export failed.</string>
     <string name="settings_importDone">Imported: %1$s new, %2$s updated, %3$s skipped.</string>
@@ -253,7 +243,6 @@
     <string name="crash_title">Moody closed unexpectedly last time</string>
     <string name="crash_hint">Copy this error and send it to the developer.</string>
     <string name="crash_copy">Copy</string>
-    <string name="settings_dataAllHint">All check-ins, activities and moods. CSV is saved as a .zip.</string>
     <string name="report_title">Mood report</string>
     <string name="report_trend">Mood trend</string>
     <string name="report_topActivities">Top activities</string>
@@ -282,12 +271,20 @@
     <string name="settings_aboutText">A simple, private mood journal. Check in daily, look back, understand yourself.</string>
     <string name="settings_author">Author</string>
     <string name="settings_aiSupport">AI support</string>
-    <string name="settings_license">License</string>
-    <string name="settings_openSource">Open source</string>
-    <string name="settings_font">Font</string>
-    <string name="settings_fontSystem">System default</string>
     <string name="settings_frost">Frosted glass</string>
-    <string name="settings_frostHint">Blur behind bars, menu and dialogs</string>
+    <string name="settings_frostHint">Blur behind bars, sheets and dialogs</string>
     <string name="settings_dayOfMonth">Day %1$d</string>
     <string name="stats_weekdayAvg">Average mood by weekday</string>
+    <string name="settings_systemFont">System font</string>
+    <string name="settings_systemFontHint">Turn off to use Roboto Flex</string>
+    <string name="settings_hideDock">Hide dock when scrolling</string>
+    <string name="settings_hideDockHint">Scroll up to bring it back</string>
+    <string name="settings_remindDailyHint">Skipped if you already checked in</string>
+    <string name="settings_day">Send on</string>
+    <string name="settings_dataSummary">Check-ins: %1$d · Activities: %2$d · Moods: %3$d</string>
+    <string name="settings_exportJson">Export JSON</string>
+    <string name="settings_exportCsv">Export CSV</string>
+    <string name="settings_importData">Import data</string>
+    <string name="settings_importHint">Import JSON, CSV or .zip. Imports merge and never delete anything.</string>
+    <string name="common_back">Back</string>
 </resources>

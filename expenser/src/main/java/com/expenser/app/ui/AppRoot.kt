@@ -93,7 +93,7 @@ private val DRAWER = listOf(
     Dest(ROUTE_WALLETS, R.string.nav_wallets, Icons.Rounded.AccountBalanceWallet),
     Dest(ROUTE_SETTINGS, R.string.nav_settings, Icons.Rounded.Settings),
 )
-private val BOTTOM = listOf(ROUTE_DASHBOARD, ROUTE_TRANSACTIONS, ROUTE_CAFE, ROUTE_STATS, ROUTE_SETTINGS).map { r -> DRAWER.first { it.route == r } }
+private val BOTTOM = listOf(ROUTE_DASHBOARD, ROUTE_TRANSACTIONS, ROUTE_STATS, ROUTE_CAFE, ROUTE_SETTINGS).map { r -> DRAWER.first { it.route == r } }
 
 @Composable
 fun AppRoot(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled: () -> Unit) {
@@ -114,7 +114,9 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
     val navRoute = backStack?.destination?.route ?: ROUTE_TABS
     // The four bottom tabs live in one pager so a slow swipe drags the next screen into view.
     val pager = rememberPagerState(pageCount = { BOTTOM.size })
-    val route = if (navRoute == ROUTE_TABS) BOTTOM[pager.currentPage].route else navRoute
+    // The tab being navigated to is highlighted at once, not every page passed on the way.
+    var pendingTab by remember { mutableStateOf<Int?>(null) }
+    val route = if (navRoute == ROUTE_TABS) BOTTOM[pendingTab ?: pager.targetPage].route else navRoute
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -157,7 +159,14 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
         val tab = BOTTOM.indexOfFirst { it.route == r }
         if (tab >= 0) {
             if (navRoute != ROUTE_TABS) { nav.popBackStack(ROUTE_TABS, false); scope.launch { pager.scrollToPage(tab) } }
-            else scope.launch { pager.animateScrollToPage(tab, animationSpec = tween(360, easing = FastOutSlowInEasing)) }
+            else scope.launch {
+                pendingTab = tab
+                try {
+                    // Far jumps start next to the target so the screens in between are never built.
+                    if (kotlin.math.abs(tab - pager.currentPage) > 1) pager.scrollToPage(if (tab > pager.currentPage) tab - 1 else tab + 1)
+                    pager.animateScrollToPage(tab, animationSpec = tween(320, easing = FastOutSlowInEasing))
+                } finally { if (pendingTab == tab) pendingTab = null }
+            }
         } else nav.navigate(r) { popUpTo(ROUTE_TABS); launchSingleTop = true }
     }
 
@@ -181,7 +190,7 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
     var confirmSignOut by remember { mutableStateOf(false) }
     val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val title = DRAWER.firstOrNull { it.route == route }?.label ?: R.string.app_name
-    val showFab = route == ROUTE_DASHBOARD || route == ROUTE_TRANSACTIONS || route == ROUTE_CAFE
+    val showFab = route == ROUTE_TRANSACTIONS
 
     // Frosted glass: bars and drawer blur the content behind them (phones in landscape keep solid bars).
     val glass = settings.glass && !landscape
