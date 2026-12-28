@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">ThemeWall</string>
-    <string name="top_subtitle">%1$s · %2$s mode</string>
 
     <string name="nav_home">Home</string>
     <string name="nav_sets">Sets</string>
@@ -91,18 +90,6 @@
     <string name="palette_cyan">Cyan</string>
     <string name="palette_blue">Blue</string>
 
-    <string name="text_section">Text</string>
-    <string name="font_size">Text size</string>
-    <string name="size_small">Small</string>
-    <string name="size_medium">Medium</string>
-    <string name="size_large">Large</string>
-    <string name="font">Font</string>
-    <string name="font_default">Default</string>
-    <string name="font_roboto_flex">Roboto Flex</string>
-    <string name="font_google_sans_flex">Google Sans Flex</string>
-    <string name="font_inter">Inter</string>
-    <string name="font_roboto">Roboto</string>
-    <string name="font_system">System</string>
 
     <string name="language">Language</string>
     <string name="lang_system">System</string>
@@ -123,8 +110,6 @@
     <string name="about">About</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_intro">Wallpapers that follow your theme. Free and open source.</string>
-    <string name="source_code">Source code</string>
-    <string name="source_code_desc">github.com/minhtrong67/my-kotlin-apps</string>
     <string name="author">Author</string>
     <string name="author_desc">minhtrong67</string>
     <string name="ai_support">AI support</string>
@@ -134,4 +119,9 @@
     <string name="notif_channel_desc">Keeps ThemeWall watching light/dark changes</string>
     <string name="notif_title">ThemeWall is active</string>
     <string name="notif_text">Watching light/dark mode</string>
+    <string name="system_font">Use system font</string>
+    <string name="system_font_desc">Replaces the app’s Roboto Flex</string>
+    <string name="hide_dock">Hide dock on scroll</string>
+    <string name="hide_dock_desc">Scroll up to show it again</string>
+    <string name="scroll_top">Scroll to top</string>
 </resources>

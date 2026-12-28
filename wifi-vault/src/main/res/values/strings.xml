@@ -13,7 +13,6 @@
     <string name="nav_home">Home</string>
     <string name="nav_wifi">Wifi</string>
     <string name="nav_categories">Categories</string>
-    <string name="nav_stats">Statistics</string>
     <string name="nav_settings">Settings</string>
     <string name="auth_google">Continue with Google</string>
     <string name="auth_privacy">Your data stays in your account</string>
@@ -126,10 +125,6 @@
     <string name="color_pink">Pink</string>
     <string name="color_purple">Purple</string>
     <string name="color_indigo">Indigo</string>
-    <string name="settings_font_title">Text size</string>
-    <string name="font_small">Small</string>
-    <string name="font_medium">Medium</string>
-    <string name="font_large">Large</string>
     <string name="settings_lang_title">Language</string>
     <string name="lang_auto">Auto</string>
     <string name="lang_vi">Tiếng Việt</string>
@@ -158,10 +153,8 @@
     <string name="settings_reset_done">Settings reset</string>
     <string name="file_err_json">Invalid JSON file</string>
     <string name="file_err_format">Use a CSV or JSON file</string>
-    <string name="credits_title">Made by</string>
     <string name="credits_author">Author</string>
     <string name="credits_built_with">AI assistant</string>
-    <string name="credits_open_source">Open source · MIT</string>
     <string name="swipe_hint">Swipe right to edit, left to delete</string>
     <string name="auth_signin_title">Sign in to continue</string>
     <string name="auth_feat_sync">Real-time sync</string>
@@ -170,4 +163,15 @@
     <string name="auth_welcome">Welcome</string>
     <string name="stats_tap_hint">Tap a category to see its wifi</string>
     <string name="stats_sheet_empty">No wifi in this category</string>
+    <string name="group_display">Display</string>
+    <string name="group_general">General</string>
+    <string name="group_data">Data</string>
+    <string name="group_about">About</string>
+    <string name="opt_system_font">Use system font</string>
+    <string name="opt_system_font_desc">Follow the font chosen in device settings</string>
+    <string name="opt_glass">Frosted glass</string>
+    <string name="opt_glass_desc">Blur behind the dock and dialogs (Android 12+)</string>
+    <string name="opt_hide_dock">Hide dock on scroll</string>
+    <string name="opt_hide_dock_desc">Scroll up to show it again</string>
+    <string name="about_desc">Save and organize Wi-Fi passwords by category, synced with your Google account.</string>
 </resources>

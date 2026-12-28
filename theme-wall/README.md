@@ -31,7 +31,7 @@ A lightweight, native Android app that swaps your home and lock screen wallpaper
 | ✂️ | **Built-in cropper** | Pan and zoom (pinch or double-tap) in a frame that matches your screen. EXIF rotation is respected. |
 | 🪟 | **Frosted glass** | Translucent, blurred bars and dialogs in the Android 17 style (Android 12+, can be turned off). |
 | 🎨 | **Material You and palettes** | Dynamic color, or ten Material 3 Expressive palettes (Expressive variant, 2025 color spec), in light or dark. |
-| 🔤 | **Text options** | Small / Medium / Large text and five fonts: Roboto Flex (default), Google Sans Flex, Inter, Roboto, or the system font. |
+| 🔤 | **Font** | Roboto Flex by default, with a switch to use the system font. |
 | 🌍 | **Languages** | English, Tiếng Việt, or follow the system. |
 
 ## 🧭 App tour
@@ -41,7 +41,7 @@ A lightweight, native Android app that swaps your home and lock screen wallpaper
 | **Home** | Auto-switch toggle, service status, light/dark previews, apply target (home, lock, both). |
 | **Sets** | All wallpaper sets. Tap to use, long menu to rename or delete, button to add. |
 | **Schedule** | Custom light/dark times and time-of-day images for the active set. |
-| **Settings** | Theme, color, frosted glass, text size and font, language, dimming, background behavior, About. |
+| **Settings** | Wallpaper dimming, background behavior, appearance, language, About. |
 
 Swipe left and right to move between tabs.
 
@@ -141,7 +141,7 @@ theme-wall/
 │   ├── Prefs.kt                 Settings and wallpaper sets
 │   ├── WallpaperApplier.kt      File layout, slots, custom times, applying
 │   └── ThemeWatcherService.kt   Foreground service, alarms, boot receiver
-├── app/src/main/res/font/       Bundled font subsets (4 families)
+├── app/src/main/res/font/       Bundled Roboto Flex subset
 ├── docs/                        Logo and third-party licenses
 └── LICENSE
 ```
@@ -165,13 +165,13 @@ ThemeWall is fully open source. Issues and pull requests are welcome:
 
 ## 📄 License
 
-Released under the [MIT License](LICENSE). The bundled fonts (Roboto Flex, Google Sans Flex, Inter, Roboto) are licensed under the SIL Open Font License 1.1; see [docs/licenses](docs/licenses).
+Released under the [MIT License](LICENSE). The bundled Roboto Flex font is licensed under the SIL Open Font License 1.1; see [docs/licenses](docs/licenses).
 
 ## 💙 Credits
 
 - **Author:** [minhtrong67](https://github.com/minhtrong67)
 - **AI support:** Claude Sonnet 5.5 (Anthropic)
-- Built on Jetpack Compose, Material 3 Expressive, [Haze](https://github.com/chrisbanes/haze) and the Roboto Flex, Google Sans Flex, Inter and Roboto fonts.
+- Built on Jetpack Compose, Material 3 Expressive, [Haze](https://github.com/chrisbanes/haze) and the Roboto Flex font.
 
 <div align="center">
 

@@ -81,9 +81,11 @@ private class Tab(val title: Int, val label: Int, val icon: String)
 private val TABS = listOf(
     Tab(R.string.nav_home, R.string.nav_home, "home"),
     Tab(R.string.nav_calendar_full, R.string.nav_calendar, "calendar_month"),
-    Tab(R.string.nav_van_nien_full, R.string.nav_van_nien, "auto_stories"),
-    Tab(R.string.nav_countdown_full, R.string.nav_countdown, "hourglass_top")
+    Tab(R.string.nav_countdown_full, R.string.nav_countdown, "hourglass_top"),
+    Tab(R.string.nav_settings, R.string.nav_settings, "settings")
 )
+
+private const val SETTINGS_TAB = 3
 
 private class EditorState(val event: PersonalEvent?)
 
@@ -108,19 +110,16 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
     val lang = if (LocalConfiguration.current.locales[0].language == "vi") "vi" else "en"
     val today by rememberToday()
     val pager = rememberPagerState(pageCount = { TABS.size })
-    val drawer = rememberDrawerState(DrawerValue.Closed)
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
 
-    var showSettings by rememberSaveable { mutableStateOf(false) }
     var detail by remember { mutableStateOf<Holiday?>(null) }
     var daySheet by remember { mutableStateOf<LocalDate?>(null) }
     var editor by remember { mutableStateOf<EditorState?>(null) }
     var deleting by remember { mutableStateOf<PersonalEvent?>(null) }
-    var backProgress by remember { mutableFloatStateOf(0f) }
     val refreshed = stringResource(R.string.home_refresh_success)
 
     // Áp dụng ngôn ngữ cho toàn app (Android 13+ dùng LocaleManager, bản cũ dùng AppCompat).
@@ -141,21 +140,10 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
         scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(text, duration = SnackbarDuration.Short) }
     }
     fun goTab(i: Int) {
-        showSettings = false
         scope.launch { pager.animateScrollToPage(i, animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) }
     }
 
-    // Back: đóng Cài đặt (có hiệu ứng thu nhỏ theo cử chỉ back dự đoán), hoặc về tab Trang chủ.
-    PredictiveBackHandler(enabled = showSettings && !drawer.isOpen) { progress ->
-        try {
-            progress.collect { e: BackEventCompat -> backProgress = e.progress }
-            showSettings = false
-            backProgress = 0f
-        } catch (c: CancellationException) {
-            backProgress = 0f
-        }
-    }
-    BackHandler(enabled = !showSettings && pager.currentPage != 0 && !drawer.isOpen) { goTab(0) }
+    BackHandler(enabled = pager.currentPage != 0) { goTab(0) }
 
     val landscape = isLandscape()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -176,7 +164,7 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
             }
         }
     }
-    LaunchedEffect(pager.currentPage, showSettings, hideOnScroll) { barShown = true }
+    LaunchedEffect(pager.currentPage, hideOnScroll) { barShown = true }
     val barHidden by animateFloatAsState(
         if (hideOnScroll && !barShown) 1f else 0f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium), label = "bar-hide"
     )
@@ -184,45 +172,6 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
     val testDenied = stringResource(R.string.settings_notif_denied)
 
     CompositionLocalProvider(LocalShowDock provides { barShown = true }) {
-    ModalNavigationDrawer(
-        drawerState = drawer,
-        gesturesEnabled = (pager.currentPage == 0 && !showSettings) || drawer.isOpen,
-        drawerContent = {
-            val drawerShape = RoundedCornerShape(topEnd = 36.dp, bottomEnd = 36.dp)
-            val drawerGlass = drawer.targetValue == DrawerValue.Open || drawer.isAnimationRunning
-            ModalDrawerSheet(
-                modifier = if (drawerGlass) Modifier.frostedGlass(glass, drawerShape, cs.surfaceContainerLow.copy(alpha = 0.88f), blurRadius = 16.dp) else Modifier,
-                drawerShape = drawerShape,
-                drawerContainerColor = if (drawerGlass) Color.Transparent else cs.surfaceContainerLow,
-                drawerTonalElevation = 0.dp,
-                windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
-            ) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
-                    Row(Modifier.padding(start = 16.dp, top = 24.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Image(painterResource(R.drawable.ic_app_logo), null, Modifier.size(56.dp))
-                        Column(Modifier.padding(start = 14.dp)) {
-                            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                            Text(stringResource(R.string.app_tagline), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-                        }
-                    }
-                    TABS.forEachIndexed { i, t ->
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(t.title)) },
-                            selected = !showSettings && pager.currentPage == i,
-                            icon = { AppIcon(t.icon, filled = !showSettings && pager.currentPage == i) },
-                            onClick = { scope.launch { drawer.close() }; goTab(i) },
-                            shape = CircleShape
-                        )
-                    }
-                    NavigationDrawerItem(
-                        label = { Text(stringResource(R.string.nav_settings)) }, selected = showSettings,
-                        icon = { AppIcon("settings", filled = showSettings) },
-                        onClick = { scope.launch { drawer.close() }; showSettings = true }, shape = CircleShape
-                    )
-                }
-            }
-        }
-    ) {
         Box(
             Modifier.fillMaxSize().background(cs.surface)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
@@ -230,46 +179,29 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
             Row(Modifier.fillMaxSize()) {
                 if (landscape) {
                     SideRail(
-                        selected = if (showSettings) -1 else pager.currentPage,
-                        onSelect = { if (it != pager.currentPage || showSettings) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); goTab(it) } }
+                        selected = pager.currentPage,
+                        onSelect = { if (it != pager.currentPage) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); goTab(it) } }
                     )
                 }
         Column(Modifier.fillMaxHeight().weight(1f).nestedScroll(scrollConnection).glassSource(glass)) {
                     Header(
-                        title = stringResource(if (showSettings) R.string.nav_settings else TABS[pager.currentPage].title),
-                        themeMode = s.themeMode, settingsOpen = showSettings,
-                        onMenu = { scope.launch { drawer.open() } },
+                        title = stringResource(TABS[pager.currentPage].title),
+                        themeMode = s.themeMode,
                         onTheme = {
                             val next = when (s.themeMode) { "light" -> "dark"; "dark" -> "system"; else -> "light" }
                             vm.update { it.copy(themeMode = next) }
-                        },
-                        onSettings = { showSettings = !showSettings }
+                        }
                     )
                     Box(Modifier.weight(1f)) {
                         HorizontalPager(pager, Modifier.fillMaxSize(), key = { it }) { page ->
                             when (page) {
-                                0 -> HomeScreen(catalog, events, lang, today, bottomInset, { daySheet = it }, { detail = it }, { goTab(3) }, { message(refreshed) })
+                                0 -> HomeScreen(catalog, events, lang, today, bottomInset, { daySheet = it }, { detail = it }, { goTab(2) }, { message(refreshed) })
                                 1 -> CalendarScreen(catalog, events, lang, today, bottomInset) { daySheet = it }
-                                2 -> VanNienScreen(catalog, events, lang, today, bottomInset, { detail = it }, ::message)
-                                else -> CountdownScreen(
+                                2 -> CountdownScreen(
                                     catalog, events, lang, today, bottomInset, { detail = it },
                                     { editor = EditorState(null) }, { editor = EditorState(it) }, { deleting = it }
                                 )
-                            }
-                        }
-                        // Cài đặt trượt vào từ phải; khi back dự đoán sẽ thu nhỏ và dịch theo cử chỉ.
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = showSettings,
-                            enter = slideInHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { it / 3 } + fadeIn(),
-                            exit = slideOutHorizontally { it / 3 } + fadeOut()
-                        ) {
-                            Box(
-                                Modifier.fillMaxSize().background(cs.surface).graphicsLayer {
-                                    val sc = 1f - 0.12f * backProgress
-                                    scaleX = sc; scaleY = sc; translationX = backProgress * 48.dp.toPx(); alpha = 1f - 0.2f * backProgress
-                                }
-                            ) {
-                                SettingsScreen(
+                                SETTINGS_TAB -> SettingsScreen(
                                     s, lang, catalog, { block -> vm.update(block) }, { vm.resetSettings() }, bottomInset, ::message,
                                     onTestNotify = {
                                         if (Reminders.show(ctx, s, catalog, events, test = true)) message(testSent) else message(testDenied)
@@ -285,8 +217,8 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
             if (!landscape) {
                 BottomBar(
                     glass = glass,
-                    selected = if (showSettings) -1 else pager.currentPage,
-                    onSelect = { if (it != pager.currentPage || showSettings) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); goTab(it) } },
+                    selected = pager.currentPage,
+                    onSelect = { if (it != pager.currentPage) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); goTab(it) } },
                     modifier = Modifier.align(Alignment.BottomCenter)
                         .graphicsLayer { translationY = barHidden * (size.height + 96.dp.toPx()); alpha = 1f - barHidden }
                         .padding(start = 16.dp, end = 16.dp, bottom = navBottom + 12.dp)
@@ -296,8 +228,6 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
                 Snackbar(data, shape = RoundedCornerShape(20.dp), containerColor = cs.inverseSurface, contentColor = cs.inverseOnSurface)
             }
         }
-    }
-
     }
 
     // ---- Sheets & dialogs ----
@@ -353,16 +283,12 @@ fun AppRoot(vm: MainViewModel, s: AppSettings, catalog: HolidayCatalog) {
 
 @Composable
 private fun Header(
-    title: String, themeMode: String, settingsOpen: Boolean,
-    onMenu: () -> Unit, onTheme: () -> Unit, onSettings: () -> Unit
+    title: String, themeMode: String,
+    onTheme: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Tip(stringResource(R.string.tip_menu)) {
-            Box(Modifier.size(48.dp).pressable(CircleShape, onClick = onMenu), contentAlignment = Alignment.Center) {
-                AppIcon("menu", tint = cs.onSurface)
-            }
-        }
+        Image(painterResource(R.drawable.ic_app_logo), stringResource(R.string.app_name), Modifier.size(48.dp))
         AnimatedContent(
             title, Modifier.weight(1f).padding(horizontal = 14.dp), label = "title",
             transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) }
@@ -372,42 +298,38 @@ private fun Header(
                 AppIcon(when (themeMode) { "light" -> "light_mode"; "dark" -> "dark_mode"; else -> "brightness_auto" }, tint = cs.onSurface)
             }
         }
-        Spacer(Modifier.width(6.dp))
-        Tip(stringResource(R.string.tip_settings)) {
-            Box(Modifier.size(48.dp).pressable(CircleShape, onClick = onSettings), contentAlignment = Alignment.Center) {
-                AppIcon("settings", tint = cs.onSurface)
-            }
-        }
     }
 }
 
-/** Thanh điều hướng nổi dạng viên thuốc với chỉ báo lò xo. */
+/** Dock nổi: khung viên thuốc có viền, mục đang chọn là viên thuốc ôm cả icon và nhãn. */
 @Composable
 private fun BottomBar(glass: GlassSource, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(36.dp)
-    Box(modifier.fillMaxWidth()) {
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(
-            Modifier.fillMaxWidth()
-                .frostedGlass(glass, shape, cs.surfaceContainerHigh.copy(alpha = 0.84f), blurRadius = 24.dp)
-                .border(1.dp, cs.outlineVariant.copy(alpha = 0.4f), shape)
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly
+            Modifier.widthIn(max = 480.dp).fillMaxWidth()
+                .frostedGlass(glass, CircleShape, cs.surfaceContainer.copy(alpha = 0.92f), blurRadius = 24.dp)
+                .border(1.dp, cs.outlineVariant, CircleShape)
+                .padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             TABS.forEachIndexed { i, t ->
                 val on = i == selected
-                val ind by animateColorAsState(if (on) cs.primaryContainer else cs.primaryContainer.copy(alpha = 0f), spring(stiffness = Spring.StiffnessMedium), label = "ind")
+                val spec = spring<Color>(stiffness = Spring.StiffnessMedium)
+                val fill by animateColorAsState(cs.primaryContainer.copy(alpha = if (on) 0.7f else 0f), spec, label = "fill")
+                val line by animateColorAsState(cs.primary.copy(alpha = if (on) 0.6f else 0f), spec, label = "line")
+                val tint = if (on) cs.onPrimaryContainer else cs.onSurfaceVariant
                 Column(
-                    Modifier.weight(1f).pressable(RoundedCornerShape(24.dp)) { onSelect(i) },
+                    Modifier.weight(1f).pressable(CircleShape) { onSelect(i) }
+                        .clip(CircleShape).background(fill).border(1.5.dp, line, CircleShape)
+                        .padding(vertical = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(Modifier.width(64.dp).height(32.dp).clip(CircleShape).background(ind), contentAlignment = Alignment.Center) {
-                        AppIcon(t.icon, filled = on, tint = if (on) cs.onPrimaryContainer else cs.onSurfaceVariant)
-                    }
+                    AppIcon(t.icon, filled = on, tint = tint)
                     Text(
                         stringResource(t.label), style = MaterialTheme.typography.labelMedium, maxLines = 1,
-                        fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium,
-                        color = if (on) cs.onSurface else cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                        color = tint, modifier = Modifier.padding(top = 4.dp)
                     )
                 }
             }

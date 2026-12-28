@@ -1,6 +1,11 @@
 package com.expenser.app.ui.components
 
 import androidx.compose.animation.*
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.border
 import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateDpAsState
@@ -24,7 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
 /** Room that content keeps free at the bottom for the floating dock. */
-val DockSpace = 80.dp
+val DockSpace = 88.dp
 
 /** Lets a scroll-to-top button bring a hidden dock back. */
 val LocalDockReveal = compositionLocalOf<() -> Unit> { {} }
@@ -32,53 +37,48 @@ val LocalDockReveal = compositionLocalOf<() -> Unit> { {} }
 data class DockItem(val route: String, val label: String, val icon: ImageVector)
 
 /**
- * M3 Expressive floating pill. Every tab width is animated with the same tween, so the widths always add up
- * to the dock width and the pill glides without jumps, however far apart the two tabs are.
+ * M3 Expressive floating pill: every tab shows its icon above its label, all tabs are equally wide and one
+ * outlined indicator slides to the selected tab.
  */
 @Composable
 fun FloatingDock(items: List<DockItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier, glass: Boolean = false) {
     val colors = MaterialTheme.colorScheme
-    val motion = tween<Dp>(DockMillis, easing = FastOutSlowInEasing)
+    val index = items.indexOfFirst { it.route == selected }
     Surface(
-        modifier.widthIn(max = 340.dp).fillMaxWidth(), shape = CircleShape,
+        modifier.widthIn(max = 360.dp).fillMaxWidth(), shape = CircleShape,
         color = if (glass) Color.Transparent else colors.surfaceContainer,
         border = BorderStroke(1.dp, colors.outlineVariant),
         shadowElevation = if (glass) 0.dp else 6.dp,
     ) {
-        BoxWithConstraints(Modifier.height(56.dp).padding(5.dp)) {
-            val hasSelection = items.any { it.route == selected }
-            val wide = 132.dp
-            val narrow = if (hasSelection) (maxWidth - wide) / (items.size - 1) else maxWidth / items.size
+        BoxWithConstraints(Modifier.height(64.dp).padding(6.dp)) {
+            val itemWidth = maxWidth / items.size
+            // Screens outside the tabs have no selection, so the indicator is hidden there.
+            if (index >= 0) {
+                val x by animateDpAsState(itemWidth * index, spring(dampingRatio = 0.85f, stiffness = 380f), label = "dockIndicator")
+                Box(
+                    Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(itemWidth).fillMaxHeight()
+                        .clip(CircleShape).background(colors.secondaryContainer.copy(alpha = 0.7f))
+                        .border(1.dp, colors.primary.copy(alpha = 0.55f), CircleShape),
+                )
+            }
             Row(Modifier.fillMaxSize().selectableGroup()) {
                 items.forEach { item ->
                     val on = item.route == selected
-                    val width by animateDpAsState(if (on) wide else narrow, motion, label = "dockWidth")
-                    val container by animateColorAsState(
-                        if (on) colors.secondaryContainer else colors.secondaryContainer.copy(alpha = 0f), tween(DockMillis), label = "dockFill",
-                    )
-                    val tint by animateColorAsState(if (on) colors.onSecondaryContainer else colors.onSurfaceVariant, tween(DockMillis), label = "dockTint")
-                    Row(
-                        Modifier.width(width).fillMaxHeight().clip(CircleShape).background(container)
-                            .selectable(on, role = Role.Tab) { onSelect(item.route) },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
+                    val tint by animateColorAsState(if (on) colors.onSecondaryContainer else colors.onSurfaceVariant, tween(220), label = "dockTint")
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().clip(CircleShape).selectable(on, role = Role.Tab) { onSelect(item.route) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
                     ) {
-                        Icon(item.icon, if (on) null else item.label, Modifier.requiredSize(24.dp), tint = tint)
-                        AnimatedVisibility(
-                            on,
-                            enter = expandHorizontally(tween(DockMillis, easing = FastOutSlowInEasing)) + fadeIn(tween(DockMillis)),
-                            exit = shrinkHorizontally(tween(DockMillis, easing = FastOutSlowInEasing)) + fadeOut(tween(DockMillis / 2)),
-                        ) {
-                            Text(
-                                item.label, Modifier.padding(start = 6.dp).widthIn(max = 86.dp), color = tint,
-                                style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        Icon(item.icon, null, Modifier.requiredSize(22.dp), tint = tint)
+                        Text(
+                            item.label, Modifier.padding(start = 2.dp, top = 2.dp, end = 2.dp), color = tint,
+                            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 14.sp, letterSpacing = 0.sp),
+                            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
         }
     }
 }
-
-private const val DockMillis = 300

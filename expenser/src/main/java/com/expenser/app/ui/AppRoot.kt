@@ -93,7 +93,7 @@ private val DRAWER = listOf(
     Dest(ROUTE_WALLETS, R.string.nav_wallets, Icons.Rounded.AccountBalanceWallet),
     Dest(ROUTE_SETTINGS, R.string.nav_settings, Icons.Rounded.Settings),
 )
-private val BOTTOM = listOf(ROUTE_DASHBOARD, ROUTE_TRANSACTIONS, ROUTE_STATS, ROUTE_CAFE, ROUTE_SETTINGS).map { r -> DRAWER.first { it.route == r } }
+private val BOTTOM = listOf(ROUTE_DASHBOARD, ROUTE_TRANSACTIONS, ROUTE_STATS, ROUTE_SETTINGS).map { r -> DRAWER.first { it.route == r } }
 
 @Composable
 fun AppRoot(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled: () -> Unit) {
@@ -294,6 +294,7 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
                     popEnterTransition = { fadeIn(tween(300, easing = FastOutSlowInEasing)) + scaleIn(tween(320, easing = FastOutSlowInEasing), initialScale = 0.96f) },
                     popExitTransition = { fadeOut(tween(200)) },
                 ) {
+                    composable(ROUTE_CAFE) { CafeScreen(vm, onEdit = { form = TxFormRequest(editing = it) }) }
                     composable(ROUTE_TABS) {
                         HorizontalPager(pager, Modifier.fillMaxSize().nestedScroll(drawerPull).pointerInput(pager, drawer) {
                             // Swipe left-to-right anywhere on the Overview tab -> open the sidebar.
@@ -318,7 +319,6 @@ private fun MainShell(vm: MainViewModel, launchAdd: String?, onLaunchAddHandled:
                                 ROUTE_DASHBOARD -> DashboardScreen(vm, onAdd = { form = TxFormRequest() }, onEdit = { form = TxFormRequest(editing = it) }, onViewAll = { go(ROUTE_TRANSACTIONS) })
                                 ROUTE_TRANSACTIONS -> TransactionsScreen(vm, onEdit = { form = TxFormRequest(editing = it) })
                                 ROUTE_STATS -> StatisticsScreen(vm, onEdit = { form = TxFormRequest(editing = it) })
-                                ROUTE_CAFE -> CafeScreen(vm, onEdit = { form = TxFormRequest(editing = it) })
                                 else -> SettingsScreen(vm)
                             }
                         }

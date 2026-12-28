@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Calendar Pro</string>
-    <string name="app_tagline">Âm lịch &amp; vạn niên</string>
+    <string name="app_tagline">Lịch âm dương</string>
     <string name="nav_home">Trang chủ</string>
     <string name="nav_calendar">Lịch</string>
     <string name="nav_calendar_full">Lịch âm dương</string>
-    <string name="nav_van_nien">Vạn Niên</string>
-    <string name="nav_van_nien_full">Lịch vạn niên</string>
     <string name="nav_countdown">Đếm ngược</string>
     <string name="nav_countdown_full">Đếm ngược</string>
     <string name="nav_settings">Cài đặt</string>
@@ -74,17 +72,8 @@
     <string name="events_delete_title">Xoá sự kiện?</string>
     <string name="events_delete_body" formatted="true">\"%1$s\" sẽ bị xoá khỏi thiết bị này.</string>
     <string name="events_lunar_note">Tự quy đổi sang dương lịch mỗi năm.</string>
-    <string name="van_nien_subtitle">Tra cứu và quy đổi ngày</string>
-    <string name="van_nien_from_solar">Từ Dương lịch</string>
-    <string name="van_nien_from_lunar">Từ Âm lịch</string>
-    <string name="van_nien_day">Ngày</string>
-    <string name="van_nien_month">Tháng</string>
-    <string name="van_nien_year">Năm</string>
-    <string name="van_nien_submit">Xem chi tiết vạn niên</string>
     <string name="van_nien_invalid_solar">Ngày dương lịch không hợp lệ.</string>
     <string name="van_nien_invalid_lunar">Ngày âm lịch không hợp lệ.</string>
-    <string name="van_nien_converted_to_lunar">Đã quy đổi sang âm lịch.</string>
-    <string name="van_nien_converted_to_solar">Đã quy đổi sang dương lịch.</string>
     <string name="countdown_desc">Đếm ngược ngày lễ và sự kiện.</string>
     <string name="countdown_filter_all">Tất cả</string>
     <string name="countdown_empty">Không có sự kiện nào trong danh mục này.</string>
@@ -180,9 +169,7 @@
     <string name="notif_tomorrow" formatted="true">Mai: %1$s</string>
     <string name="notif_test_title">Calendar Pro</string>
     <string name="notif_test_body">Thông báo hoạt động tốt.</string>
-    <string name="tip_menu">Menu</string>
     <string name="tip_theme">Đổi giao diện</string>
-    <string name="tip_settings">Cài đặt</string>
     <string name="settings_font_system_title">Font hệ thống</string>
     <string name="settings_font_system_sub">Tắt để dùng font M3E</string>
     <string name="settings_notif_daily_sub">Âm lịch và sao ngày</string>
@@ -200,7 +187,7 @@
     <string name="notif_chay_first">Mùng Một · Ngày chay</string>
     <string name="notif_chay_full">Rằm · Ngày chay</string>
     <string name="notif_lunar_suffix">âm</string>
-    <string name="about_intro">Âm lịch, vạn niên và đếm ngược ngày lễ.</string>
+    <string name="about_intro">Lịch âm dương và đếm ngược ngày lễ.</string>
     <string name="about_version" formatted="true">Phiên bản %1$s · Mã nguồn mở</string>
     <string name="about_author">Tác giả</string>
     <string name="about_ai">AI hỗ trợ</string>

@@ -1,5 +1,9 @@
 package com.minhtrong67.wifivault.ui.theme
 
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontVariation
+import com.minhtrong67.wifivault.R
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -8,16 +12,22 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+@OptIn(ExperimentalTextApi::class)
+private val GoogleSansFlex = FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map {
+        Font(R.font.google_sans_flex, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
+    }
+)
+
 private val Base = Typography()
 
-/**
- * Dùng FONT HỆ THỐNG của thiết bị (FontFamily.Default) cho mọi kiểu chữ.
- * Material3 mặc định dùng FontFamily.SansSerif (Roboto) nên sẽ không theo font người dùng chọn trong Cài đặt máy.
- */
-private fun TextStyle.sys(weight: FontWeight? = null): TextStyle =
-    copy(fontFamily = FontFamily.Default, fontWeight = weight ?: fontWeight)
 
-val AppTypography = Base.copy(
+
+/** systemFont = true dùng font của máy, ngược lại dùng Google Sans Flex (font của M3 Expressive) */
+fun appTypography(systemFont: Boolean): Typography {
+    val family = if (systemFont) FontFamily.Default else GoogleSansFlex
+    fun TextStyle.sys(weight: FontWeight? = null) = copy(fontFamily = family, fontWeight = weight ?: fontWeight)
+    return Base.copy(
     displayLarge = Base.displayLarge.sys(),
     displayMedium = Base.displayMedium.sys(FontWeight.Bold),
     displaySmall = Base.displaySmall.sys(FontWeight.Bold),
@@ -48,7 +58,8 @@ val AppTypography = Base.copy(
     labelLargeEmphasized = Base.labelLargeEmphasized.sys(),
     labelMediumEmphasized = Base.labelMediumEmphasized.sys(),
     labelSmallEmphasized = Base.labelSmallEmphasized.sys(),
-)
+    )
+}
 
 /** Góc bo lớn, mềm — đặc trưng của Material 3 Expressive */
 val AppShapes = Shapes(

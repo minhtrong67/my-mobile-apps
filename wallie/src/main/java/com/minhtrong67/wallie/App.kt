@@ -17,6 +17,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -35,7 +36,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
 
-enum class Dest { Explore, Favorites, Categories, Manage, Settings }
+enum class Dest { Explore, Favorites, Categories, Settings }
 
 @Composable
 fun App(vm: AppViewModel) {
@@ -73,6 +74,8 @@ private fun Root(vm: AppViewModel, prefs: Prefs) {
 
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    var manageOpen by rememberSaveable { mutableStateOf(false) }   // màn Quản lý, mở từ Cài đặt (chỉ admin)
+    val showManage = manageOpen && me?.isAdmin == true
     val spatialOffset = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
 
     // Màn hình chờ: giờ chỉ là nền trống, vòng quay chỉ hiện nếu chờ quá ~0,4s (đa số lần vào app là tức thì → không nháy một vòng quay rồi biến mất).
@@ -86,9 +89,17 @@ private fun Root(vm: AppViewModel, prefs: Prefs) {
             when (st) {
                 0 -> Box(Modifier.fillMaxSize(), Alignment.Center) { if (spinner) LoadingIndicator(Modifier.size(72.dp)) }
                 1 -> LoginScreen(vm)
-                else -> MainScreen(vm, prefs)
+                else -> MainScreen(vm, prefs, overlayOpen = showManage || detail != null || editor != null) { manageOpen = true }
             }
         }
+
+        // Quản lý: nằm dưới lớp chi tiết ảnh / đăng ảnh để hai màn đó mở đè lên được
+        AnimatedVisibility(visible = showManage, enter = fadeIn(fade) + slideInVertically(spatialOffset) { it / 6 }, exit = fadeOut(fade) + slideOutVertically(spatialOffset) { it / 6 }) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                CompositionLocalProvider(LocalNavVisible provides false) { ManageScreen(vm) { manageOpen = false } }
+            }
+        }
+        BackHandler(enabled = showManage) { manageOpen = false }
 
         // Chi tiết ảnh: phóng to + mờ dần
         var lastDetail by remember { mutableStateOf<DetailState?>(null) }
@@ -111,14 +122,12 @@ private fun Root(vm: AppViewModel, prefs: Prefs) {
 }
 
 @Composable
-private fun MainScreen(vm: AppViewModel, prefs: Prefs) {
+private fun MainScreen(vm: AppViewModel, prefs: Prefs, overlayOpen: Boolean, onManage: () -> Unit) {
     val s = LocalS.current
-    val me by vm.me.collectAsStateWithLifecycle()
-    val isAdmin = me?.isAdmin == true
-    val dests = remember(isAdmin) { Dest.entries.filter { it != Dest.Manage || isAdmin } }
+    val dests = Dest.entries
     val pager = rememberPagerState { dests.size }
     val scope = rememberCoroutineScope()
-    BackHandler(enabled = pager.currentPage != 0) { scope.launch { pager.animateScrollToPage(0) } }
+    BackHandler(enabled = pager.currentPage != 0 && !overlayOpen) { scope.launch { pager.animateScrollToPage(0) } }
 
     // Ẩn dock khi cuộn xuống, hiện lại khi cuộn lên (tắt/bật trong Cài đặt)
     var navVisible by remember { mutableStateOf(true) }
@@ -138,7 +147,6 @@ private fun MainScreen(vm: AppViewModel, prefs: Prefs) {
             Dest.Explore -> NavItem(AppIcons.Explore, s.explore)
             Dest.Favorites -> NavItem(AppIcons.Favorite, s.favorites)
             Dest.Categories -> NavItem(AppIcons.Category, s.categories)
-            Dest.Manage -> NavItem(AppIcons.AdminPanelSettings, s.manage)
             Dest.Settings -> NavItem(AppIcons.Settings, s.settings)
         }
     }
@@ -165,8 +173,7 @@ private fun MainScreen(vm: AppViewModel, prefs: Prefs) {
                             Dest.Explore -> ExploreScreen(vm)
                             Dest.Favorites -> FavoritesScreen(vm)
                             Dest.Categories -> CategoriesScreen(vm)
-                            Dest.Manage -> ManageScreen(vm)
-                            Dest.Settings -> SettingsScreen(vm)
+                            Dest.Settings -> SettingsScreen(vm, onManage)
                         }
                     }
                 }

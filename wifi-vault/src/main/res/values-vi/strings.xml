@@ -13,7 +13,6 @@
     <string name="nav_home">Trang chủ</string>
     <string name="nav_wifi">Wifi</string>
     <string name="nav_categories">Danh mục</string>
-    <string name="nav_stats">Thống kê</string>
     <string name="nav_settings">Cài đặt</string>
     <string name="auth_google">Tiếp tục với Google</string>
     <string name="auth_privacy">Dữ liệu chỉ thuộc về bạn</string>
@@ -126,10 +125,6 @@
     <string name="color_pink">Hồng</string>
     <string name="color_purple">Tím</string>
     <string name="color_indigo">Chàm</string>
-    <string name="settings_font_title">Cỡ chữ</string>
-    <string name="font_small">Nhỏ</string>
-    <string name="font_medium">Vừa</string>
-    <string name="font_large">Lớn</string>
     <string name="settings_lang_title">Ngôn ngữ</string>
     <string name="lang_auto">Tự động</string>
     <string name="lang_vi">Tiếng Việt</string>
@@ -158,10 +153,8 @@
     <string name="settings_reset_done">Đã đặt lại cài đặt</string>
     <string name="file_err_json">File JSON không hợp lệ</string>
     <string name="file_err_format">Hãy dùng file CSV hoặc JSON</string>
-    <string name="credits_title">Phát triển bởi</string>
     <string name="credits_author">Tác giả</string>
     <string name="credits_built_with">AI hỗ trợ</string>
-    <string name="credits_open_source">Mã nguồn mở · MIT</string>
     <string name="swipe_hint">Vuốt phải để sửa, vuốt trái để xoá</string>
     <string name="auth_signin_title">Đăng nhập để tiếp tục</string>
     <string name="auth_feat_sync">Đồng bộ realtime</string>
@@ -170,4 +163,15 @@
     <string name="auth_welcome">Chào mừng bạn</string>
     <string name="stats_tap_hint">Chạm vào danh mục để xem wifi</string>
     <string name="stats_sheet_empty">Danh mục này chưa có wifi</string>
+    <string name="group_display">Hiển thị</string>
+    <string name="group_general">Chung</string>
+    <string name="group_data">Dữ liệu</string>
+    <string name="group_about">Giới thiệu</string>
+    <string name="opt_system_font">Dùng font hệ thống</string>
+    <string name="opt_system_font_desc">Theo font bạn chọn trong cài đặt máy</string>
+    <string name="opt_glass">Hiệu ứng kính mờ</string>
+    <string name="opt_glass_desc">Làm mờ nền dock và hộp thoại (Android 12+)</string>
+    <string name="opt_hide_dock">Ẩn dock khi cuộn</string>
+    <string name="opt_hide_dock_desc">Cuộn lên để hiện lại</string>
+    <string name="about_desc">Lưu và quản lý mật khẩu wifi theo danh mục, đồng bộ qua tài khoản Google.</string>
 </resources>

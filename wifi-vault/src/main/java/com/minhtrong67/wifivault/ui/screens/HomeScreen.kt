@@ -1,5 +1,8 @@
 package com.minhtrong67.wifivault.ui.screens
 
+import com.minhtrong67.wifivault.ui.components.LocalDockSpace
+import com.minhtrong67.wifivault.ui.components.LocalFabLift
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,14 +56,14 @@ fun HomeScreen(user: AuthState.SignedIn, vault: VaultUi, onSeeAll: () -> Unit, o
     val recent = remember(vault.wifis) { vault.wifis.sortedByDescending { it.createdAt }.take(5) }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp + LocalDockSpace.current),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         item {
             Column(Modifier.statusBarsPadding().padding(top = 12.dp, start = 4.dp, end = 4.dp)) {
                 Text(
                     if (displayName.isNotEmpty()) stringResource(R.string.home_hello, displayName) else stringResource(R.string.home_hello_anon),
-                    style = MaterialTheme.typography.headlineLargeEmphasized, color = s.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleLargeEmphasized, color = s.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(stringResource(R.string.home_subtitle), style = MaterialTheme.typography.bodyLarge, color = s.onSurfaceVariant)

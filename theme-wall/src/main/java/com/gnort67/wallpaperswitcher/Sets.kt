@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,13 +44,15 @@ private sealed interface SetDialog {
 fun SetsScreen(
     p: Prefs, version: Int, contentPadding: PaddingValues,
     onSelect: (String) -> Unit, onCreate: (String) -> Unit,
-    onRename: (String, String) -> Unit, onDelete: (String) -> Unit
+    onRename: (String, String) -> Unit, onDelete: (String) -> Unit,
+    listState: LazyListState
 ) {
     var dialog by remember { mutableStateOf<SetDialog?>(null) }
     val haptic = LocalHapticFeedback.current
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
+            state = listState,
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp,
                 top = contentPadding.calculateTopPadding() + 16.dp,

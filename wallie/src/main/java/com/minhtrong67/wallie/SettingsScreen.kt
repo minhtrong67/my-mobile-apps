@@ -100,7 +100,7 @@ private fun SeasonTile(season: Int, label: String, selected: Boolean, dark: Bool
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(vm: AppViewModel) {
+fun SettingsScreen(vm: AppViewModel, onManage: () -> Unit) {
     val s = LocalS.current
     val ctx = LocalContext.current
     val p by vm.prefs.collectAsStateWithLifecycle()
@@ -154,8 +154,6 @@ fun SettingsScreen(vm: AppViewModel) {
                     Segmented(listOf(0 to s.system, 1 to s.light, 2 to s.dark), p.theme) { vm.setPref(K.THEME, it) }
                     Text(s.textSize, Modifier.padding(start = 16.dp, top = 8.dp), style = MaterialTheme.typography.labelLarge)
                     Segmented(listOf(0 to s.small, 1 to s.medium, 2 to s.large), p.fontSize) { vm.setPref(K.FONT_SIZE, it) }
-                    SwitchRow(s.styleYou, if (Build.VERSION.SDK_INT >= 31) s.styleHintYou else s.youUnsupported, p.materialYou, enabled = Build.VERSION.SDK_INT >= 31) { vm.setPref(K.MATERIAL_YOU, it) }
-                    SwitchRow(s.styleFrosted, s.styleHintFrosted, p.frosted) { vm.setPref(K.FROSTED, it) }
                     val overridden = seasonOn || (p.materialYou && Build.VERSION.SDK_INT >= 31)
                     Row(Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(s.accentName, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
@@ -177,7 +175,6 @@ fun SettingsScreen(vm: AppViewModel) {
                             ) { if (picked) Icon(AppIcons.Check, null, tint = Color.White) }
                         }
                     }
-                    SwitchRow(s.amoled, null, p.amoled) { vm.setPref(K.AMOLED, it) }
                 }
             }
             item {
@@ -190,16 +187,38 @@ fun SettingsScreen(vm: AppViewModel) {
                         }
                     }
                     if (seasonOn) Text(s.seasonOverrides, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-                    SwitchRow(s.seasonFx, s.seasonFxSub, p.seasonFx, enabled = seasonOn) { vm.setPref(K.SEASON_FX, it) }
                 }
             }
-            item { Section(if (s.vi) "Phông chữ" else "Typography") { SwitchRow(s.systemFont, s.systemFontSub, p.systemFont) { vm.setPref(K.SYSTEM_FONT, it) } } }
+
+            // ───── Tất cả công tắc bật/tắt ─────
             item {
-                Section(s.behavior) {
+                Section(if (s.vi) "Tùy chọn bật/tắt" else "Toggles") {
+                    val you = Build.VERSION.SDK_INT >= 31
+                    SwitchRow(s.styleYou, if (you) s.styleHintYou else s.youUnsupported, p.materialYou, enabled = you) { vm.setPref(K.MATERIAL_YOU, it) }
+                    SwitchRow(s.amoled, null, p.amoled) { vm.setPref(K.AMOLED, it) }
+                    SwitchRow(s.styleFrosted, s.styleHintFrosted, p.frosted) { vm.setPref(K.FROSTED, it) }
+                    SwitchRow(s.seasonFx, s.seasonFxSub, p.seasonFx, enabled = seasonOn) { vm.setPref(K.SEASON_FX, it) }
+                    SwitchRow(s.systemFont, s.systemFontSub, p.systemFont) { vm.setPref(K.SYSTEM_FONT, it) }
                     SwitchRow(s.hideNav, s.hideNavSub, p.hideNav) { vm.setPref(K.HIDE_NAV, it) }
                 }
             }
             item { Section(s.language) { Segmented(listOf("system" to s.system, "vi" to "Tiếng Việt", "en" to "English"), p.lang) { vm.setPref(K.LANG, it) } } }
+            if (me?.isAdmin == true) item {
+                Section(if (s.vi) "Quản trị" else "Admin") {
+                    ListItem(
+                        headlineContent = { Text(s.manage) }, supportingContent = { Text(if (s.vi) "Ảnh nền và danh mục" else "Wallpapers and categories") },
+                        leadingContent = { Icon(AppIcons.AdminPanelSettings, null) },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        modifier = Modifier.clickable { onManage() },
+                    )
+                    if (me?.demo != true && me?.loaded == true && (me?.seedVersion ?: 0) < SEED_VERSION) ListItem(
+                        headlineContent = { Text(s.seedTitle) }, supportingContent = { Text(s.seedSub) },
+                        leadingContent = { Icon(AppIcons.CloudDownload, null) },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        modifier = Modifier.clickable { confirmSeed = true },
+                    )
+                }
+            }
             item {
                 Section(s.storage) {
                     var cleared by remember { mutableStateOf(false) }   // thay toast: dòng phụ đổi thành "Đã xóa"
@@ -212,16 +231,6 @@ fun SettingsScreen(vm: AppViewModel) {
                             loader.memoryCache?.clear(); loader.diskCache?.clear()
                             cleared = true
                         },
-                    )
-                }
-            }
-            if (me?.isAdmin == true && me?.demo != true && me?.loaded == true && (me?.seedVersion ?: 0) < SEED_VERSION) item {
-                Section(s.manage) {
-                    ListItem(
-                        headlineContent = { Text(s.seedTitle) }, supportingContent = { Text(s.seedSub) },
-                        leadingContent = { Icon(AppIcons.CloudDownload, null) },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        modifier = Modifier.clickable { confirmSeed = true },
                     )
                 }
             }

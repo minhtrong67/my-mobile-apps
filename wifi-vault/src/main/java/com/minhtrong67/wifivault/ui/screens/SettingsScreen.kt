@@ -2,6 +2,13 @@
 
 package com.minhtrong67.wifivault.ui.screens
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material3.FilledTonalIconButton
+import com.minhtrong67.wifivault.ui.components.AboutCard
+import com.minhtrong67.wifivault.ui.components.LocalDockSpace
+import com.minhtrong67.wifivault.ui.components.LocalFabLift
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 
 import android.os.Build
@@ -96,11 +103,9 @@ import com.minhtrong67.wifivault.data.ExportKind
 import com.minhtrong67.wifivault.data.ExportRequest
 import com.minhtrong67.wifivault.data.FileFormat
 import com.minhtrong67.wifivault.data.StartPage
-import com.minhtrong67.wifivault.data.TextSize
 import com.minhtrong67.wifivault.data.ThemeMode
 import com.minhtrong67.wifivault.data.VaultUi
 import com.minhtrong67.wifivault.ui.components.ConfirmDialog
-import com.minhtrong67.wifivault.ui.components.CreditsCard
 import com.minhtrong67.wifivault.ui.components.DropdownField
 import com.minhtrong67.wifivault.ui.components.ScreenTopBar
 import com.minhtrong67.wifivault.ui.components.ScrollToTopButton
@@ -138,9 +143,28 @@ private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect:
     }
 }
 
+@Composable
+private fun GroupTitle(title: Int) {
+    Text(stringResource(title), Modifier.padding(start = 8.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+}
+
+@Composable
+private fun SwitchRow(title: Int, desc: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked, null)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(vm: AppViewModel, user: AuthState.SignedIn, settings: AppSettings, vault: VaultUi, listState: LazyListState = rememberLazyListState()) {
+fun SettingsScreen(vm: AppViewModel, user: AuthState.SignedIn, settings: AppSettings, vault: VaultUi, listState: LazyListState = rememberLazyListState(), onOpenStats: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val s = MaterialTheme.colorScheme
@@ -167,12 +191,12 @@ fun SettingsScreen(vm: AppViewModel, user: AuthState.SignedIn, settings: AppSett
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         contentWindowInsets = WindowInsets(0),
         topBar = { ScreenTopBar(stringResource(R.string.settings_title), scroll) },
-        floatingActionButton = { ScrollToTopButton(showTop, { scope.launch { listState.animateScrollToItem(0) } }) },
+        floatingActionButton = { ScrollToTopButton(showTop, { scope.launch { listState.animateScrollToItem(0) } }, Modifier.padding(bottom = LocalFabLift.current)) },
     ) { pad ->
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = pad.calculateTopPadding() + 4.dp, start = 16.dp, end = 16.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(top = pad.calculateTopPadding() + 4.dp, start = 16.dp, end = 16.dp, bottom = 24.dp + LocalDockSpace.current),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // ---- Tài khoản
@@ -190,13 +214,14 @@ fun SettingsScreen(vm: AppViewModel, user: AuthState.SignedIn, settings: AppSett
                             Text(user.name ?: stringResource(R.string.settings_account), style = MaterialTheme.typography.titleMedium, color = s.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             user.email?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = s.onPrimaryContainer.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         }
-                        FilledTonalButton(onClick = { confirmLogout = true }, shapes = ButtonDefaults.shapes(), contentPadding = PaddingValues(horizontal = 14.dp)) {
-                            Icon(Icons.AutoMirrored.Outlined.Logout, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.auth_logout))
+                        FilledTonalIconButton(onClick = { confirmLogout = true }) {
+                            Icon(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.auth_logout))
                         }
                     }
                 }
             }
+
+            item { GroupTitle(R.string.group_display) }
 
             // ---- Giao diện sáng/tối
             item {
@@ -250,19 +275,17 @@ fun SettingsScreen(vm: AppViewModel, user: AuthState.SignedIn, settings: AppSett
                 }
             }
 
-            // ---- Cỡ chữ
             item {
-                SectionCard(Icons.Outlined.FormatSize, stringResource(R.string.settings_font_title), null) {
-                    Segmented(
-                        listOf(
-                            TextSize.SMALL to stringResource(R.string.font_small),
-                            TextSize.MEDIUM to stringResource(R.string.font_medium),
-                            TextSize.LARGE to stringResource(R.string.font_large),
-                        ),
-                        settings.textSize,
-                    ) { vm.setTextSize(it) }
+                Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = s.surfaceContainerLow) {
+                    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                        SwitchRow(R.string.opt_system_font, R.string.opt_system_font_desc, settings.systemFont) { vm.setSystemFont(it) }
+                        SwitchRow(R.string.opt_glass, R.string.opt_glass_desc, settings.glass) { vm.setGlass(it) }
+                        SwitchRow(R.string.opt_hide_dock, R.string.opt_hide_dock_desc, settings.hideDock) { vm.setHideDock(it) }
+                    }
                 }
             }
+
+            item { GroupTitle(R.string.group_general) }
 
             // ---- Ngôn ngữ
             item {
@@ -283,7 +306,7 @@ fun SettingsScreen(vm: AppViewModel, user: AuthState.SignedIn, settings: AppSett
                 SectionCard(Icons.Outlined.Home, stringResource(R.string.settings_start_title), null) {
                     val labels = mapOf(
                         StartPage.HOME to R.string.nav_home, StartPage.WIFI to R.string.nav_wifi, StartPage.CATEGORIES to R.string.nav_categories,
-                        StartPage.STATS to R.string.nav_stats, StartPage.SETTINGS to R.string.nav_settings,
+                        StartPage.SETTINGS to R.string.nav_settings,
                     )
                     DropdownField(
                         label = null,
@@ -293,6 +316,19 @@ fun SettingsScreen(vm: AppViewModel, user: AuthState.SignedIn, settings: AppSett
                         isSelected = { it == settings.startPage },
                         onSelect = { vm.setStartPage(it) },
                     )
+                }
+            }
+
+            item { GroupTitle(R.string.group_data) }
+
+            item {
+                Surface(onClick = onOpenStats, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = s.surfaceContainerLow) {
+                    Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.BarChart, null, tint = s.primary)
+                        Spacer(Modifier.width(16.dp))
+                        Text(stringResource(R.string.stats_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Icon(Icons.Outlined.ChevronRight, null)
+                    }
                 }
             }
 
@@ -327,15 +363,20 @@ fun SettingsScreen(vm: AppViewModel, user: AuthState.SignedIn, settings: AppSett
                 }
             }
 
-            // ---- Đặt lại
             item {
-                OutlinedButton(onClick = { confirmReset = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                    Icon(Icons.Outlined.RestartAlt, null, Modifier.size(18.dp), tint = s.error); Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.settings_reset_title), color = s.error)
+                Button(
+                    onClick = { confirmReset = true }, shapes = ButtonDefaults.shapes(),
+                    colors = ButtonDefaults.buttonColors(containerColor = s.error, contentColor = s.onError),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) {
+                    Icon(Icons.Outlined.RestartAlt, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.settings_reset_title))
                 }
             }
 
-            item { CreditsCard(Modifier.padding(top = 4.dp)) }
+            item { GroupTitle(R.string.group_about) }
+
+            item { AboutCard() }
         }
     }
 

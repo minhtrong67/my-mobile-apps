@@ -2,6 +2,9 @@
 
 package com.minhtrong67.wifivault.ui.components
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 
 import androidx.compose.animation.AnimatedVisibility
@@ -55,10 +58,11 @@ import com.minhtrong67.wifivault.R
 /** Thanh tiêu đề gọn (không có vùng trống phía trên như LargeTopAppBar) */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScreenTopBar(title: String, scrollBehavior: TopAppBarScrollBehavior, actions: @Composable RowScope.() -> Unit = {}) {
+fun ScreenTopBar(title: String, scrollBehavior: TopAppBarScrollBehavior, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
     TopAppBar(
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         actions = actions,
+        navigationIcon = { if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) } },
         scrollBehavior = scrollBehavior,
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.background,
@@ -70,13 +74,14 @@ fun ScreenTopBar(title: String, scrollBehavior: TopAppBarScrollBehavior, actions
 /** Nút "lên đầu trang" — hiện khi đã cuộn xa */
 @Composable
 fun ScrollToTopButton(visible: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val showDock = LocalShowDock.current
     AnimatedVisibility(visible, modifier, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
-        SmallFloatingActionButton(
-            onClick = onClick,
-            shape = RoundedCornerShape(14.dp),
+        FloatingActionButton(
+            onClick = { showDock(); onClick() },
+            shape = RoundedCornerShape(18.dp),
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        ) { Icon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.scroll_top)) }
+        ) { Icon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.scroll_top), Modifier.size(30.dp)) }
     }
 }
 

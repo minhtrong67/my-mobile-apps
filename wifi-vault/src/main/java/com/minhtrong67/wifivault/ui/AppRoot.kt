@@ -2,6 +2,24 @@
 
 package com.minhtrong67.wifivault.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import com.minhtrong67.wifivault.ui.components.*
 import android.graphics.Color as AColor
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -81,16 +99,13 @@ fun WifiVaultApp(vm: AppViewModel) {
         var lastUser by remember { mutableStateOf<AuthState.SignedIn?>(null) }
         (auth as? AuthState.SignedIn)?.let { lastUser = it }
 
-        // Splash thương hiệu hiện tối thiểu một khoảng ngắn → không bị chớp rồi biến mất khi đăng nhập xong quá nhanh
-        // rememberSaveable: đổi ngôn ngữ / xoay màn hình (activity dựng lại) không hiện lại splash
-        var splashDone by rememberSaveable { mutableStateOf(false) }
-        LaunchedEffect(Unit) { if (!splashDone) { delay(800); splashDone = true } }
         val phase = when {
-            auth is AuthState.Loading || !splashDone -> 0
+            auth is AuthState.Loading -> 0
             auth is AuthState.SignedOut -> 1
             else -> 2
         }
 
+        CompositionLocalProvider(LocalGlass provides s.glass) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             AnimatedContent(
                 targetState = phase,
@@ -103,6 +118,7 @@ fun WifiVaultApp(vm: AppViewModel) {
                     else -> lastUser?.let { MainScaffold(vm, it, s) }
                 }
             }
+        }
         }
     }
 }
@@ -126,7 +142,6 @@ private val Tabs = listOf(
     Tab("home", R.string.nav_home, Icons.Outlined.Home, Icons.Filled.Home),
     Tab("wifi", R.string.nav_wifi, Icons.Outlined.Wifi, Icons.Filled.Wifi),
     Tab("categories", R.string.nav_categories, Icons.Outlined.Sell, Icons.Filled.Sell),
-    Tab("stats", R.string.nav_stats, Icons.Outlined.BarChart, Icons.Filled.BarChart),
     Tab("settings", R.string.nav_settings, Icons.Outlined.Settings, Icons.Filled.Settings),
 )
 
@@ -157,29 +172,38 @@ private fun MainScaffold(vm: AppViewModel, user: AuthState.SignedIn, settings: A
         }
     }
 
-    Scaffold(
-        contentWindowInsets = WindowInsets(0),
-        snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = {
-            // Thanh điều hướng Expressive (hình viên thuốc, chuyển động lò xo)
-            ShortNavigationBar {
-                Tabs.forEachIndexed { i, t ->
-                    val selected = pager.currentPage == i
-                    ShortNavigationBarItem(
-                        selected = selected,
-                        onClick = { if (!selected) go(i) },
-                        icon = { Icon(if (selected) t.selectedIcon else t.icon, null) },
-                        label = { Text(stringResource(t.label)) },
-                    )
-                }
+    var showStats by rememberSaveable { mutableStateOf(false) }
+    BackHandler(showStats) { showStats = false }
+
+    var scrolledDown by remember { mutableStateOf(false) }
+    LaunchedEffect(pager.currentPage, settings.hideDock) { scrolledDown = false }
+    val dockScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (consumed.y < -6f) scrolledDown = true else if (consumed.y > 6f || available.y > 0f) scrolledDown = false
+                return Offset.Zero
             }
-        },
-    ) { pad ->
+        }
+    }
+    val hidden by animateFloatAsState(if (settings.hideDock && scrolledDown) 1f else 0f, label = "dockHide")
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val dockSpace = navInset + 84.dp
+    val backdrop = rememberGraphicsLayer()
+    val background = MaterialTheme.colorScheme.background
+
+    CompositionLocalProvider(
+        LocalShowDock provides { scrolledDown = false },
+        LocalDockSpace provides dockSpace,
+        LocalFabLift provides lerp(dockSpace, navInset, hidden.coerceIn(0f, 1f)),
+    ) {
+    Box(Modifier.fillMaxSize()) {
+        val source = if (settings.glass && canBlur) Modifier.glassSource(backdrop) else Modifier
+        Box(Modifier.fillMaxSize().then(source).background(background).nestedScroll(dockScroll)) {
         // Vuốt ngang để chuyển màn hình; chỉ dựng trang hiện tại + trang kế bên (nhẹ hơn nhiều lúc khởi động)
         HorizontalPager(
             state = pager,
-            modifier = Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()),
-            beyondViewportPageCount = 1,
+            modifier = Modifier.fillMaxSize(),
+            beyondViewportPageCount = 0,
             key = { Tabs[it].route },
         ) { page ->
             when (Tabs[page].route) {
@@ -190,9 +214,23 @@ private fun MainScaffold(vm: AppViewModel, user: AuthState.SignedIn, settings: A
                 )
                 "wifi" -> WifiScreen(vm, vault, filters, wifiList)
                 "categories" -> CategoriesScreen(vm, vault, catList)
-                "stats" -> StatsScreen(vm, vault, statsList)
-                else -> SettingsScreen(vm, user, settings, vault, settingsList)
+                else -> SettingsScreen(vm, user, settings, vault, settingsList, onOpenStats = { showStats = true })
             }
         }
+        }
+        if (!showStats) FloatingDock(
+            Tabs.map { DockItem(stringResource(it.label), it.icon, it.selectedIcon) },
+            pager.currentPage, { go(it) }, backdrop,
+            Modifier.align(Alignment.BottomCenter)
+                .offset { IntOffset(0, (hidden * dockSpace.toPx()).toInt()) }
+                .navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+        )
+        if (showStats) Surface(Modifier.fillMaxSize(), color = background) {
+            CompositionLocalProvider(LocalDockSpace provides navInset, LocalFabLift provides navInset) {
+                StatsScreen(vm, vault, statsList, onBack = { showStats = false })
+            }
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (showStats) navInset else dockSpace))
+    }
     }
 }

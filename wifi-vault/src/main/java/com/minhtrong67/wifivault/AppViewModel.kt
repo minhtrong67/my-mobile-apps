@@ -20,7 +20,6 @@ import com.minhtrong67.wifivault.data.ReportExporter
 import com.minhtrong67.wifivault.data.ReportSlice
 import com.minhtrong67.wifivault.data.SettingsRepository
 import com.minhtrong67.wifivault.data.StartPage
-import com.minhtrong67.wifivault.data.TextSize
 import com.minhtrong67.wifivault.data.ThemeMode
 import com.minhtrong67.wifivault.data.VaultRepository
 import com.minhtrong67.wifivault.data.VaultUi
@@ -69,7 +68,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** null = đang đọc cài đặt (splash vẫn hiển thị để tránh nháy sai màu) */
     val settings = settingsRepo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val authState: StateFlow<AuthState> = authRepo.state.stateIn(viewModelScope, SharingStarted.Eagerly, AuthState.Loading)
+    val authState: StateFlow<AuthState> = authRepo.state.stateIn(viewModelScope, SharingStarted.Eagerly, authRepo.current())
 
     private val _events = Channel<Msg>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
@@ -108,7 +107,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setTheme(v: ThemeMode) { viewModelScope.launch { settingsRepo.setTheme(v) } }
     fun setSeed(v: Int) { viewModelScope.launch { settingsRepo.setSeed(v) } }
     fun setDynamic(v: Boolean) { viewModelScope.launch { settingsRepo.setDynamic(v) } }
-    fun setTextSize(v: TextSize) { viewModelScope.launch { settingsRepo.setTextSize(v) } }
+    fun setSystemFont(v: Boolean) { viewModelScope.launch { settingsRepo.setSystemFont(v) } }
+    fun setHideDock(v: Boolean) { viewModelScope.launch { settingsRepo.setHideDock(v) } }
+    fun setGlass(v: Boolean) { viewModelScope.launch { settingsRepo.setGlass(v) } }
     fun setStartPage(v: StartPage) { viewModelScope.launch { settingsRepo.setStartPage(v) } }
     fun resetSettings() { viewModelScope.launch { settingsRepo.reset(); say(R.string.settings_reset_done) } }
 

@@ -282,7 +282,7 @@ fun MyEventsCard(info: DayInfo, modifier: Modifier = Modifier) {
     }
 }
 
-/** Nội dung vạn niên đầy đủ của một ngày (dùng ở Trang chủ, Vạn niên và bottom sheet của Lịch). */
+/** Nội dung vạn niên đầy đủ của một ngày (dùng ở Trang chủ và bottom sheet của Lịch). */
 @Composable
 fun DayDetailContent(
     info: DayInfo, catalog: HolidayCatalog, lang: String, onHoliday: (Holiday) -> Unit,

@@ -1,5 +1,6 @@
 package com.minhtrong67.wifivault.ui.theme
 
+import androidx.compose.runtime.remember
 import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -44,16 +45,13 @@ fun WifiVaultTheme(settings: AppSettings, content: @Composable () -> Unit) {
         else -> seeded
     }
 
-    val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * settings.textSize.scale)) {
-        MaterialExpressiveTheme(
-            colorScheme = target.animated(),
-            motionScheme = MotionScheme.expressive(), // lò xo "nảy" mềm cho mọi chuyển động của component
-            shapes = AppShapes,
-            typography = AppTypography,
-            content = content,
-        )
-    }
+    MaterialExpressiveTheme(
+        colorScheme = target.animated(),
+        motionScheme = MotionScheme.expressive(), // lò xo "nảy" mềm cho mọi chuyển động của component
+        shapes = AppShapes,
+        typography = remember(settings.systemFont) { appTypography(settings.systemFont) },
+        content = content,
+    )
 }
 
 /** Chuyển màu mượt khi đổi chế độ sáng/tối hoặc màu chủ đề */

@@ -41,7 +41,7 @@ private sealed interface CatDialog {
 
 /** Màn hình admin: quản lý toàn bộ ảnh · quản lý danh mục (2 góc nhìn ngang hàng → Tabs). Chỉ admin đăng ảnh nên không còn hàng chờ duyệt. */
 @Composable
-fun ManageScreen(vm: AppViewModel) {
+fun ManageScreen(vm: AppViewModel, onBack: () -> Unit) {
     val s = LocalS.current
     val all = vm.approved.collectAsStateWithLifecycle().value.orEmpty()
     val cats by vm.cats.collectAsStateWithLifecycle()
@@ -54,7 +54,10 @@ fun ManageScreen(vm: AppViewModel) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             Spacer(Modifier.height(statusTopInset()))
-            PageHeader(s.manage, s.count(all.size), Modifier.padding(horizontal = 16.dp))
+            Row(Modifier.padding(start = 8.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onBack) { Icon(AppIcons.KeyboardArrowUp, if (s.vi) "Quay lại" else "Back", Modifier.graphicsLayer { rotationZ = -90f }) }
+                PageHeader(s.manage, s.count(all.size), Modifier.weight(1f))
+            }
             PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {
                 listOf(s.allTab, s.catsTab).forEachIndexed { i, label ->
                     Tab(selected = tab == i, onClick = { tab = i }, text = { Text(label, maxLines = 1) })

@@ -1,5 +1,8 @@
 package com.minhtrong67.wifivault.ui.screens
 
+import com.minhtrong67.wifivault.ui.components.LocalDockSpace
+import com.minhtrong67.wifivault.ui.components.LocalFabLift
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -103,7 +106,7 @@ fun CategoriesScreen(vm: AppViewModel, vault: VaultUi, listState: LazyListState 
         contentWindowInsets = WindowInsets(0),
         topBar = { ScreenTopBar(stringResource(R.string.cat_title), scroll) },
         floatingActionButton = {
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.padding(bottom = LocalFabLift.current), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ScrollToTopButton(showTop, { scope.launch { listState.animateScrollToItem(0) } })
                 ExtendedFloatingActionButton(
                     onClick = { dialog = CatDialog(null) },
@@ -118,7 +121,7 @@ fun CategoriesScreen(vm: AppViewModel, vault: VaultUi, listState: LazyListState 
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = pad.calculateTopPadding() + 4.dp, start = 16.dp, end = 16.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(top = pad.calculateTopPadding() + 4.dp, start = 16.dp, end = 16.dp, bottom = 96.dp + LocalDockSpace.current),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (!vault.loading && vault.categories.isNotEmpty()) {

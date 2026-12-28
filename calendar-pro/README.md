@@ -4,7 +4,7 @@
 
 # Calendar Pro
 
-**Vietnamese lunar-solar calendar, almanac and holiday countdown — native Android.**
+**Vietnamese lunar-solar calendar and holiday countdown — native Android.**
 Built with Kotlin, Jetpack Compose and Material 3 Expressive. 100% open source, 100% offline.
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
@@ -28,7 +28,7 @@ Built with Kotlin, Jetpack Compose and Material 3 Expressive. 100% open source, 
 |---|---|---|
 | 🏠 | **Home** | Week strip, today's lunar date, can-chi, day star, travel directions, lucky hours, upcoming events |
 | 📅 | **Calendar** | Swipeable month grid with lunar dates, holidays, vegetarian days and your own events |
-| 📖 | **Almanac** | Convert solar ⇄ lunar dates and read the full almanac for any day (1900–2100) |
+| 📖 | **Day details** | Lunar date and almanac info for each day |
 | ⏳ | **Countdown** | Live countdown to holidays and personal events, plus year-progress (solar / lunar) |
 | 🔔 | **Reminders** | One short notification at your chosen time: daily summary, vegetarian days, holidays you pick, your own events |
 | 🎨 | **Material You** | Dynamic color from your wallpaper, or pick one of 19 Material accent colors |

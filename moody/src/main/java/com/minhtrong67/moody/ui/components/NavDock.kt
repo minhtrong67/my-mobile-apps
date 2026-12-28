@@ -1,17 +1,14 @@
 package com.minhtrong67.moody.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.widthIn
@@ -45,9 +42,9 @@ val LocalDockShift = compositionLocalOf<() -> Float> { { 0f } }
 class DockItem(val label: String, val icon: ImageVector, val activeIcon: ImageVector)
 
 /**
- * Floating pill navigation dock: icons only, the selected destination widens into a pill with its label.
- * Icons use requiredSize, so a long label is ellipsized and never squeezes the icon.
- * [modifier] is applied to the pill itself (after its size), e.g. for [frostedDock].
+ * Floating pill navigation dock: every destination shows its icon above its label,
+ * the selected one sits in a tinted, outlined pill.
+ * [modifier] is applied to the dock itself (after its size), e.g. for [frostedDock].
  */
 @Composable
 fun NavDock(items: List<DockItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -56,27 +53,28 @@ fun NavDock(items: List<DockItem>, selected: Int, onSelect: (Int) -> Unit, modif
         shape = CircleShape,
         color = cs.surfaceContainer.copy(alpha = glassAlpha()),
         border = BorderStroke(1.dp, cs.outlineVariant),
-        modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth().height(60.dp).then(modifier),
+        // 94dp per destination (less on narrow screens); grows in height with large system fonts.
+        modifier = Modifier.widthIn(max = 94.dp * items.size + 12.dp).fillMaxWidth().heightIn(min = 64.dp).then(modifier),
     ) {
         Row(Modifier.padding(6.dp).selectableGroup()) {
             items.forEachIndexed { i, item ->
                 val sel = i == selected
-                val weight by animateFloatAsState(if (sel) 2.3f else 1f, spring(0.8f, Spring.StiffnessMediumLow), label = "dockWeight")
-                val bg by animateColorAsState(if (sel) cs.secondaryContainer else Color.Transparent, label = "dockBg")
-                val fg by animateColorAsState(if (sel) cs.onSecondaryContainer else cs.onSurfaceVariant, label = "dockFg")
-                Row(
-                    Modifier.weight(weight).fillMaxHeight().clip(CircleShape).background(bg)
+                val bg by animateColorAsState(if (sel) cs.primary.copy(alpha = 0.18f) else Color.Transparent, label = "dockBg")
+                val outline by animateColorAsState(if (sel) cs.primary.copy(alpha = 0.55f) else Color.Transparent, label = "dockOutline")
+                val fg by animateColorAsState(if (sel) cs.primary else cs.onSurfaceVariant, label = "dockFg")
+                Column(
+                    Modifier.weight(1f).heightIn(min = 52.dp).clip(CircleShape).background(bg)
+                        .border(1.dp, outline, CircleShape)
                         .selectable(selected = sel, role = Role.Tab, onClick = { onSelect(i) })
-                        .padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(if (sel) item.activeIcon else item.icon, if (sel) null else item.label, Modifier.requiredSize(24.dp), tint = fg)
-                    AnimatedVisibility(sel) {
-                        Text(
-                            item.label, Modifier.padding(start = 8.dp), color = fg, style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Icon(if (sel) item.activeIcon else item.icon, null, Modifier.requiredSize(24.dp), tint = fg)
+                    Text(
+                        item.label, Modifier.padding(top = 2.dp), color = fg, style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

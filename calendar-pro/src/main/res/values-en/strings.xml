@@ -7,8 +7,6 @@
     <string name="nav_home">Home</string>
     <string name="nav_calendar">Calendar</string>
     <string name="nav_calendar_full">Lunar Calendar</string>
-    <string name="nav_van_nien">Almanac</string>
-    <string name="nav_van_nien_full">Perpetual Almanac</string>
     <string name="nav_countdown">Countdown</string>
     <string name="nav_countdown_full">Countdown</string>
     <string name="nav_settings">Settings</string>
@@ -88,19 +86,8 @@
     <string name="events_delete_title">Delete event?</string>
     <string name="events_delete_body" formatted="true">\"%1$s\" will be removed from this device.</string>
     <string name="events_lunar_note">Lunar dates convert to solar every year.</string>
-    <string name="van_nien_title">Perpetual Almanac</string>
-    <string name="van_nien_subtitle">Look up &amp; convert dates</string>
-    <string name="van_nien_from_solar">From Solar</string>
-    <string name="van_nien_from_lunar">From Lunar</string>
-    <string name="van_nien_day">Day</string>
-    <string name="van_nien_month">Month</string>
-    <string name="van_nien_year">Year</string>
-    <string name="van_nien_submit">View almanac details</string>
     <string name="van_nien_invalid_solar">Invalid solar date.</string>
     <string name="van_nien_invalid_lunar">Invalid lunar date.</string>
-    <string name="van_nien_invalid_title">Data error</string>
-    <string name="van_nien_converted_to_lunar">Converted to lunar.</string>
-    <string name="van_nien_converted_to_solar">Converted to solar.</string>
     <string name="countdown_title">Countdown</string>
     <string name="countdown_subtitle">Vietnam\'s notable holidays</string>
     <string name="countdown_desc">Countdown to holidays and your events.</string>
@@ -137,12 +124,8 @@
     <string name="van_nien_detail_leap">(leap) </string>
     <string name="van_nien_detail_month_of" formatted="true">Month %1$s</string>
     <string name="van_nien_detail_year_of" formatted="true">Year %1$s (%2$s)</string>
-    <string name="van_nien_detail_first_day_badge">First day of month</string>
-    <string name="van_nien_detail_full_moon_badge">Full moon</string>
-    <string name="van_nien_detail_vegetarian_badge">Vegetarian day</string>
     <string name="van_nien_detail_vegetarian_first_day">Vegetarian day — 1st</string>
     <string name="van_nien_detail_vegetarian_full_moon">Vegetarian day — Full moon</string>
-    <string name="van_nien_detail_vegetarian_desc">Traditional two-day-per-month fasting observance.</string>
     <string name="van_nien_detail_day_can_chi">Day (Can Chi)</string>
     <string name="van_nien_detail_month_can_chi">Month (Can Chi)</string>
     <string name="van_nien_detail_year_animal">Year animal</string>
@@ -186,7 +169,7 @@
     <string name="settings_size_large">Large</string>
     <string name="settings_current_label">In use</string>
     <string name="settings_about_title">About</string>
-    <string name="settings_about_desc">Lunar calendar, almanac and holiday countdown for Vietnam. Version 1.1.0.</string>
+    <string name="settings_about_desc">Lunar calendar and holiday countdown for Vietnam. Version 1.1.0.</string>
     <string name="settings_credits_heading">Behind Calendar Pro</string>
     <string name="settings_credits_author_role">Author · Design &amp; development</string>
     <string name="settings_credits_ai_name">Claude AI</string>

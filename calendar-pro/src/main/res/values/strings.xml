@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Calendar Pro</string>
-    <string name="app_tagline">Lunar calendar &amp; almanac</string>
+    <string name="app_tagline">Lunar calendar</string>
     <string name="nav_home">Home</string>
     <string name="nav_calendar">Calendar</string>
     <string name="nav_calendar_full">Lunar Calendar</string>
-    <string name="nav_van_nien">Almanac</string>
-    <string name="nav_van_nien_full">Perpetual Almanac</string>
     <string name="nav_countdown">Countdown</string>
     <string name="nav_countdown_full">Countdown</string>
     <string name="nav_settings">Settings</string>
@@ -74,17 +72,8 @@
     <string name="events_delete_title">Delete event?</string>
     <string name="events_delete_body" formatted="true">\"%1$s\" will be removed from this device.</string>
     <string name="events_lunar_note">Converted to solar each year.</string>
-    <string name="van_nien_subtitle">Look up and convert dates</string>
-    <string name="van_nien_from_solar">From Solar</string>
-    <string name="van_nien_from_lunar">From Lunar</string>
-    <string name="van_nien_day">Day</string>
-    <string name="van_nien_month">Month</string>
-    <string name="van_nien_year">Year</string>
-    <string name="van_nien_submit">View almanac details</string>
     <string name="van_nien_invalid_solar">Invalid solar date.</string>
     <string name="van_nien_invalid_lunar">Invalid lunar date.</string>
-    <string name="van_nien_converted_to_lunar">Converted to lunar.</string>
-    <string name="van_nien_converted_to_solar">Converted to solar.</string>
     <string name="countdown_desc">Countdown to holidays and events.</string>
     <string name="countdown_filter_all">All</string>
     <string name="countdown_empty">No events in this category.</string>
@@ -180,9 +169,7 @@
     <string name="notif_tomorrow" formatted="true">Tomorrow: %1$s</string>
     <string name="notif_test_title">Calendar Pro</string>
     <string name="notif_test_body">Notifications are working.</string>
-    <string name="tip_menu">Menu</string>
     <string name="tip_theme">Switch theme</string>
-    <string name="tip_settings">Settings</string>
     <string name="settings_font_system_title">System font</string>
     <string name="settings_font_system_sub">Off uses the M3E font</string>
     <string name="settings_notif_daily_sub">Lunar date and day star</string>
@@ -200,7 +187,7 @@
     <string name="notif_chay_first">1st · Vegetarian day</string>
     <string name="notif_chay_full">Full moon · Vegetarian day</string>
     <string name="notif_lunar_suffix">lunar</string>
-    <string name="about_intro">Lunar calendar, almanac and holiday countdown.</string>
+    <string name="about_intro">Lunar calendar and holiday countdown.</string>
     <string name="about_version" formatted="true">Version %1$s · Open source</string>
     <string name="about_author">Author</string>
     <string name="about_ai">AI support</string>

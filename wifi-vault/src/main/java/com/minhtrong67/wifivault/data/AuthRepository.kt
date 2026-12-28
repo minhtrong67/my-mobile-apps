@@ -19,6 +19,9 @@ import kotlinx.coroutines.tasks.await
 class AuthRepository(private val appContext: Context) {
     private val auth = FirebaseAuth.getInstance()
 
+    /** Firebase khôi phục phiên đăng nhập đồng bộ, nên mở app là vào thẳng, không phải chờ */
+    fun current(): AuthState = auth.currentUser?.let { AuthState.SignedIn(it.uid, it.displayName, it.email) } ?: AuthState.SignedOut
+
     val state: Flow<AuthState> = callbackFlow {
         val listener = FirebaseAuth.AuthStateListener { fa ->
             val u = fa.currentUser

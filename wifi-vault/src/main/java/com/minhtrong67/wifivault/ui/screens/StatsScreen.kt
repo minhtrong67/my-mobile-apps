@@ -2,6 +2,9 @@
 
 package com.minhtrong67.wifivault.ui.screens
 
+import com.minhtrong67.wifivault.ui.components.LocalDockSpace
+import com.minhtrong67.wifivault.ui.components.LocalFabLift
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -111,7 +114,7 @@ private class Slice(val name: String, val count: Int, val color: Color)
 /** Thống kê: số liệu, danh mục nhiều/ít wifi nhất, biểu đồ tròn có nhãn và % */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatsScreen(vm: AppViewModel, vault: VaultUi, listState: LazyListState = rememberLazyListState()) {
+fun StatsScreen(vm: AppViewModel, vault: VaultUi, listState: LazyListState = rememberLazyListState(), onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val s = MaterialTheme.colorScheme
@@ -140,7 +143,7 @@ fun StatsScreen(vm: AppViewModel, vault: VaultUi, listState: LazyListState = rem
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            ScreenTopBar(stringResource(R.string.stats_title), scroll) {
+            ScreenTopBar(stringResource(R.string.stats_title), scroll, onBack = onBack) {
                 Box {
                     IconButton({ menu = true }, enabled = total > 0) { Icon(Icons.Outlined.FileDownload, stringResource(R.string.stats_export)) }
                     DropdownMenu(menu, { menu = false }) {
@@ -158,12 +161,12 @@ fun StatsScreen(vm: AppViewModel, vault: VaultUi, listState: LazyListState = rem
                 }
             }
         },
-        floatingActionButton = { ScrollToTopButton(showTop, { scope.launch { listState.animateScrollToItem(0) } }) },
+        floatingActionButton = { ScrollToTopButton(showTop, { scope.launch { listState.animateScrollToItem(0) } }, Modifier.padding(bottom = LocalFabLift.current)) },
     ) { pad ->
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = pad.calculateTopPadding() + 4.dp, start = 16.dp, end = 16.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(top = pad.calculateTopPadding() + 4.dp, start = 16.dp, end = 16.dp, bottom = 24.dp + LocalDockSpace.current),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {

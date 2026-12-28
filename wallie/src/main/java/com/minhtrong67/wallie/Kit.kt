@@ -49,7 +49,7 @@ import kotlin.math.sin
 @Composable fun statusTopInset(): Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 @Composable fun navBottomInset(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 /** Khoảng trống cuối danh sách để không bị thanh điều hướng nổi che. */
-@Composable fun listBottomPadding(): Dp = navBottomInset() + 112.dp
+@Composable fun listBottomPadding(): Dp = navBottomInset() + 120.dp
 
 /** Tiêu đề trang gọn: ngay dưới status bar, không còn khoảng trống thừa như LargeTopAppBar. */
 @Composable
@@ -108,38 +108,37 @@ fun ConfirmDialog(title: String, text: String, confirmLabel: String, onConfirm: 
 data class NavItem(val icon: ImageVector, val label: String, val badge: Int = 0)
 
 /**
- * Thanh điều hướng nổi kiểu M3 Expressive (custom): viên thuốc nổi, mục đang chọn mở rộng ra nhãn bằng lò xo.
- * Dùng token: surfaceContainerHigh / secondaryContainer / onSecondaryContainer; vùng chạm 48dp; role = Tab.
+ * Dock nổi: viên thuốc có viền, các mục chia đều, icon trên nhãn; mục đang chọn có nền tô và viền riêng.
  */
 @Composable
 fun FloatingNavBar(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
     val fx = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
-    val spatialInt = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>()
-    val fxFloat = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val frosted = frostedActive()
     Surface(
-        modifier.frosted(CircleShape, cs.surfaceContainerHigh), shape = CircleShape,
-        color = frostedFill(cs.surfaceContainerHigh), tonalElevation = if (frosted) 0.dp else 3.dp, shadowElevation = if (frosted) 0.dp else 8.dp,
+        modifier.padding(horizontal = 24.dp).widthIn(max = 420.dp).fillMaxWidth().frosted(CircleShape, cs.surfaceContainer),
+        shape = CircleShape, color = frostedFill(cs.surfaceContainer),
+        border = androidx.compose.foundation.BorderStroke(1.dp, cs.outlineVariant),
+        shadowElevation = if (frosted) 0.dp else 6.dp,
     ) {
-        Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             items.forEachIndexed { i, it ->
                 val sel = i == selected
                 val bg by animateColorAsState(if (sel) cs.secondaryContainer else Color.Transparent, fx, label = "bg")
+                val line by animateColorAsState(if (sel) cs.primary.copy(alpha = .6f) else Color.Transparent, fx, label = "line")
                 val fg by animateColorAsState(if (sel) cs.onSecondaryContainer else cs.onSurfaceVariant, fx, label = "fg")
                 val src = remember { MutableInteractionSource() }
                 val sc by rememberPressScale(src, 0.92f)
-                Row(
-                    Modifier.graphicsLayer { scaleX = sc; scaleY = sc }.height(48.dp).clip(CircleShape).background(bg)
+                Column(
+                    Modifier.weight(1f).graphicsLayer { scaleX = sc; scaleY = sc }.heightIn(min = 56.dp).clip(CircleShape).background(bg)
+                        .border(1.dp, line, CircleShape)
                         .selectable(selected = sel, interactionSource = src, indication = LocalIndication.current, role = Role.Tab) { onSelect(i) }
-                        .padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    if (it.badge > 0) BadgedBox(badge = { Badge { Text("${it.badge}") } }) { Icon(it.icon, if (sel) null else it.label, tint = fg) }
-                    else Icon(it.icon, if (sel) null else it.label, tint = fg)
-                    AnimatedVisibility(sel, enter = fadeIn(fxFloat) + expandHorizontally(spatialInt), exit = fadeOut(fxFloat) + shrinkHorizontally(spatialInt)) {
-                        Text(it.label, Modifier.padding(start = 8.dp), color = fg, maxLines = 1, style = MaterialTheme.typography.labelLarge)
-                    }
+                    if (it.badge > 0) BadgedBox(badge = { Badge { Text("${it.badge}") } }) { Icon(it.icon, null, tint = fg) }
+                    else Icon(it.icon, null, tint = fg)
+                    Text(it.label, color = fg, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -157,7 +156,7 @@ val LocalPageActive = compositionLocalOf { true }
 fun fabBottom(): Dp {
     val vis = LocalNavVisible.current
     val inset = navBottomInset()
-    val v by animateDpAsState(if (vis) 88.dp else 20.dp, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "fabBottom")
+    val v by animateDpAsState(if (vis) 96.dp else 20.dp, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "fabBottom")
     return inset + v
 }
 

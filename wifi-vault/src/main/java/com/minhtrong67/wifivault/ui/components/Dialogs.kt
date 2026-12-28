@@ -2,6 +2,11 @@
 
 package com.minhtrong67.wifivault.ui.components
 
+import android.os.Build
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,7 +58,15 @@ fun AppDialog(
         modifier = modifier.padding(horizontal = 24.dp).fillMaxWidth(),
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(shape = RoundedCornerShape(32.dp), color = s.surfaceContainerHigh, tonalElevation = 6.dp) {
+        val glass = LocalGlass.current && canBlur
+        val view = LocalView.current
+        if (glass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) SideEffect {
+            (view.parent as? DialogWindowProvider)?.window?.let { w ->
+                w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                w.attributes = w.attributes.apply { blurBehindRadius = 60 }
+            }
+        }
+        Surface(shape = RoundedCornerShape(32.dp), color = s.surfaceContainerHigh.copy(alpha = if (glass) 0.9f else 1f), tonalElevation = 6.dp) {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (icon != null) {
                     ShapeBadge(

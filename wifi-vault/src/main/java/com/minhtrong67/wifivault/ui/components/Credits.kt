@@ -1,5 +1,11 @@
 package com.minhtrong67.wifivault.ui.components
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,7 +39,7 @@ import com.minhtrong67.wifivault.R
 import com.minhtrong67.wifivault.ui.theme.CookieShape
 
 const val AUTHOR = "minhtrong67"
-const val AI = "Claude Sonnet 5.5"
+const val AI = "Claude Sonnet 5.6"
 
 /** Một dòng gọn ghi công tác giả + AI hỗ trợ (màn hình đăng nhập) */
 @Composable
@@ -58,50 +64,28 @@ fun CreditsCompact(modifier: Modifier = Modifier) {
     }
 }
 
-/** Thẻ ghi công nổi bật (màn hình cài đặt) */
+/** Mục Giới thiệu trong Cài đặt: logo, tên app, mô tả ngắn, tác giả và AI hỗ trợ */
 @Composable
-fun CreditsCard(modifier: Modifier = Modifier) {
+fun AboutCard(modifier: Modifier = Modifier) {
     val s = MaterialTheme.colorScheme
-    Box(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp))
-            .background(Brush.linearGradient(listOf(s.primaryContainer, s.secondaryContainer, s.tertiaryContainer)))
-    ) {
-        Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.credits_title), style = MaterialTheme.typography.titleSmall, color = s.onSecondaryContainer)
-            Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CreditTile(Modifier.weight(1f), Icons.Outlined.Code, stringResource(R.string.credits_author), AUTHOR, s.primary, s.onPrimary)
-                CreditTile(Modifier.weight(1f), Icons.Outlined.AutoAwesome, stringResource(R.string.credits_built_with), AI, s.tertiary, s.onTertiary)
+    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = s.surfaceContainerLow) {
+        Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(88.dp).clip(RoundedCornerShape(26.dp))) {
+                // Icon adaptive: phóng 1.5 lần để lấy đúng vùng hiển thị như ngoài màn hình chính
+                Image(painterResource(R.drawable.ic_launcher_background), null, Modifier.fillMaxSize().scale(1.5f))
+                Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize().scale(1.5f))
             }
-            Spacer(Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Outlined.Favorite, null, tint = s.onSecondaryContainer.copy(alpha = 0.8f), modifier = Modifier.size(14.dp))
-                Text(
-                    stringResource(R.string.credits_open_source), style = MaterialTheme.typography.labelMedium,
-                    color = s.onSecondaryContainer.copy(alpha = 0.8f), textAlign = TextAlign.Center,
-                )
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.about_desc), style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant, textAlign = TextAlign.Center)
+            HorizontalDivider(Modifier.padding(vertical = 16.dp), color = s.outlineVariant)
+            listOf(R.string.credits_author to AUTHOR, R.string.credits_built_with to AI).forEach { (label, value) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant)
+                    Text(value, style = MaterialTheme.typography.titleSmall)
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun CreditTile(
-    modifier: Modifier,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    name: String,
-    badge: androidx.compose.ui.graphics.Color,
-    onBadge: androidx.compose.ui.graphics.Color,
-) {
-    val s = MaterialTheme.colorScheme
-    Column(
-        modifier.clip(RoundedCornerShape(24.dp)).background(s.surface.copy(alpha = 0.6f)).padding(horizontal = 12.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        ShapeBadge(icon, badge, onBadge, shape = CookieShape, size = 52.dp, iconSize = 22.dp)
-        Spacer(Modifier.height(8.dp))
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = s.onSecondaryContainer.copy(alpha = 0.8f), textAlign = TextAlign.Center)
-        Text(name, style = MaterialTheme.typography.titleMedium, color = s.onSecondaryContainer, textAlign = TextAlign.Center)
     }
 }

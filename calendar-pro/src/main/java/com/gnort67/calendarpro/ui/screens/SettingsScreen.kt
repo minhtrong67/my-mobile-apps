@@ -64,14 +64,15 @@ fun SettingsScreen(
     var confirmReset by remember { mutableStateOf(false) }
     val resetDone = stringResource(R.string.settings_reset_done)
 
+    // Thứ tự: giao diện (chế độ → màu → cỡ chữ → tuỳ chọn) → ngôn ngữ → thông báo → đặt lại → giới thiệu.
     val appearance: @Composable ColumnScope.() -> Unit = {
         ModeCard(s, onChange)
-        LanguageCard(s, onChange)
-        TogglesCard(s, onChange)
-        SizeCard(s, onChange)
-    }
-    val personal: @Composable ColumnScope.() -> Unit = {
         ColorAccordion(s, lang, onChange, onMessage)
+        SizeCard(s, onChange)
+        TogglesCard(s, onChange)
+    }
+    val general: @Composable ColumnScope.() -> Unit = {
+        LanguageCard(s, onChange)
         NotifCard(s, lang, catalog, onChange, onMessage, onTestNotify)
     }
     val footer: @Composable ColumnScope.() -> Unit = {
@@ -91,17 +92,17 @@ fun SettingsScreen(
                 Column(
                     Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = bottomInset + 24.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) { appearance(); footer() }
+                ) { appearance() }
                 Column(
                     Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = bottomInset + 24.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) { personal() }
+                ) { general(); footer() }
             }
         } else {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = bottomInset + 24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) { appearance(); personal(); footer() }
+            ) { appearance(); general(); footer() }
         }
     }
 

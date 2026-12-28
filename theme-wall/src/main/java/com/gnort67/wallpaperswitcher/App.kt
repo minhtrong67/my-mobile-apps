@@ -3,6 +3,18 @@
 package com.gnort67.wallpaperswitcher
 
 import android.Manifest
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.lerp
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -26,7 +38,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 @Composable
 fun AppRoot(p: Prefs) {
@@ -42,9 +55,36 @@ fun AppRoot(p: Prefs) {
     val motion = MaterialTheme.motionScheme
     val snack = remember { SnackbarHostState() }
     val pager = rememberPagerState { 4 }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val glassState = rememberGlassState()
     val glass = p.glass && GlassSupported
+    // One scroll state per page so the scroll-to-top button can drive the visible one.
+    val columns = List(4) { rememberScrollState() }
+    val setsList = rememberLazyListState()
+    var scrolledDown by remember { mutableStateOf(false) }
+    val dockScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (consumed.y < -4f) scrolledDown = true else if (consumed.y > 4f) scrolledDown = false
+                return Offset.Zero
+            }
+        }
+    }
+    LaunchedEffect(pager.targetPage) { scrolledDown = false }
+    val dockHidden by animateFloatAsState(
+        if (p.hideDock && scrolledDown) 1f else 0f, motion.defaultSpatialSpec(), label = "dock"
+    )
+    val canScrollTop by remember {
+        derivedStateOf {
+            if (pager.targetPage == 1) setsList.firstVisibleItemIndex > 0 || setsList.firstVisibleItemScrollOffset > 200
+            else columns[pager.targetPage].value > 200
+        }
+    }
+    fun scrollTop() {
+        scrolledDown = false
+        scope.launch {
+            if (pager.currentPage == 1) setsList.animateScrollToItem(0) else columns[pager.currentPage].animateScrollTo(0)
+        }
+    }
     var version by remember { mutableIntStateOf(0) }
     var pending by remember { mutableStateOf<Triple<String, Boolean, Int>?>(null) }
     var crop by remember { mutableStateOf<CropJob?>(null) }
@@ -112,11 +152,6 @@ fun AppRoot(p: Prefs) {
         }
     }
 
-    val isDark = rememberIsDark(p)
-    val subtitle = stringResource(
-        R.string.top_subtitle, p.activeSet.label(),
-        stringResource(if (isDark) R.string.mode_dark else R.string.mode_light)
-    )
     val barAlpha = if (glass) 0.78f else 1f
     val topColor = MaterialTheme.colorScheme.surface.copy(alpha = barAlpha)
     val navColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = barAlpha)
@@ -148,33 +183,31 @@ fun AppRoot(p: Prefs) {
         } else {
             BackHandler(enabled = pager.currentPage != 0) { goTo(0) }
             Scaffold(
-                modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+                modifier = Modifier.nestedScroll(dockScroll),
                 topBar = {
-                    LargeFlexibleTopAppBar(
+                    TopAppBar(
                         modifier = Modifier.glassBar(glassState, glass),
-                        title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold) },
-                        subtitle = { Text(subtitle) },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = topColor, scrolledContainerColor = topColor),
-                        scrollBehavior = scrollBehavior
+                        navigationIcon = { Box(Modifier.padding(start = 12.dp, end = 8.dp)) { AppLogo(36.dp) } },
+                        title = { Text(stringResource(tabs[pager.targetPage].second), fontWeight = FontWeight.Bold) },
+                        actions = { ThemeToggle(p.themeMode, p::updateTheme) },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = topColor, scrolledContainerColor = topColor)
                     )
                 },
                 snackbarHost = { SnackbarHost(snack) },
                 bottomBar = {
-                    ShortNavigationBar(modifier = Modifier.glassBar(glassState, glass), containerColor = navColor) {
-                        tabs.forEachIndexed { i, (icon, label) ->
-                            ShortNavigationBarItem(
-                                selected = pager.targetPage == i,
-                                onClick = { goTo(i) },
-                                icon = { Icon(icon, null) },
-                                label = { Text(stringResource(label), maxLines = 1) }
-                            )
-                        }
+                    // Slides off screen without changing its measured height, so page padding stays put.
+                    Box(Modifier.layout { measurable, constraints ->
+                        val dock = measurable.measure(constraints)
+                        layout(dock.width, dock.height) { dock.place(0, (dock.height * dockHidden).roundToInt()) }
+                    }) {
+                        FloatingDock(tabs, pager.targetPage, Modifier.glassBar(glassState, glass), navColor) { goTo(it) }
                     }
                 }
             ) { pad ->
                 // Pages scroll under the translucent bars; the padding keeps the first/last item clear of them.
                 val top = pad.calculateTopPadding()
                 val bottom = pad.calculateBottomPadding()
+                Box(Modifier.fillMaxSize()) {
                 HorizontalPager(
                     state = pager,
                     modifier = Modifier.fillMaxSize().glassSource(glassState, glass),
@@ -183,10 +216,10 @@ fun AppRoot(p: Prefs) {
                     if (page == 1) {
                         SetsScreen(
                             p, version, PaddingValues(top = top, bottom = bottom),
-                            { select(it) }, { create(it) }, { id, n -> p.renameSet(id, n) }, { delete(it) }
+                            { select(it) }, { create(it) }, { id, n -> p.renameSet(id, n) }, { delete(it) }, setsList
                         )
                     } else Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        Modifier.fillMaxSize().verticalScroll(columns[page])
                             .padding(top = top, bottom = bottom).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
@@ -208,6 +241,21 @@ fun AppRoot(p: Prefs) {
                             else -> SettingsScreen(p) { p.updateDim(it); refresh() }
                         }
                     }
+                }
+                // Sits above the dock (follows it down when hidden) and above the "new set" button.
+                val rest = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                AnimatedVisibility(
+                    canScrollTop,
+                    Modifier.align(Alignment.BottomEnd).padding(
+                        end = 16.dp,
+                        bottom = lerp(bottom, rest, dockHidden.coerceIn(0f, 1f)) + if (pager.targetPage == 1) 88.dp else 8.dp
+                    ),
+                    enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()
+                ) {
+                    SmallFloatingActionButton(onClick = { scrollTop() }) {
+                        Icon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.scroll_top))
+                    }
+                }
                 }
             }
         }

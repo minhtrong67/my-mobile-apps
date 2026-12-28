@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">ThemeWall</string>
-    <string name="top_subtitle">%1$s · chế độ %2$s</string>
 
     <string name="nav_home">Trang chủ</string>
     <string name="nav_sets">Bộ ảnh</string>
@@ -91,18 +90,6 @@
     <string name="palette_cyan">Xanh lơ</string>
     <string name="palette_blue">Xanh dương</string>
 
-    <string name="text_section">Chữ</string>
-    <string name="font_size">Cỡ chữ</string>
-    <string name="size_small">Nhỏ</string>
-    <string name="size_medium">Vừa</string>
-    <string name="size_large">Lớn</string>
-    <string name="font">Phông chữ</string>
-    <string name="font_default">Mặc định</string>
-    <string name="font_roboto_flex">Roboto Flex</string>
-    <string name="font_google_sans_flex">Google Sans Flex</string>
-    <string name="font_inter">Inter</string>
-    <string name="font_roboto">Roboto</string>
-    <string name="font_system">Hệ thống</string>
 
     <string name="language">Ngôn ngữ</string>
     <string name="lang_system">Hệ thống</string>
@@ -123,8 +110,6 @@
     <string name="about">Giới thiệu</string>
     <string name="about_version">Phiên bản %1$s</string>
     <string name="about_intro">Hình nền theo giao diện của bạn. Miễn phí, mã nguồn mở.</string>
-    <string name="source_code">Mã nguồn</string>
-    <string name="source_code_desc">github.com/minhtrong67/my-kotlin-apps</string>
     <string name="author">Tác giả</string>
     <string name="author_desc">minhtrong67</string>
     <string name="ai_support">AI hỗ trợ</string>
@@ -134,4 +119,9 @@
     <string name="notif_channel_desc">Giữ ThemeWall theo dõi chế độ sáng/tối</string>
     <string name="notif_title">ThemeWall đang chạy</string>
     <string name="notif_text">Đang theo dõi chế độ sáng/tối</string>
+    <string name="system_font">Dùng phông hệ thống</string>
+    <string name="system_font_desc">Thay cho Roboto Flex mặc định</string>
+    <string name="hide_dock">Ẩn thanh dock khi cuộn</string>
+    <string name="hide_dock_desc">Cuộn lên để hiện lại</string>
+    <string name="scroll_top">Lên đầu trang</string>
 </resources>
